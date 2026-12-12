@@ -101,6 +101,11 @@ road (also straight from the share sheet), read trips offline, get news, and
 follow other people's trips as a reader. Both can be signed in to several
 servers at once.
 
+The Android app comes with every release:
+[download OwnSteps.apk](https://github.com/RainerZufall00/ownsteps/releases/latest/download/OwnSteps.apk)
+and open it on the phone. Android asks once to allow installing from the
+browser or file manager; later releases install over it as updates.
+
 Readers don't need a server of their own: *Follow a trip with a link* on the
 welcome screen, or simply open the link on the phone.
 
