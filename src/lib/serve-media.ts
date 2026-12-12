@@ -3,7 +3,7 @@ import "server-only";
 import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import { Readable } from "node:stream";
-import { DEFAULT_VIDEO_MIME, isVariant, variantPath, videoPath } from "./images";
+import { isVariant, safeVideoMime, variantPath, videoPath } from "./images";
 
 function stream(file: string, start?: number, end?: number) {
   return Readable.toWeb(
@@ -63,7 +63,8 @@ export async function serveMediaVariant(input: {
   }
 
   const headers = {
-    "Content-Type": isVideo ? videoMime || DEFAULT_VIDEO_MIME : "image/webp",
+    // Checked again here: rows from before the upload check exist.
+    "Content-Type": isVideo ? safeVideoMime(videoMime) : "image/webp",
     // storage_key is unique per medium, the file never changes.
     "Cache-Control": "private, max-age=31536000, immutable",
     ...(isVideo ? { "Accept-Ranges": "bytes" } : {}),

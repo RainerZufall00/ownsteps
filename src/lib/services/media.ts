@@ -7,7 +7,7 @@ import { photos, type Photo } from "@/db/schema";
 import { ServiceError, type ErrorCode } from "@/lib/errors";
 import { reverseGeocode } from "@/lib/geocode";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locales";
-import { DEFAULT_VIDEO_MIME, processUpload, processVideo } from "@/lib/images";
+import { processUpload, processVideo, safeVideoMime } from "@/lib/images";
 import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from "@/lib/limits";
 import type { UploadedFile } from "@/lib/multipart";
 import {
@@ -148,7 +148,7 @@ export async function addMediaToStep(
             lon: meta.lon,
             sortOrder: nextOrder++,
             mediaType: video ? "video" : "photo",
-            videoMime: video ? file.type || DEFAULT_VIDEO_MIME : null,
+            videoMime: video ? safeVideoMime(file.type) : null,
             durationMs:
               video && Number.isFinite(duration) && duration > 0
                 ? Math.round(duration)
