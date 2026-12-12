@@ -346,6 +346,20 @@ carry their secret in the path), `X-Frame-Options: DENY`, a
 `Permissions-Policy` (location only for the step editor) and HSTS without
 `includeSubDomains` (ignored over plain HTTP, so LAN setups keep working).
 
+**Video types are an allowlist** (`safeVideoMime` in `src/lib/images.ts`),
+checked on upload and again when serving. The type comes from the uploader
+and goes out as `Content-Type`; `video/x, text/html` passed the old `video/`
+check, and browsers take the last entry of such a list – an HTML page on our
+own origin, served by media routes the proxy (and so the CSP) never sees.
+`nosniff` doesn't help there, the type itself says HTML.
+
+**Cookie-authenticated route handlers check where a request comes from.**
+`handleWeb()` refuses a `Sec-Fetch-Site` other than `same-origin` or `none`.
+Server Actions get that check from Next; route handlers don't, and
+`SameSite=Lax` lets neighbouring subdomains through (same-site) – another
+service on the same domain could otherwise upload, delete or start exports
+as a signed-in author. `/api/v1` needs none of this: bearer tokens only.
+
 The Content-Security-Policy comes from `src/proxy.ts` with a **fresh nonce
 per request**; Next puts it on its own scripts. That only works for pages
 rendered per request, hence `dynamic = "force-dynamic"` in the root layout.
