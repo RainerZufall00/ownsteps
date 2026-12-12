@@ -10,6 +10,24 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+## [0.7.6] – 2026-12-12
+
+### Security
+
+- Server: a video's type is no longer taken from the upload as it is. Only
+  known video types are stored and served, everything else is delivered as
+  MP4, so a crafted upload can't be rendered as a web page on your domain.
+- Server: uploads, deleting media and starting exports from the web
+  interface only accept requests from OwnSteps itself (`Sec-Fetch-Site`), not
+  from other services on the same domain. The apps aren't affected.
+- Server: the Docker image includes Debian's fixes for glibc and OpenSSL
+  published after 0.7.5. Update with `docker compose pull && docker compose
+  up -d`.
+
+### Changed
+
+- Updated dependencies. No new app version needed.
+
 ## [0.7.5] – 2026-11-25
 
 ### Security
@@ -341,7 +359,8 @@ The first public version.
 - Follow trips as a reader through an invitation link, with notifications
   about new steps; authors hear about new comments.
 
-[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.5...HEAD
+[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.6...HEAD
+[0.7.6]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.4...v0.7.5
 [0.7.4]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.2...v0.7.3
