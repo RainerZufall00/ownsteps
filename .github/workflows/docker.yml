@@ -1,13 +1,25 @@
 # Builds the Docker image for amd64 and arm64 and publishes it to the GitHub
 # Container Registry when a version is tagged (git tag v1.2.3 && git push --tags),
-# then creates the GitHub release from that version's section in CHANGELOG.md.
+# then creates the GitHub release from that version's section in CHANGELOG.md,
+# with the signed Android app attached as OwnSteps.apk.
 # Installations update with `docker compose pull && docker compose up -d`.
+#
+# Started by hand with a version (Actions → Docker image → Run workflow, or
+# `gh workflow run docker.yml -f version=1.2.3`), it does the same for the
+# chosen branch's commit and creates the tag along with the release. That is
+# for whoever can't push tags, such as cloud sessions. Started by hand without
+# a version on a tag, it only rebuilds that tag's image.
 name: Docker image
 
 on:
   push:
     tags: ["v*.*.*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release from this branch, e.g. 1.2.3 (empty: only rebuild the image)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -16,8 +28,34 @@ permissions:
 jobs:
   image:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Only for a manual run with a version: it must match package.json and
+      # must not be released yet. Empty otherwise, then the pushed tag counts.
+      - name: Version
+        id: version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          VERSION="${VERSION#v}"
+          [ -n "$VERSION" ] || exit 0
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must look like 1.2.3, got '$VERSION'"
+            exit 1
+          fi
+          PACKAGE=$(node -p 'require("./package.json").version')
+          if [ "$PACKAGE" != "$VERSION" ]; then
+            echo "::error::package.json says $PACKAGE, not $VERSION"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::Tag v$VERSION already exists"
+            exit 1
+          fi
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       # Registry names must be lowercase; the repository owner may not be.
       - name: Image name
@@ -38,9 +76,9 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
+            type=semver,pattern={{version}},value=${{ steps.version.outputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ steps.version.outputs.tag }}
+            type=semver,pattern={{major}},value=${{ steps.version.outputs.tag }}
           flavor: latest=auto
 
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -55,28 +93,116 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Only this job may write to the repository, the image build doesn't need to.
-  # A manual run of the workflow rebuilds the image and creates no release.
-  release:
+  # The signed Android app for the release. Without the signing secrets
+  # (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS –
+  # forks, for instance) it builds nothing and the release has no APK.
+  apk:
     needs: image
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || needs.image.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      built: ${{ steps.key.outputs.path != '' }}
+    env:
+      TAG: ${{ needs.image.outputs.tag || github.ref_name }}
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Signing key
+        id: key
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret, the release gets no APK"
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "path=$RUNNER_TEMP/release.p12" >> "$GITHUB_OUTPUT"
+
+      - if: steps.key.outputs.path
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: 17
+      # Read-only: nothing from a build that saw the signing key goes into the cache.
+      - if: steps.key.outputs.path
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-read-only: true
+
+      - name: Build the signed APK
+        if: steps.key.outputs.path
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.key.outputs.path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          # v1.2.3 becomes version code 10203: it grows with every release
+          # as long as minor and patch stay below 100.
+          IFS=. read -r MAJOR MINOR PATCH <<< "${TAG#v}"
+          CODE=$((10#$MAJOR * 10000 + 10#$MINOR * 100 + 10#$PATCH))
+          # No configuration cache: it would store the passwords on disk.
+          ./gradlew --no-configuration-cache -PversionCode="$CODE" assembleRelease
+          rm -f "$ANDROID_KEYSTORE_PATH"
+          # Only a signed build is named app-release.apk; refuse the debug key.
+          APK=app/build/outputs/apk/release/app-release.apk
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt
+          if grep -q "CN=Android Debug" certs.txt; then
+            echo "::error::The APK is signed with the debug key"
+            exit 1
+          fi
+          mv "$APK" "$GITHUB_WORKSPACE/OwnSteps.apk"
+
+      - if: steps.key.outputs.path
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: apk
+          path: OwnSteps.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  # Only this job may write to the repository, the image build doesn't need to.
+  # A manual run without a version rebuilds the image and creates no release.
+  release:
+    needs: [image, apk]
+    if: github.event_name == 'push' || needs.image.outputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - if: needs.apk.outputs.built == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk
+
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.image.outputs.tag || github.ref_name }}
+          NEW_TAG: ${{ needs.image.outputs.tag != '' }}
         run: |
           # Everything between "## [1.2.3] – date" and the next version heading.
-          awk -v heading="## [${GITHUB_REF_NAME#v}]" \
+          awk -v heading="## [${TAG#v}]" \
             'index($0, "## [") == 1 { found = index($0, heading) == 1; next } found' \
             CHANGELOG.md > notes.md
           if ! grep -q '[^[:space:]]' notes.md; then
-            echo "::error::CHANGELOG.md has no section for $GITHUB_REF_NAME"
+            echo "::error::CHANGELOG.md has no section for $TAG"
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag \
-            --title "$GITHUB_REF_NAME" --notes-file notes.md
+          # A manual run creates the tag on the commit the image was built
+          # from. Tags made with GITHUB_TOKEN start no further workflow run.
+          # The Android app, when the apk job built one.
+          ASSETS=()
+          [ -f OwnSteps.apk ] && ASSETS+=(OwnSteps.apk)
+          if [ "$NEW_TAG" = true ]; then
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "$TAG" --notes-file notes.md "${ASSETS[@]}"
+          else
+            gh release create "$TAG" --verify-tag \
+              --title "$TAG" --notes-file notes.md "${ASSETS[@]}"
+          fi

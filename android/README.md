@@ -62,6 +62,33 @@ You need JDK 17+ and the Android SDK (platform 37). Point Gradle at the SDK in
 Forks publishing their own build set their own application ID: `appId=…` in
 `gradle.properties` or with `-PappId=…`.
 
+## Releases
+
+Every release on GitHub carries the app as `OwnSteps.apk`, built and signed
+by the release workflow (`.github/workflows/docker.yml`, job `apk`); the
+README links `releases/latest/download/OwnSteps.apk`. The key comes from
+three repository secrets:
+
+| Secret | Content |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | the PKCS12 keystore, base64-encoded |
+| `ANDROID_KEYSTORE_PASSWORD` | its password (store and key share it) |
+| `ANDROID_KEY_ALIAS` | the key's alias |
+
+Updates install only over an APK signed with the same key – keep the
+keystore and its password backed up outside GitHub. Without the secrets
+(forks) the release simply has no APK. The version code comes from the
+release tag (v1.2.3 → 10203), so each release installs as an update;
+`versionName` stays the app's own version, which the server compares with
+`minAppVersion`.
+
+To build a signed APK by hand:
+
+```bash
+ANDROID_KEYSTORE_PATH=… ANDROID_KEYSTORE_PASSWORD=… ANDROID_KEY_ALIAS=… \
+  ./gradlew --no-configuration-cache :app:assembleRelease
+```
+
 ## Trying it against a local server
 
 Start the server with `npm run dev` (port 2555). The emulator reaches the

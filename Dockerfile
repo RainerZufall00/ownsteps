@@ -7,7 +7,7 @@
 # the tag is rebuilt with new Debian or Node patches. With the bare tag it
 # never does, and the patches only arrived with the next release by chance.
 # All three stages must use the same digest; Dependabot updates them together.
-FROM node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 AS deps
+FROM node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 # --ignore-scripts: better-sqlite3 ships a binding.gyp, which makes npm run
@@ -18,14 +18,14 @@ COPY package.json package-lock.json ./
 # "python3 make g++" here instead.
 RUN npm ci --ignore-scripts --no-audit --no-fund
 
-FROM node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 AS builder
+FROM node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-FROM node:22-trixie-slim@sha256:68c76cfad89921b927eae28ba21407475e29d0ce450afcdbe70c1532db042b64 AS runner
+FROM node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6 AS runner
 WORKDIR /app
 
 # Debian's fixes reach the node image only when Docker Hub rebuilds it, which

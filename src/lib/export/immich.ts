@@ -11,7 +11,7 @@ import { formatTripRange } from "@/lib/format";
 import type { Dictionary } from "@/lib/i18n/en";
 import type { Locale } from "@/lib/i18n/locales";
 import { fill } from "@/lib/i18n/text";
-import { photoDir, variantPath, videoPath } from "@/lib/images";
+import { photoDir, safeVideoMime, variantPath, videoPath } from "@/lib/images";
 import { getSteps, type StepWithPhotos } from "@/lib/trips";
 import { dayLine, firstDayOf } from "./facts";
 
@@ -183,7 +183,7 @@ export function startImmichExport(user: User, trip: Trip, locale: Locale, t: Dic
 
 /** The file to send: the original if kept, else the largest variant. */
 function sourceFile(photo: Photo) {
-  if (photo.mediaType === "video") return { path: videoPath(photo.storageKey), type: photo.videoMime || "video/mp4" };
+  if (photo.mediaType === "video") return { path: videoPath(photo.storageKey), type: safeVideoMime(photo.videoMime) };
   const original = `${photoDir(photo.storageKey)}/original`;
   if (fs.existsSync(original)) return { path: original, type: "application/octet-stream" };
   return { path: variantPath(photo.storageKey, "large"), type: "image/webp" };

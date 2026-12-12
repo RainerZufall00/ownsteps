@@ -21,6 +21,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/RainerZufall00/ownsteps/releases/latest/download/OwnSteps.apk"><b>Download the Android app (APK)</b></a>
+</p>
+
+<p align="center">
   <a href="https://rainerzufall00.github.io/ownsteps/support"><b>Get started &amp; support</b></a> ·
   <a href="docs/USER-GUIDE.md">User guide</a> ·
   <a href="docs/SELF-HOSTING.md">Self-hosting</a> ·
