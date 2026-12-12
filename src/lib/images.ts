@@ -23,6 +23,30 @@ export function isVariant(value: string): value is VariantName {
 /** For videos whose type the upload didn't say. */
 export const DEFAULT_VIDEO_MIME = "video/mp4";
 
+/**
+ * A video's type comes from the uploader and is served back as
+ * `Content-Type`. Taken as is, `video/x, text/html` would get through the
+ * `video/` check – browsers use the last entry of such a list and render the
+ * "video" as a page on our own origin (the media routes sit outside the
+ * proxy, so no CSP applies there). Hence only known types; anything else is
+ * served as MP4, which players sniff past anyway.
+ */
+const VIDEO_MIMES = new Set([
+  "video/mp4",
+  "video/quicktime",
+  "video/webm",
+  "video/x-m4v",
+  "video/3gpp",
+  "video/3gpp2",
+  "video/ogg",
+  "video/x-matroska",
+]);
+
+export function safeVideoMime(type: string | null | undefined) {
+  const normalized = (type ?? "").trim().toLowerCase();
+  return VIDEO_MIMES.has(normalized) ? normalized : DEFAULT_VIDEO_MIME;
+}
+
 /** Keeping originals costs space but preserves the full resolution. */
 const KEEP_ORIGINALS = envFlag(process.env.KEEP_ORIGINALS, true);
 
