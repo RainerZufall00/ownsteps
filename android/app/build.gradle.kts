@@ -15,9 +15,27 @@ android {
         applicationId = providers.gradleProperty("appId").orNull ?: "de.ownsteps.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
+        // Must grow with every published APK, or Android refuses it as an
+        // update. The release workflow passes -PversionCode=… from the tag.
+        versionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: 1
         // Compared with the server's `minAppVersion`, like on iOS.
         versionName = "1.0.0"
+    }
+
+    // The APK on GitHub releases is signed with the project's own key, handed
+    // in by the release workflow (docker.yml) from repository secrets. Without
+    // ANDROID_KEYSTORE_PATH the release build stays unsigned, as in CI.
+    val keystorePath = providers.environmentVariable("ANDROID_KEYSTORE_PATH").orNull
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = providers.environmentVariable("ANDROID_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").get()
+                // A PKCS12 keystore has one password for the store and its key.
+                keyPassword = storePassword
+            }
+        }
     }
 
     buildTypes {
@@ -25,6 +43,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 

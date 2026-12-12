@@ -10,6 +10,11 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Added
+
+- Android: every release on GitHub carries the signed app as `OwnSteps.apk`,
+  linked from the README. Later releases install over it as updates.
+
 ## [0.7.5] – 2026-11-25
 
 ### Security
