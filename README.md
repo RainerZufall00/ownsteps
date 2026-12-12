@@ -14,16 +14,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="License: AGPL-3.0"></a>
 </p>
 
-<!-- TODO: once the app is live, add the App Store badge here:
 <p align="center">
-  <a href="https://apps.apple.com/app/idXXXXXXXXXX">
-    <img src="docs/images/app-store-badge.svg" height="54" alt="Download on the App Store">
-  </a>
-</p>
--->
-
-<p align="center">
-  <a href="https://github.com/RainerZufall00/ownsteps/releases/latest/download/OwnSteps.apk"><b>Download the Android app (APK)</b></a>
+  <a href="https://apps.apple.com/app/id6822720757"><img src="docs/images/app-store-badge.svg" height="54" alt="Download on the App Store"></a>
+  &nbsp;
+  <a href="https://github.com/RainerZufall00/ownsteps/releases/latest/download/OwnSteps.apk"><img src="docs/images/android-apk-badge.svg" height="54" alt="Download the APK for Android"></a>
 </p>
 
 <p align="center">
