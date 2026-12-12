@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="40" viewBox="0 0 128 40">
+  <title>Download the APK for Android</title>
+  <rect x="0.5" y="0.5" width="127" height="39" rx="6.5" fill="#000" stroke="#a6a6a6"/>
+  <!-- Download arrow into a tray -->
+  <g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M19 9.5v13.5"/>
+    <path d="M13.5 17.5l5.5 5.5 5.5-5.5"/>
+    <path d="M11 25v4.5h16V25"/>
+  </g>
+  <g fill="#fff" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="37" y="16" font-size="9">Download APK for</text>
+    <text x="37" y="31" font-size="16" font-weight="600" letter-spacing="-0.2">Android</text>
+  </g>
+</svg>
