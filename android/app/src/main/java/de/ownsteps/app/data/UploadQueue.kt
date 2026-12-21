@@ -155,13 +155,15 @@ class UploadQueue(
         // Only this runs uploads; one marked as running was cut off.
         dao.resetInterrupted()
         val waiting = createSteps()
-        if (waiting == null) sendUploads()
-        listOfNotNull(dao.nextRetry(now()), waiting?.let { now() + stepRetryDelay(now() - it.createdAt) }).minOrNull()
+        sendUploads(waiting.map { it.accountId }.toMutableSet())
+        (waiting.map { now() + stepRetryDelay(now() - it.createdAt) } + listOfNotNull(dao.nextRetry(now()))).minOrNull()
     }
 
-    /** The step whose server can't be reached, if any – no point trying the files then. */
-    private suspend fun createSteps(): PendingStep? {
+    /** The first step of every account whose server can't be reached – no point trying its files then. */
+    private suspend fun createSteps(): List<PendingStep> {
+        val waiting = mutableListOf<PendingStep>()
         for (step in dao.stepsToCreate()) {
+            if (waiting.any { it.accountId == step.accountId }) continue
             val client = clientFor(step.accountId) ?: continue
             try {
                 val created = client.createStep(
@@ -172,26 +174,27 @@ class UploadQueue(
                 dao.attach(step.clientUuid, created.id)
                 dao.cleanUp()
             } catch (error: ApiError) {
-                if (isTransient(error)) return step
-                dao.update(step.copy(lastError = error.code ?: "unexpected"))
+                if (isTransient(error)) waiting += step
+                else dao.update(step.copy(lastError = error.code ?: "unexpected"))
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
                 // Offline or server trouble: the next run tries again.
-                return step
+                waiting += step
             }
         }
-        return null
+        return waiting
     }
 
-    private suspend fun sendUploads() {
+    /** Leaves out the [unreachable] accounts, so one server that's down doesn't hold up the others. */
+    private suspend fun sendUploads(unreachable: MutableSet<String>) {
         while (true) {
-            val upload = dao.dueUploads(now()).firstOrNull() ?: return
-            if (!send(upload)) return
+            val upload = dao.dueUploads(now()).firstOrNull { it.accountId !in unreachable } ?: return
+            if (!send(upload)) unreachable += upload.accountId
         }
     }
 
-    /** False when the connection failed – the rest waits for the next run. */
+    /** False when the connection failed – the account's other uploads wait for the next run. */
     private suspend fun send(upload: PendingUpload): Boolean {
         val client = clientFor(upload.accountId)
         val file = File(directory, upload.fileName)
