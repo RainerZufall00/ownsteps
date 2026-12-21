@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   comments,
@@ -32,15 +32,30 @@ export type TripSummary = Trip &
     coverPhoto: Photo | null;
   };
 
+const DAY_MS = 1000 * 60 * 60 * 24;
 /** Drafts are created when the editor opens – clean up unused ones eventually. */
-const DRAFT_TTL_MS = 1000 * 60 * 60 * 24 * 7;
+const DRAFT_TTL_MS = 7 * DAY_MS;
+/**
+ * Steps from the apps are drafts until their first photo arrives, and a phone
+ * can be offline for weeks. Deleted too early, its photos have nowhere to go.
+ */
+const APP_DRAFT_TTL_MS = 90 * DAY_MS;
 
+/** Only empty drafts: written text is never thrown away. */
 export async function cleanupStaleDrafts() {
+  const now = Date.now();
   const stale = await db
     .select({ id: steps.id })
     .from(steps)
     .where(
-      and(eq(steps.published, false), lt(steps.updatedAt, Date.now() - DRAFT_TTL_MS)),
+      and(
+        eq(steps.published, false),
+        eq(steps.body, ""),
+        or(
+          and(isNull(steps.clientUuid), lt(steps.updatedAt, now - DRAFT_TTL_MS)),
+          lt(steps.updatedAt, now - APP_DRAFT_TTL_MS),
+        ),
+      ),
     );
   if (stale.length === 0) return;
   await Promise.all(stale.map((s) => deleteStep(s.id)));

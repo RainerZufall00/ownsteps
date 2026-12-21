@@ -1253,8 +1253,9 @@ The editor creates a draft when it opens (`startStep`) so the photos
 have a target right away. If the step only became visible on save, material
 uploaded on the road would be lost as soon as someone left the page. That's
 why `/api/upload` sets `published = true` as soon as a photo is through.
-Drafts without photos are cleaned up by `cleanupStaleDrafts` after seven days
-(at startup and then once a day, `src/instrumentation.ts`). Startup also
+Empty drafts are cleaned up by `cleanupStaleDrafts` after seven days (at startup
+and then once a day, `src/instrumentation.ts`), those from the apps after 90:
+their photos may still be on a phone without a connection. Startup also
 removes separately uploaded covers no trip points at any more
 (`cleanupOrphanedCovers`); replacing a cover removes the old one right away.
 

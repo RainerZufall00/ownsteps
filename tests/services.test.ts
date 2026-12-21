@@ -1,16 +1,26 @@
 import fs from "node:fs";
 import path from "node:path";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Trip } from "@/db/schema";
 import { db, UPLOAD_DIR } from "@/db";
-import { sessions, users } from "@/db/schema";
+import { sessions, steps, users } from "@/db/schema";
 import { createSession, createUser, getCurrentUser } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
 import { TRIP_SUMMARY_MAX_LENGTH, TRIP_TITLE_MAX_LENGTH } from "@/lib/limits";
 import { messageFor } from "@/lib/messages";
 import type { TripAccess } from "@/lib/share";
 import { cleanupOrphanedCovers, getPhoto } from "@/lib/photos";
-import { getStep, getSteps, getTrip, listTrips, summarizeSteps, updateTrip } from "@/lib/trips";
+import {
+  cleanupStaleDrafts,
+  createStep,
+  getStep,
+  getSteps,
+  getTrip,
+  listTrips,
+  summarizeSteps,
+  updateTrip,
+} from "@/lib/trips";
 import { authenticate, changePassword, createFirstAccount } from "@/lib/services/accounts";
 import { postComment } from "@/lib/services/comments";
 import { createApiToken, resolveApiToken } from "@/lib/tokens";
@@ -172,6 +182,25 @@ describe("steps", () => {
     expect([after.getFullYear(), after.getMonth(), after.getDate()]).toEqual([2026, 6, 4]);
     expect(after.getHours()).toBe(before.getHours());
     expect(after.getMinutes()).toBe(before.getMinutes());
+  });
+
+  it("cleans up empty drafts, but spares text and steps still waiting for the app's photos", async () => {
+    const user = await author();
+    const trip = await createTripFor(user.id, { title: "Norway" });
+    const draft = async (input: { body?: string; clientUuid?: string }, days: number) => {
+      const step = await createStep({ tripId: trip.id, userId: user.id, published: false, ...input });
+      db.update(steps).set({ updatedAt: Date.now() - days * 86_400_000 }).where(eq(steps.id, step.id)).run();
+      return step.id;
+    };
+    const unused = await draft({}, 8);
+    const fresh = await draft({}, 6);
+    const written = await draft({ body: "A long day" }, 200);
+    const waiting = await draft({ clientUuid: "waiting" }, 60);
+    const abandoned = await draft({ clientUuid: "abandoned" }, 91);
+
+    await cleanupStaleDrafts();
+    const kept = await Promise.all([unused, fresh, written, waiting, abandoned].map(getStep));
+    expect(kept.map(Boolean)).toEqual([false, true, true, true, false]);
   });
 
   it("saves captions only for the step's own photos", async () => {
