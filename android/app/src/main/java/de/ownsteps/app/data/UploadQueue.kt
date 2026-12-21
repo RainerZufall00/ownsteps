@@ -149,17 +149,18 @@ class UploadQueue(
 
     /**
      * Creates missing steps and sends every upload that's due. Returns when
-     * the next one waiting out a backoff is due (epoch ms), if any.
+     * to try again what didn't get through (epoch ms), if anything.
      */
     suspend fun process(): Long? = mutex.withLock {
         // Only this runs uploads; one marked as running was cut off.
         dao.resetInterrupted()
-        if (createSteps()) sendUploads()
-        dao.nextRetry(now())
+        val waiting = createSteps()
+        if (waiting == null) sendUploads()
+        listOfNotNull(dao.nextRetry(now()), waiting?.let { now() + stepRetryDelay(now() - it.createdAt) }).minOrNull()
     }
 
-    /** False when the servers can't be reached – no point trying the files then. */
-    private suspend fun createSteps(): Boolean {
+    /** The step whose server can't be reached, if any – no point trying the files then. */
+    private suspend fun createSteps(): PendingStep? {
         for (step in dao.stepsToCreate()) {
             val client = clientFor(step.accountId) ?: continue
             try {
@@ -171,16 +172,16 @@ class UploadQueue(
                 dao.attach(step.clientUuid, created.id)
                 dao.cleanUp()
             } catch (error: ApiError) {
-                if (isTransient(error)) return false
+                if (isTransient(error)) return step
                 dao.update(step.copy(lastError = error.code ?: "unexpected"))
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
                 // Offline or server trouble: the next run tries again.
-                return false
+                return step
             }
         }
-        return true
+        return null
     }
 
     private suspend fun sendUploads() {
@@ -307,6 +308,9 @@ class UploadQueue(
 
         /** 30 s, 1 min, 2 min … capped at an hour. */
         fun backoff(attempts: Int): Long = min(30_000 * 2.0.pow(maxOf(attempts - 1, 0)), 3_600_000.0).toLong()
+
+        /** A step is tried again soon while it's new, and hourly once it has waited long. */
+        fun stepRetryDelay(age: Long): Long = age.coerceIn(30_000, 3_600_000)
 
         fun snapshot(steps: List<PendingStep>, uploads: List<PendingUpload>): UploadSnapshot {
             val local = steps.filter { it.serverStepId == null }
