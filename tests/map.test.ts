@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isMapAsset, sanitizeAttribution, sanitizeAttributions } from "@/lib/maptiler-rewrite";
+import nextConfig from "../next.config";
 
 describe("map proxy allowlist", () => {
   it("lets through what a MapTiler style loads", () => {
@@ -32,6 +33,13 @@ describe("map proxy allowlist", () => {
   it("is checked after dot segments are resolved", () => {
     const target = new URL("https://api.maptiler.com/maps/%2e%2e/geocoding/x.json");
     expect(isMapAsset(target.pathname.slice(1))).toBe(false);
+  });
+});
+
+describe("map cache", () => {
+  it("stays in memory, where it has a limit – the public proxy must not fill the disk", () => {
+    expect(nextConfig.experimental?.isrFlushToDisk).toBe(false);
+    expect(nextConfig.cacheMaxMemorySize).not.toBe(0);
   });
 });
 
