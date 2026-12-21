@@ -15,8 +15,8 @@ type RateLimit = {
   allow(key: string): boolean;
   /** Whether the key is over the limit, without counting anything. */
   blocked(key: string): boolean;
-  /** Counts an attempt (e.g. a failed one) without checking. */
-  record(key: string): void;
+  /** Takes back one attempt that turned out not to count. */
+  release(key: string): void;
   reset(): void;
 };
 
@@ -65,12 +65,8 @@ export function createRateLimit(
     blocked(key) {
       return recent(key, Date.now()).length >= options.max;
     },
-    record(key) {
-      const now = Date.now();
-      const times = recent(key, now);
-      times.push(now);
-      hits.set(key, times);
-      prune(now);
+    release(key) {
+      hits.get(key)?.pop();
     },
     reset() {
       hits.clear();
@@ -86,6 +82,10 @@ export function createRateLimit(
  * account, a trip (`failures`) – whichever address it comes from. Throws
  * `too_many_attempts` once either is used up; returns whether the password
  * was right.
+ *
+ * Checking a password is slow on purpose, so an attempt counts as wrong until
+ * it proves right. Counted only afterwards, any number of guesses sent at once
+ * would get past the limit together.
  */
 export async function checkWithBrakes(input: {
   attempts: RateLimit;
@@ -96,12 +96,20 @@ export async function checkWithBrakes(input: {
   /** False for attempts that can't hit anything and mustn't use up the budget. */
   countFailure?: boolean;
 }) {
-  if (!input.attempts.allow(input.clientKey) || input.failures.blocked(input.subjectKey)) {
+  const { attempts, failures, clientKey, subjectKey, countFailure = true } = input;
+  if (
+    !attempts.allow(clientKey) ||
+    !(countFailure ? failures.allow(subjectKey) : !failures.blocked(subjectKey))
+  ) {
     throw new ServiceError("too_many_attempts");
   }
-  const valid = await input.verify();
-  if (!valid && input.countFailure !== false) input.failures.record(input.subjectKey);
-  return valid;
+  let failed = false;
+  try {
+    failed = !(await input.verify());
+  } finally {
+    if (countFailure && !failed) failures.release(subjectKey);
+  }
+  return !failed;
 }
 
 /**

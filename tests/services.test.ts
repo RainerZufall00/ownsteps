@@ -410,6 +410,25 @@ describe("brakes", () => {
     );
   }, 30_000); // 11 bcrypt comparisons plus two hashes – over 5 s on a busy runner
 
+  it("holds against guesses sent all at once", async () => {
+    await author();
+    const guesses = await Promise.allSettled(
+      Array.from({ length: 14 }, (_, i) =>
+        authenticate({ email: "a@example.com", password: `guess-${i}` }, `ip-${i}`),
+      ),
+    );
+    const codes = guesses.map((guess) => (guess.status === "rejected" ? guess.reason.code : "let in"));
+    expect(codes.filter((code) => code === "credentials_invalid")).toHaveLength(10);
+    expect(codes.filter((code) => code === "too_many_attempts")).toHaveLength(4);
+  }, 30_000); // 10 bcrypt comparisons, 14 without the limit
+
+  it("doesn't count right passwords as failures", async () => {
+    await author();
+    for (let i = 0; i < 12; i++) {
+      await authenticate({ email: "a@example.com", password: "long enough pw" }, `ip-${i}`);
+    }
+  }, 30_000); // 12 bcrypt comparisons
+
   it("brakes guessing a share password per trip", async () => {
     const { unlockShare } = await import("@/lib/services/share");
     const user = await author();
