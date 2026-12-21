@@ -10,6 +10,59 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Security
+
+- Server: map tiles are no longer cached on disk without a limit. With a
+  MapTiler key anyone who could reach the server was able to fill its disk;
+  the cache now lives in memory, capped at 50 MB.
+- Server: the token of a share link no longer appears in the log when readers'
+  browsers report which steps they saw.
+- Server: password attempts sent at the same time all count. Before, more of
+  them than allowed could slip past the limit together.
+
+### Added
+
+- Web on phones and tablets, and both apps: the map opens on the main part of
+  the trip. A photo at the airport at home no longer zooms a trip through
+  Australia out to half the world. "Show the whole trip" shows every step;
+  tapped again, it goes back.
+
+### Changed
+
+- Server: drafts with text are never deleted anymore. Empty ones from the
+  apps are kept for 90 days instead of 7, so photos still waiting on a phone
+  aren't refused after a week offline.
+- Web: accounts signed in through OIDC show their initial instead of the
+  provider's picture, which the browser had to block.
+- API: an upload with more files than allowed is refused instead of keeping
+  only the first 20.
+
+### Fixed
+
+- Web: a step keeps the date of its photos. The editor showed today and saved
+  that; saving in another time zone could also move a step by a day.
+- Web: correcting the name while writing a comment no longer closes the form
+  and loses the text.
+- Web: a place name typed or a pin moved while the place is still being looked
+  up is no longer overwritten.
+- Web: map markers in the editor show a photo as soon as it's uploaded.
+- Web: trips of one day, or with a start date after their last step, show a
+  single date instead of a range like "July 10–5".
+- Server: deleting the step with the cover photo no longer leaves the trip
+  without a cover. Trips already affected are repaired at the next start.
+- Server: signing in through OIDC works again after the address there changed
+  to one another account already has.
+- Server: a step sent twice at the same time is answered with the first one
+  instead of an error, and a cut-off share link opened in the app as an
+  unknown one.
+- Server: a step that moves to another place loses the country of the old one.
+- Android: steps are sent again by themselves after a server outage, without
+  opening the app, and new photos no longer wait up to an hour behind an
+  upload that failed before.
+- Apps: with several servers, one that's down or signed out no longer holds up
+  what's waiting for the others.
+- Android: the offline album is saved under its proper file name.
+
 ## [0.7.6] – 2026-12-12
 
 ### Security
