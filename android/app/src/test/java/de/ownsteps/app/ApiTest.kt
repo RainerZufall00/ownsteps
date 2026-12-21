@@ -35,7 +35,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.time.Instant
 
@@ -174,6 +176,8 @@ class ContractTest {
 }
 
 class ServerClientTest {
+    @get:Rule val folder = TemporaryFolder()
+
     @Test fun `sends the token and turns problem documents into errors`() = runTest {
         MockWebServer().use { server ->
             server.enqueue(MockResponse.Builder().code(404).addHeader("Content-Type", "application/problem+json")
@@ -203,6 +207,19 @@ class ServerClientTest {
             } catch (error: ApiError) {
                 assertEquals(ApiError.NotOwnSteps, error)
             }
+        }
+    }
+
+    @Test fun `saves the album under the server's file name`() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse.Builder().addHeader(
+                "Content-Disposition", "attachment; filename=\"ownsteps-norway.zip\"; filename*=UTF-8''ownsteps-norway.zip",
+            ).body("zip").build())
+            server.enqueue(MockResponse.Builder().body("zip").build())
+            server.start()
+            val client = ServerClient(server.url("/"), "osa_secret", OkHttpClient())
+            assertEquals("ownsteps-norway.zip", client.downloadAlbum(7, folder.root).name)
+            assertEquals("trip-7.zip", client.downloadAlbum(7, folder.root).name)
         }
     }
 
