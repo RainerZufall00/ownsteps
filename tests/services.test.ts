@@ -14,6 +14,7 @@ import { cleanupOrphanedCovers, getPhoto } from "@/lib/photos";
 import {
   cleanupStaleDrafts,
   createStep,
+  getCoverPhoto,
   getStep,
   getSteps,
   getTrip,
@@ -323,6 +324,16 @@ describe("covers", () => {
   }
 
   const cover = async () => jpegFile("cover.jpg", await makeJpeg(300, 200));
+
+  it("finds the photo behind the cover: the chosen one, otherwise the first", async () => {
+    const { trip, stepPhoto } = await tripWithStepPhoto();
+    const coverOf = async () =>
+      (await getCoverPhoto((await getTrip(trip.id))!, await getSteps(trip.id)))?.id;
+    expect(await coverOf()).toBe(stepPhoto.id);
+    const uploaded = await uploadCover(trip.id, await cover());
+    expect(await coverOf()).toBe(uploaded.id);
+    expect(await getCoverPhoto({ coverPhotoId: null }, [])).toBeNull();
+  });
 
   it("removes a replaced uploaded cover, files included", async () => {
     const { trip } = await tripWithStepPhoto();

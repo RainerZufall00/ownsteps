@@ -13,7 +13,7 @@ import {
   type Trip,
 } from "@/db/schema";
 import { recordChange } from "./changes";
-import { deletePhotoFilesFor } from "./photos";
+import { deletePhotoFilesFor, getPhoto } from "./photos";
 import { newShareToken } from "./share";
 
 export type StepWithPhotos = Step & { photos: Photo[]; comments: Comment[] };
@@ -77,6 +77,16 @@ export function summarizeSteps(
     firstStepAt: stepList[0]?.occurredAt ?? null,
     lastStepAt: stepList.at(-1)?.occurredAt ?? null,
   };
+}
+
+/** The photo behind {@link TripStats.coverPhotoId}. One uploaded in the trip settings belongs to no step. */
+export async function getCoverPhoto(trip: Pick<Trip, "coverPhotoId">, stepList: StepWithPhotos[]) {
+  const { coverPhotoId } = summarizeSteps(trip, stepList);
+  if (!coverPhotoId) return null;
+  return (
+    stepList.flatMap((step) => step.photos).find((photo) => photo.id === coverPhotoId) ??
+    (await getPhoto(coverPhotoId))
+  );
 }
 
 /** All trips, newest first – or only those with the given IDs. */

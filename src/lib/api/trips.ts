@@ -4,8 +4,7 @@ import { PUBLIC_URL } from "@/lib/env";
 import { ServiceError } from "@/lib/errors";
 import { publicOrigin } from "@/lib/origin";
 import { shareUrl } from "@/lib/share";
-import { getPhoto } from "@/lib/photos";
-import { getSteps, listTrips, summarizeSteps, type TripSummary } from "@/lib/trips";
+import { getCoverPhoto, getSteps, listTrips, type TripSummary } from "@/lib/trips";
 import { countStepViews } from "@/lib/views";
 import type { Trip } from "@/db/schema";
 import type { Principal } from "./principal";
@@ -41,11 +40,7 @@ export async function tripSummaryDto(principal: Principal, trip: Trip, request: 
 
 export async function tripDetailFor(principal: Principal, trip: Trip, request: Request) {
   const steps = await getSteps(trip.id);
-  const coverId = summarizeSteps(trip, steps).coverPhotoId;
-  // A cover uploaded in the trip settings belongs to no step.
-  const cover =
-    steps.flatMap((step) => step.photos).find((photo) => photo.id === coverId) ??
-    (coverId ? await getPhoto(coverId) : null);
+  const cover = await getCoverPhoto(trip, steps);
   const viewCounts =
     principal.kind === "author" ? await countStepViews(steps.map((step) => step.id)) : undefined;
   return tripDetailDto(trip, principal, steps, shareFor(principal, trip, request), cover, viewCounts);
