@@ -1,5 +1,5 @@
 import { de, enUS, type Locale as DateLocale } from "date-fns/locale";
-import { differenceInCalendarDays, format } from "date-fns";
+import { differenceInCalendarDays, format, isSameDay } from "date-fns";
 import type { Locale } from "./i18n/locales";
 
 /**
@@ -92,7 +92,9 @@ export function tripDay(startMs: number, stepMs: number) {
 /** `null` when there's nothing to show yet – the caller says so in words. */
 export function formatRange(from: number | null, to: number | null, locale: Locale) {
   if (!from) return null;
-  if (!to || from === to) return formatDateShort(from, locale);
+  // A start date after the last step is no range (yet), and a single day isn't
+  // one from itself to itself.
+  if (!to || to < from || isSameDay(from, to)) return formatDateShort(from, locale);
 
   const start = new Date(from);
   const end = new Date(to);
