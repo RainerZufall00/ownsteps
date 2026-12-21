@@ -390,6 +390,12 @@ provider with your address would land in your account. Known identities
 sign in by `sub` as before; an unverified address never overwrites the one
 on record, and the allow list only counts verified addresses.
 
+An unknown `sub` with a verified address takes over the account with that
+address, even if it was linked to another `sub` before. That keeps everyone's
+account when an instance moves to another provider. The flip side: if the
+provider hands a freed-up address to someone else, they land in the old
+account – so don't reassign addresses that have an account here.
+
 **A new share token needs a confirmation.** `rotateShareTokenAction`
 overwrites the old token, which is then gone for good: every link sent out is
 dead, without the recipients knowing why. The button in the trip settings
