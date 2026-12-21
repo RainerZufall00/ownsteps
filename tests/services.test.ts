@@ -15,7 +15,7 @@ import { authenticate, changePassword, createFirstAccount } from "@/lib/services
 import { postComment } from "@/lib/services/comments";
 import { createApiToken, resolveApiToken } from "@/lib/tokens";
 import { addMediaToStep, type IncomingMedia, uploadCover } from "@/lib/services/media";
-import { saveStep, startStep } from "@/lib/services/steps";
+import { removeStep, saveStep, startStep } from "@/lib/services/steps";
 import {
   createTripFor,
   deleteTripConfirmed,
@@ -293,6 +293,25 @@ describe("covers", () => {
     await setCoverPhoto(trip.id, stepPhoto.id);
     await uploadCover(trip.id, await cover());
     expect(await getPhoto(stepPhoto.id)).not.toBeNull();
+  });
+
+  it("falls back to another photo when the cover's step is deleted", async () => {
+    const user = await author();
+    const trip = await createTripFor(user.id, { title: "Norway" });
+    const [first, second] = [await startStep(trip.id, user.id), await startStep(trip.id, user.id)];
+    const image = jpegFile("a.jpg", await makeJpeg(200, 100));
+    const cover = (await addMediaToStep(first.id, [image])).photos[0];
+    const left = (await addMediaToStep(second.id, [image])).photos[0];
+    await setCoverPhoto(trip.id, cover.id);
+
+    await removeStep(first.id);
+    expect((await getTrip(trip.id))!.coverPhotoId).toBeNull();
+    expect((await listTrips())[0].coverPhoto?.id).toBe(left.id);
+
+    // Trips that already lost their cover this way are repaired at startup.
+    await updateTrip(trip.id, { coverPhotoId: cover.id });
+    await cleanupOrphanedCovers();
+    expect((await getTrip(trip.id))!.coverPhotoId).toBeNull();
   });
 
   it("cleans up covers orphaned before replacing removed them", async () => {

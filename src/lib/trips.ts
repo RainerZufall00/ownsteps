@@ -320,7 +320,7 @@ export async function updateStep(
 
 export async function deleteStep(stepId: number) {
   const photoRows = await db
-    .select({ storageKey: photos.storageKey })
+    .select({ id: photos.id, storageKey: photos.storageKey })
     .from(photos)
     .where(eq(photos.stepId, stepId));
   // Rows vanish via ON DELETE CASCADE, the files don't.
@@ -328,6 +328,11 @@ export async function deleteStep(stepId: number) {
     .delete(steps)
     .where(eq(steps.id, stepId))
     .returning({ tripId: steps.tripId });
+  // The trip's cover must not point at a deleted photo.
+  await db
+    .update(trips)
+    .set({ coverPhotoId: null })
+    .where(inArray(trips.coverPhotoId, photoRows.map((photo) => photo.id)));
   // The step's delete implies its photos and comments.
   if (row) await recordChange(row.tripId, "step", stepId, "delete");
   await deletePhotoFilesFor(photoRows);
