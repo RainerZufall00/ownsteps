@@ -367,11 +367,12 @@ Scripts need the nonce ('strict-dynamic' lets them load chunks); styles
 stay `'unsafe-inline'` because React renders `style` attributes, which
 nonces don't cover. MapLibre's worker is a file on our own origin
 (`worker-src 'self'`, see [E9]); its sprites need `blob:` in `img-src`; map
-data comes through `/api/map` on our own origin. The one exception is the
-OpenStreetMap fallback without a MapTiler key: its tile server
-(`OSM_TILE_ORIGIN`, `src/lib/map-sources.ts`) is allowed in `img-src` and
-`connect-src` only then – before, the policy blocked it and the fallback map
-stayed empty. **An inline `<script>`
+data comes through `/api/map` on our own origin. The one exception is
+OpenFreeMap, the map without a MapTiler key ([D24]): it serves tiles, fonts
+and sprites from its own origin (`OPENFREEMAP_ORIGIN`,
+`src/lib/map-sources.ts`), which is allowed in `img-src` and `connect-src`
+only then. OpenStreetMap's tile server needs no exception: only the server
+asks it, for the album's route map. **An inline `<script>`
 without the nonce, or a third-party origin, is blocked** – extend the policy
 in `proxy.ts` deliberately. Not yet checked with a real map: the test setup
 has no MapTiler key.
@@ -380,8 +381,9 @@ has no MapTiler key.
 
 `APP_SECRET` signs the unlock cookies. Unset, one is generated into
 `DATA_DIR/.secret`. Set but shorter than 32 characters (or obviously not
-random), the server refuses to start (`exitOnWeakAppSecret()` in
-instrumentation) – it used to fall back silently.
+random), the server refuses to start (`appSecretProblem()` in
+`src/lib/config-check.ts`, called from instrumentation) – it used to fall
+back silently.
 
 OIDC matches and creates accounts by email only if the provider marks the
 address `email_verified` (or `OIDC_TRUST_EMAIL=true` for providers that
