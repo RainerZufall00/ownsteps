@@ -25,7 +25,7 @@ import { authenticate, changePassword, createFirstAccount } from "@/lib/services
 import { postComment } from "@/lib/services/comments";
 import { createApiToken, resolveApiToken } from "@/lib/tokens";
 import { addMediaToStep, type IncomingMedia, uploadCover } from "@/lib/services/media";
-import { removeStep, saveStep, startStep } from "@/lib/services/steps";
+import { createStepFromApp, removeStep, saveStep, startStep } from "@/lib/services/steps";
 import {
   createTripFor,
   deleteTripConfirmed,
@@ -182,6 +182,17 @@ describe("steps", () => {
     expect([after.getFullYear(), after.getMonth(), after.getDate()]).toEqual([2026, 6, 4]);
     expect(after.getHours()).toBe(before.getHours());
     expect(after.getMinutes()).toBe(before.getMinutes());
+  });
+
+  it("answers a parallel retry from the app with the first step", async () => {
+    const user = await author();
+    const trip = await createTripFor(user.id, { title: "Norway" });
+    const send = () =>
+      createStepFromApp(trip.id, user.id, { clientUuid: "same-uuid", body: "Hello", publish: true });
+    const [a, b] = await Promise.all([send(), send()]);
+    expect(a.step.id).toBe(b.step.id);
+    expect([a.created, b.created].sort()).toEqual([false, true]);
+    expect(await getSteps(trip.id)).toHaveLength(1);
   });
 
   it("cleans up empty drafts, but spares text and steps still waiting for the app's photos", async () => {
