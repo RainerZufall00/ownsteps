@@ -64,9 +64,11 @@ export default function MobileTripView({
   const newest = steps.at(-1) ?? null;
   /** The card in the middle of the strip. */
   const [focusedId, setFocusedId] = useState<number | null>(newest?.id ?? null);
-  /** The step the map shows – none at first, so the whole route is in view. */
+  /** The step the map shows – none at first, so the route is in view. */
   const [mapStepId, setMapStepId] = useState<number | null>(null);
   const [fitKey, setFitKey] = useState(0);
+  /** Every step in view, also the way there and back ([E21]). */
+  const [wholeRoute, setWholeRoute] = useState(false);
   const [storyAt, setStoryAt] = useState<number | null>(null);
   const [storyStepId, setStoryStepId] = useState<number | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -243,7 +245,9 @@ export default function MobileTripView({
     });
   }
 
+  /** The whole trip – and from there back to its main part. */
   const showWholeTrip = () => {
+    setWholeRoute(mapStepId !== null || !wholeRoute);
     setMapStepId(null);
     setFitKey((key) => key + 1);
   };
@@ -274,12 +278,13 @@ export default function MobileTripView({
             className="h-full w-full"
             controls={false}
             fitKey={fitKey}
+            wholeRoute={wholeRoute}
             padding={{ top: overlay.top + 16, bottom: overlay.bottom + 16, left: 24, right: 24 }}
           />
         </div>
       )}
 
-      {/* The trip at a glance; tapping it shows the whole route again. */}
+      {/* The trip at a glance; tapping it shows the whole route. */}
       <div
         ref={topBar}
         className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start gap-2 px-3 pb-2"
@@ -288,6 +293,7 @@ export default function MobileTripView({
         <button
           type="button"
           onClick={showWholeTrip}
+          aria-pressed={wholeRoute && mapStepId === null}
           className="pointer-events-auto flex min-w-0 items-center gap-2.5 rounded-full bg-surface/90 py-1.5 pl-1.5 pr-4 text-left shadow-card backdrop-blur-md"
         >
           <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-accent-soft">

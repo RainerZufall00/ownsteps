@@ -57,13 +57,15 @@ struct TripMapView: View {
         .sensoryFeedback(.selection, trigger: selection) { _, new in new != nil }
     }
 
-    /// The whole route – but never closer than a region, or a trip with one
+    /// The trip's main part, or with `whole` every step, also the way there
+    /// and back ([E21]) – but never closer than a region, or a trip with one
     /// step would show rooftops.
-    static func overview(of trip: Components.Schemas.TripDetail) -> MapCameraPosition {
-        let points = trip.steps.compactMap { step -> CLLocationCoordinate2D? in
+    static func overview(of trip: Components.Schemas.TripDetail, whole: Bool) -> MapCameraPosition {
+        let places = trip.steps.compactMap { step -> CLLocation? in
             guard let lat = step.lat, let lon = step.lon else { return nil }
-            return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+            return CLLocation(latitude: lat, longitude: lon)
         }
+        let points = places[whole ? places.indices : MainPart.range(of: places)].map(\.coordinate)
         guard let first = points.first else { return .automatic }
         var (minLat, maxLat, minLon, maxLon) = (first.latitude, first.latitude, first.longitude, first.longitude)
         for point in points {

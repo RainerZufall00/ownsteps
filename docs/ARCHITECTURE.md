@@ -483,7 +483,7 @@ along the route; the pager opens on the newest ([E13]). The trip itself is
 not a card – as the first one it read like one more day, and reaching the
 overview meant scrolling to the far left – but a glass bar at the top of
 the map (`TripOverviewBar`: cover, dates, steps and photos) that frames the
-whole route when tapped. Only a trip without steps shows its cover card in
+whole route when tapped, and its main part when tapped again ([E21]). Only a trip without steps shows its cover card in
 the pager. Above the cards runs a blue day bar (`DayTrack`, 2026-10-08,
 after Polarsteps): filled by time up to the step in view, with "Day n" on
 its end; dragging along it scrubs through the steps, and cards and map
@@ -975,8 +975,9 @@ view. `MobileTripView` therefore measures its own top once and takes
 
 **What floats over the map is passed in as `padding`.** `TripMap` hands it to
 `map.setPadding()`, so fitting the route and easing to a step frame them in
-what the cards and the top bar leave free – not behind the cards. `fitKey`
-frames the whole route again on request ("show the whole trip"), and
+what the cards and the top bar leave free – not behind the cards. The map
+frames the trip's main part ([E21]), with `wholeRoute` every step; `fitKey`
+frames it again on request ("show the whole trip"), and
 `controls={false}` drops the zoom and location buttons, which would sit under
 the top bar on phones (pinching zooms anyway). MapLibre's own stylesheet pins
 the attribution to the bottom corner; `MobileTripView` lifts it above the
@@ -1056,7 +1057,7 @@ alike ([E20]):
 
 - **The map fills the screen.** On top floats a capsule with the trip – the
   newest step's first photo, title, date range and step count; tapping it
-  frames the whole route again. Beside it, "i" opens the page's `header` in a
+  frames the whole route, tapping it again the main part ([E21]). Beside it, "i" opens the page's `header` in a
   sheet (title, summary, language switch, "Open in the app"; for authors also
   the way to the trip settings), and the author's "+" starts a new step.
 - **Below the map, the steps are cards side by side,** oldest on the left
@@ -1578,6 +1579,31 @@ old timeline; a cover page first).
   a cover page before the map (mockup C), which puts a tap between readers
   and what's new. A home-screen web app with Web Push for readers is a
   separate step; this layout is meant to make it feel at home there.
+
+### [E21] The map opens on the trip's main part
+
+A photo at the airport at home, then two weeks in Australia: framing every
+step showed half the world, and the trip itself was a cluster of markers in
+one corner. So the map opens on the main part (`mainPart()` in
+`src/lib/main-part.ts`): steps at the start or the end are left out if they
+are all further from the rest than the rest is wide, and the rest is most of
+the trip. As few as possible are left out, jumps under 200 km never count.
+
+- **Only the first view changes.** The steps left out keep their marker,
+  their card and their day number, the route line runs off towards them, and
+  picking one flies there. "Show the whole trip" frames every step; tapped
+  again, it goes back to the main part.
+- **What stays whole:** a road trip that starts at home, a trip around the
+  world, far-off stops in the middle. With a single step at the destination
+  there's no main part yet; from the second one on the map opens there.
+- **A rule instead of a setting.** Marking steps as "way there" by hand would
+  be exact, but needs a field in the database and the API and a tap on every
+  trip. Worth it only if the rule turns out to be wrong often.
+- **The rule exists three times** – web, `MainPart.kt`, `MainPart.swift` –
+  because the framing happens in the client. The tests check the same trips;
+  whoever changes one changes all three.
+- **The offline album keeps the whole route:** its map is a still image, day
+  1 would be missing from it.
 
 ---
 
