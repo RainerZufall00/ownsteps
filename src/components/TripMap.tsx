@@ -213,11 +213,14 @@ export default function TripMap({
     const seen = new Set<number>();
     steps.forEach((step, index) => {
       seen.add(step.id);
+      // Rebuilt when its photo, name or number changed; otherwise only moved.
+      const look = [step.coverPhotoId, step.label, index].join("|");
       const existing = markersRef.current.get(step.id);
-      if (existing) {
+      if (existing?.getElement().dataset.look === look) {
         existing.setLngLat([step.lon, step.lat]);
         return;
       }
+      existing?.remove();
       const marker = new Marker({
         element: buildMarker(
           step,
@@ -230,6 +233,7 @@ export default function TripMap({
       })
         .setLngLat([step.lon, step.lat])
         .addTo(map);
+      marker.getElement().dataset.look = look;
       markersRef.current.set(step.id, marker);
     });
 
