@@ -168,11 +168,14 @@ export async function upsertOidcUser(claims: {
 
   const linked = await findUserByOidcSubject(claims.subject);
   if (linked) {
+    const holder = await findUserByEmail(email);
+    const free = !holder || holder.id === linked.id;
     const [updated] = await db
       .update(users)
       .set({
-        // An unverified address must not overwrite the one on record.
-        email: claims.emailTrusted ? email : linked.email,
+        // An unverified address must not overwrite the one on record, and one
+        // that belongs to another account here can't be taken over.
+        email: claims.emailTrusted && free ? email : linked.email,
         // The name stays: the provider only suggests it for a new account.
         avatarUrl: claims.picture ?? linked.avatarUrl,
       })
