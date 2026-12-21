@@ -21,7 +21,7 @@ export function isVariant(value: string): value is VariantName {
 }
 
 /** For videos whose type the upload didn't say. */
-export const DEFAULT_VIDEO_MIME = "video/mp4";
+const DEFAULT_VIDEO_MIME = "video/mp4";
 
 /**
  * A video's type comes from the uploader and is served back as

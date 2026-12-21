@@ -37,7 +37,7 @@ function paragraphs(text: string) {
 }
 
 /** File-system friendly folder name from the title. */
-export function albumSlug(title: string) {
+function albumSlug(title: string) {
   const slug = title
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
