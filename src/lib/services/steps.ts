@@ -45,6 +45,8 @@ export async function saveStep(stepId: number, raw: unknown) {
     lat: input.lat,
     lon: input.lon,
     placeName: input.placeName,
+    // Looked up for the old position; a new one may be in another country.
+    countryCode: input.lat === step.lat && input.lon === step.lon ? step.countryCode : null,
     published: true,
   });
 

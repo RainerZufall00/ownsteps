@@ -25,7 +25,7 @@ import { authenticate, changePassword, createFirstAccount } from "@/lib/services
 import { postComment } from "@/lib/services/comments";
 import { createApiToken, resolveApiToken } from "@/lib/tokens";
 import { addMediaToStep, type IncomingMedia, uploadCover } from "@/lib/services/media";
-import { createStepFromApp, removeStep, saveStep, startStep } from "@/lib/services/steps";
+import { createStepFromApp, patchStep, removeStep, saveStep, startStep } from "@/lib/services/steps";
 import {
   createTripFor,
   deleteTripConfirmed,
@@ -183,6 +183,18 @@ describe("steps", () => {
     expect([after.getFullYear(), after.getMonth(), after.getDate()]).toEqual([2026, 6, 4]);
     expect(after.getHours()).toBe(before.getHours());
     expect(after.getMinutes()).toBe(before.getMinutes());
+  });
+
+  it("forgets the country when a step moves, but not when only its name changes", async () => {
+    const user = await author();
+    const trip = await createTripFor(user.id, { title: "Iberia" });
+    const step = await createStep({
+      tripId: trip.id, userId: user.id, published: true,
+      placeName: "Lisbon, Portugal", countryCode: "PT", lat: 38.72, lon: -9.14,
+    });
+    expect((await patchStep(step.id, { placeName: "Our hotel" })).countryCode).toBe("PT");
+    const moved = await patchStep(step.id, { placeName: "Madrid, Spain", lat: 40.42, lon: -3.7 });
+    expect(moved.countryCode).toBeNull();
   });
 
   it("answers a parallel retry from the app with the first step", async () => {
