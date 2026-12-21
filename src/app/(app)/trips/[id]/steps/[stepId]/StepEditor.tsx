@@ -6,7 +6,6 @@ import BackLink from "@/components/BackLink";
 import FormFeedback from "@/components/FormFeedback";
 import { PlusIcon } from "@/components/icons";
 import SubmitButton from "@/components/SubmitButton";
-import { toDateInput } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n/text";
 import type { MapStyleConfig } from "@/lib/map";
@@ -16,7 +15,11 @@ import EditorPhoto from "./EditorPhoto";
 import PlaceField, { type Place } from "./PlaceField";
 import { useMediaUpload } from "./useMediaUpload";
 
-type EditorStep = Omit<ViewStep, "comments"> & { tripId: number; published: boolean };
+type EditorStep = Omit<ViewStep, "comments" | "occurredAt"> & {
+  tripId: number;
+  published: boolean;
+  occurredDate: string;
+};
 
 const initial: ActionState = {};
 
@@ -35,7 +38,8 @@ export default function StepEditor({
     lat: step.lat,
     lon: step.lon,
   });
-  const [occurredAt, setOccurredAt] = useState(toDateInput(step.occurredAt));
+  const [occurredDate, setOccurredDate] = useState(step.occurredDate);
+  const dateTouched = useRef(false);
   const [coverSetFor, setCoverSetFor] = useState<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -48,6 +52,8 @@ export default function StepEditor({
         ? { name: derived.placeName ?? current.name, lat: derived.lat, lon: derived.lon }
         : current,
     );
+    // The capture date too, unless someone already picked one themselves.
+    if (derived.occurredDate && !dateTouched.current) setOccurredDate(derived.occurredDate);
   });
 
   async function uploadPicked(files: File[]) {
@@ -173,8 +179,11 @@ export default function StepEditor({
             id="occurredDate"
             name="occurredDate"
             type="date"
-            value={occurredAt}
-            onChange={(event) => setOccurredAt(event.target.value)}
+            value={occurredDate}
+            onChange={(event) => {
+              dateTouched.current = true;
+              setOccurredDate(event.target.value);
+            }}
             className="field"
           />
         </div>

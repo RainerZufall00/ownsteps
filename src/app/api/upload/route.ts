@@ -1,4 +1,5 @@
 import { ServiceError } from "@/lib/errors";
+import { toDateInput } from "@/lib/format";
 import { messageFor } from "@/lib/messages";
 import { withMultipart } from "@/lib/multipart";
 import { addMediaToStep, fromUpload, removePhoto, uploadLimitFor } from "@/lib/services/media";
@@ -28,10 +29,11 @@ export async function POST(request: Request) {
         );
 
       const result = await addMediaToStep(Number(fields.get("stepId")), incoming, locale);
+      const { occurredAt, ...place } = result.derived;
       return Response.json({
         photos: result.photos.map(toViewPhoto),
         failed: result.failed.map((f) => ({ name: f.name, reason: messageFor(locale, f.code) })),
-        derived: result.derived,
+        derived: { ...place, occurredDate: occurredAt === null ? null : toDateInput(occurredAt) },
       } satisfies UploadResult);
     }),
   );

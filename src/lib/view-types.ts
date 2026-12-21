@@ -49,7 +49,8 @@ export type UploadResult = {
   derived: {
     lat: number | null;
     lon: number | null;
-    occurredAt: number | null;
+    /** As the date field shows it, in the server's time zone ([E12]). */
+    occurredDate: string | null;
     placeName: string | null;
   };
 };
