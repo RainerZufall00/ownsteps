@@ -8,13 +8,14 @@ import { plural } from "@/lib/i18n/text";
 import type { MapStyleConfig } from "@/lib/map";
 import type { ViewStep, ViewTrip } from "@/lib/view-types";
 import CommentSection from "./CommentSection";
-import MapCanvas, { type MapStep } from "./MapCanvas";
+import MapCanvas from "./MapCanvas";
 import MapTimelineStrip from "./MapTimelineStrip";
 import { MediaBaseProvider } from "./media-context";
 import { ChevronRightIcon, EyeIcon, PinIcon } from "./icons";
 import MobileTripView from "./MobileTripView";
 import PhotoGrid from "./PhotoGrid";
 import { useDayLabel } from "./trip-day";
+import { useMapSteps } from "./use-map-steps";
 import { DESKTOP_QUERY, useMediaQuery } from "./use-media-query";
 import { useStepViews } from "./use-step-views";
 
@@ -70,22 +71,7 @@ export default function TripView({
   // After a marker click, scroll tracking should hold still briefly.
   const suppressObserver = useRef(false);
 
-  /** Steps with a place – the ones the map and the strip over it show. */
-  const located = useMemo(
-    () => steps.filter((step) => step.lat !== null && step.lon !== null),
-    [steps],
-  );
-  const mapSteps = useMemo<MapStep[]>(
-    () =>
-      located.map((step) => ({
-        id: step.id,
-        label: step.placeName ?? "",
-        lat: step.lat as number,
-        lon: step.lon as number,
-        coverPhotoId: step.photos[0]?.id ?? null,
-      })),
-    [located],
-  );
+  const { located, mapSteps } = useMapSteps(steps);
 
   /**
    * Day 1 is the entered trip start, otherwise the first step. Whoever sets

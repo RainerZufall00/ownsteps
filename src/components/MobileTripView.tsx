@@ -8,11 +8,12 @@ import type { MapStyleConfig } from "@/lib/map";
 import type { ViewStep, ViewTrip } from "@/lib/view-types";
 import DayTrack from "./DayTrack";
 import { CommentIcon, EyeIcon, InfoIcon, PinIcon } from "./icons";
-import MapCanvas, { type MapStep } from "./MapCanvas";
+import MapCanvas from "./MapCanvas";
 import PhotoImg from "./PhotoImg";
 import Sheet from "./Sheet";
 import StepStory from "./StepStory";
 import { useDayLabel } from "./trip-day";
+import { useMapSteps } from "./use-map-steps";
 import { usePrefersReducedMotion } from "./use-media-query";
 import { useShownStepView } from "./use-step-views";
 
@@ -88,21 +89,7 @@ export default function MobileTripView({
   const focusedIdRef = useRef(focusedId);
   focusedIdRef.current = focusedId;
 
-  const located = useMemo(
-    () => steps.filter((step) => step.lat !== null && step.lon !== null),
-    [steps],
-  );
-  const mapSteps = useMemo<MapStep[]>(
-    () =>
-      located.map((step) => ({
-        id: step.id,
-        label: step.placeName ?? "",
-        lat: step.lat as number,
-        lon: step.lon as number,
-        coverPhotoId: step.photos[0]?.id ?? null,
-      })),
-    [located],
-  );
+  const { located, mapSteps } = useMapSteps(steps);
   const isLocated = useCallback(
     (id: number) => located.some((step) => step.id === id),
     [located],
