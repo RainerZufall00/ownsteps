@@ -32,6 +32,7 @@ import {
   setCoverPhoto,
   updateSharing,
 } from "@/lib/services/trips";
+import { redeemViewer } from "@/lib/services/viewers";
 import { makeJpeg } from "./helpers/exif";
 
 async function author() {
@@ -591,6 +592,14 @@ describe("accounts", () => {
     expect(await db.select().from(sessions)).toHaveLength(1);
     expect((await getCurrentUser())?.id).toBe(user.id);
     expect(await resolveApiToken(token)).toBeNull();
+  });
+});
+
+describe("invitations", () => {
+  it("refuses a mangled share link instead of failing on it", async () => {
+    for (const shareLink of ["https://trips.example.com/s/%E0%A4%A", "%E0%A4%A", "https://trips.example.com/s/unknown"]) {
+      await expectCode(redeemViewer({ shareLink, name: "Bob" }, "client"), "share_link_invalid");
+    }
   });
 });
 
