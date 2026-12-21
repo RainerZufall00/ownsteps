@@ -26,18 +26,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 transition hover:bg-surface-muted"
             aria-label={t.common.settings}
           >
-            {user.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={user.avatarUrl}
-                alt=""
-                className="h-8 w-8 rounded-full object-cover"
-              />
-            ) : (
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-sm font-bold text-accent-ink">
-                {initials}
-              </span>
-            )}
+            {/* Never the OIDC provider's picture: the CSP blocks other origins. */}
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-accent text-sm font-bold text-accent-ink">
+              {initials}
+            </span>
             <span className="hidden text-sm font-medium text-ink-soft sm:inline">
               {user.name}
             </span>
