@@ -41,7 +41,7 @@ class UploadWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
         // Not allowed from the background on newer systems; then it runs as plain work.
         runCatching { setForeground(getForegroundInfo()) }
         val nextRetry = applicationContext.model.uploads.process()
-        nextRetry?.let { schedule(applicationContext, delayMs = it - System.currentTimeMillis()) }
+        nextRetry?.let { UploadRetryWorker.schedule(applicationContext, delayMs = it - System.currentTimeMillis()) }
         return Result.success()
     }
 
@@ -58,12 +58,31 @@ class UploadWorker(context: Context, parameters: WorkerParameters) : CoroutineWo
 
     companion object {
         /** Appended, never replacing: a running upload must not be cut off by new work. */
-        fun schedule(context: Context, delayMs: Long = 0) {
-            val request = OneTimeWorkRequestBuilder<UploadWorker>()
+        fun schedule(context: Context) {
+            val request = OneTimeWorkRequestBuilder<UploadWorker>().setConstraints(online).build()
+            WorkManager.getInstance(context).enqueueUniqueWork("uploads", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        }
+    }
+}
+
+/**
+ * Starts the [UploadWorker] once a retry is due. Waits under a name of its
+ * own: new work appended to a delayed [UploadWorker] would wait along with it.
+ */
+class UploadRetryWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): Result {
+        UploadWorker.schedule(applicationContext)
+        return Result.success()
+    }
+
+    companion object {
+        /** Replaces the retry planned before: the queue always names the next one due. */
+        fun schedule(context: Context, delayMs: Long) {
+            val request = OneTimeWorkRequestBuilder<UploadRetryWorker>()
                 .setConstraints(online)
                 .setInitialDelay(delayMs.coerceAtLeast(0), TimeUnit.MILLISECONDS)
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork("uploads", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+            WorkManager.getInstance(context).enqueueUniqueWork("uploads-retry", ExistingWorkPolicy.REPLACE, request)
         }
     }
 }

@@ -20,8 +20,13 @@ const redeemsPerClient = createRateLimit("redeem-client", { windowMs: 60_000, ma
 /** Accepts the full share link or just its token. */
 function shareTokenFrom(shareLink: string) {
   const trimmed = shareLink.trim();
-  const match = /\/s\/([^/?#]+)/.exec(trimmed);
-  return match ? decodeURIComponent(match[1]) : trimmed;
+  const token = /\/s\/([^/?#]+)/.exec(trimmed)?.[1] ?? trimmed;
+  try {
+    return decodeURIComponent(token);
+  } catch {
+    // A cut-off link ("%E0%A4%A"): as it is, it matches no trip.
+    return token;
+  }
 }
 
 /**

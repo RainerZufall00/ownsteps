@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { toDateInput } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { getMapStyle } from "@/lib/map";
 import { getStep, getTrip } from "@/lib/trips";
@@ -34,7 +35,8 @@ export default async function StepEditorPage({
         lat: step.lat,
         lon: step.lon,
         placeName: step.placeName,
-        occurredAt: step.occurredAt,
+        // Formatted here: the browser may be in another time zone ([E12]).
+        occurredDate: toDateInput(step.occurredAt),
         published: step.published,
         photos: step.photos.map(toViewPhoto),
       }}

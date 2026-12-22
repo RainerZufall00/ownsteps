@@ -26,6 +26,8 @@ struct TripView: View {
     @State private var focusedItem: String?
     @State private var mapSelection: Int?
     @State private var camera: MapCameraPosition = .automatic
+    /// Every step in view, also the way there and back ([E21]).
+    @State private var showsWholeTrip = false
     /// The step page pushed from the pager …
     @State private var detail: StepDetailRequest?
     /// … and the step it shows now, after paging sideways.
@@ -89,7 +91,7 @@ struct TripView: View {
             .onChange(of: focusedItem) { _, id in followPager(to: id) }
             // The first copy of the trip – cached or fresh – frames the route.
             .onChange(of: trip == nil, initial: true) { _, missing in
-                if !missing, let trip, focusedItem == nil { camera = TripMapView.overview(of: trip) }
+                if !missing, let trip, focusedItem == nil { camera = TripMapView.overview(of: trip, whole: showsWholeTrip) }
             }
             .onChange(of: mapSelection) { _, id in followMap(to: id) }
             .onChange(of: scenePhase) { _, phase in
@@ -158,12 +160,14 @@ struct TripView: View {
         }
     }
 
-    /// Back to the overview: the whole route, no step picked.
+    /// Back to the overview: the whole route, no step picked – and from
+    /// there on to the trip's main part.
     private func showWholeTrip() {
         guard let trip else { return }
+        showsWholeTrip.toggle()
         mapSelection = nil
         focusedItem = nil
-        withAnimation(.smooth(duration: 0.9)) { camera = TripMapView.overview(of: trip) }
+        withAnimation(.smooth(duration: 0.9)) { camera = TripMapView.overview(of: trip, whole: showsWholeTrip) }
     }
 
     @ViewBuilder private var pager: some View {
@@ -255,8 +259,9 @@ struct TripView: View {
         guard let trip else { return }
         let step = step(forItem: id)
         if mapSelection != step?.id { mapSelection = step?.id }
+        if step != nil { showsWholeTrip = false }
         withAnimation(.smooth(duration: 0.9)) {
-            camera = step.flatMap(TripMapView.camera(for:)) ?? TripMapView.overview(of: trip)
+            camera = step.flatMap(TripMapView.camera(for:)) ?? TripMapView.overview(of: trip, whole: showsWholeTrip)
         }
     }
 

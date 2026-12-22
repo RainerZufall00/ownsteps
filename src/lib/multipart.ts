@@ -75,6 +75,8 @@ export async function parseMultipart(
     throw new ServiceError("invalid_request");
   }
 
+  let tooMany = false;
+  parser.on("filesLimit", () => (tooMany = true));
   parser.on("field", (name, value) => fields.set(name, value));
   parser.on("file", (field, stream, info) => {
     const file: UploadedFile = {
@@ -107,6 +109,12 @@ export async function parseMultipart(
   } catch {
     await dispose();
     // A broken or aborted body – nothing the server did wrong.
+    throw new ServiceError("invalid_request");
+  }
+  // The parser skips what's over the limit; storing the rest would look like
+  // everything had arrived.
+  if (tooMany) {
+    await dispose();
     throw new ServiceError("invalid_request");
   }
 

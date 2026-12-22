@@ -173,7 +173,9 @@ public actor UploadQueue {
             try PendingStep.filter(Column("server_step_id") == nil).order(Column("created_at")).fetchAll(db)
         }) ?? []
 
-        for var step in steps {
+        // One server that can't be reached must not hold up the other accounts.
+        var unreachable: Set<UUID> = []
+        for var step in steps where !unreachable.contains(step.accountID) {
             guard let client = clientFor(step.accountID) else { continue }
             do {
                 let created = try await client.createStep(
@@ -203,7 +205,7 @@ public actor UploadQueue {
                 try? await database.write { [step] db in try step.update(db) }
             } catch {
                 // Offline or server trouble: the next run tries again.
-                return
+                unreachable.insert(step.accountID)
             }
         }
     }

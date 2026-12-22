@@ -1,27 +1,39 @@
 import fs from "node:fs";
 import path from "node:path";
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Trip } from "@/db/schema";
 import { db, UPLOAD_DIR } from "@/db";
-import { sessions, users } from "@/db/schema";
+import { sessions, steps, users } from "@/db/schema";
 import { createSession, createUser, getCurrentUser } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
 import { TRIP_SUMMARY_MAX_LENGTH, TRIP_TITLE_MAX_LENGTH } from "@/lib/limits";
 import { messageFor } from "@/lib/messages";
 import type { TripAccess } from "@/lib/share";
 import { cleanupOrphanedCovers, getPhoto } from "@/lib/photos";
-import { getStep, getSteps, getTrip, listTrips, summarizeSteps, updateTrip } from "@/lib/trips";
+import {
+  cleanupStaleDrafts,
+  createStep,
+  getCoverPhoto,
+  getStep,
+  getSteps,
+  getTrip,
+  listTrips,
+  summarizeSteps,
+  updateTrip,
+} from "@/lib/trips";
 import { authenticate, changePassword, createFirstAccount } from "@/lib/services/accounts";
 import { postComment } from "@/lib/services/comments";
 import { createApiToken, resolveApiToken } from "@/lib/tokens";
 import { addMediaToStep, type IncomingMedia, uploadCover } from "@/lib/services/media";
-import { saveStep, startStep } from "@/lib/services/steps";
+import { createStepFromApp, patchStep, removeStep, saveStep, startStep } from "@/lib/services/steps";
 import {
   createTripFor,
   deleteTripConfirmed,
   setCoverPhoto,
   updateSharing,
 } from "@/lib/services/trips";
+import { redeemViewer } from "@/lib/services/viewers";
 import { makeJpeg } from "./helpers/exif";
 
 async function author() {
@@ -174,6 +186,48 @@ describe("steps", () => {
     expect(after.getMinutes()).toBe(before.getMinutes());
   });
 
+  it("forgets the country when a step moves, but not when only its name changes", async () => {
+    const user = await author();
+    const trip = await createTripFor(user.id, { title: "Iberia" });
+    const step = await createStep({
+      tripId: trip.id, userId: user.id, published: true,
+      placeName: "Lisbon, Portugal", countryCode: "PT", lat: 38.72, lon: -9.14,
+    });
+    expect((await patchStep(step.id, { placeName: "Our hotel" })).countryCode).toBe("PT");
+    const moved = await patchStep(step.id, { placeName: "Madrid, Spain", lat: 40.42, lon: -3.7 });
+    expect(moved.countryCode).toBeNull();
+  });
+
+  it("answers a parallel retry from the app with the first step", async () => {
+    const user = await author();
+    const trip = await createTripFor(user.id, { title: "Norway" });
+    const send = () =>
+      createStepFromApp(trip.id, user.id, { clientUuid: "same-uuid", body: "Hello", publish: true });
+    const [a, b] = await Promise.all([send(), send()]);
+    expect(a.step.id).toBe(b.step.id);
+    expect([a.created, b.created].sort()).toEqual([false, true]);
+    expect(await getSteps(trip.id)).toHaveLength(1);
+  });
+
+  it("cleans up empty drafts, but spares text and steps still waiting for the app's photos", async () => {
+    const user = await author();
+    const trip = await createTripFor(user.id, { title: "Norway" });
+    const draft = async (input: { body?: string; clientUuid?: string }, days: number) => {
+      const step = await createStep({ tripId: trip.id, userId: user.id, published: false, ...input });
+      db.update(steps).set({ updatedAt: Date.now() - days * 86_400_000 }).where(eq(steps.id, step.id)).run();
+      return step.id;
+    };
+    const unused = await draft({}, 8);
+    const fresh = await draft({}, 6);
+    const written = await draft({ body: "A long day" }, 200);
+    const waiting = await draft({ clientUuid: "waiting" }, 60);
+    const abandoned = await draft({ clientUuid: "abandoned" }, 91);
+
+    await cleanupStaleDrafts();
+    const kept = await Promise.all([unused, fresh, written, waiting, abandoned].map(getStep));
+    expect(kept.map(Boolean)).toEqual([false, true, true, true, false]);
+  });
+
   it("saves captions only for the step's own photos", async () => {
     const user = await author();
     const trip = await createTripFor(user.id, { title: "Norway" });
@@ -271,6 +325,16 @@ describe("covers", () => {
 
   const cover = async () => jpegFile("cover.jpg", await makeJpeg(300, 200));
 
+  it("finds the photo behind the cover: the chosen one, otherwise the first", async () => {
+    const { trip, stepPhoto } = await tripWithStepPhoto();
+    const coverOf = async () =>
+      (await getCoverPhoto((await getTrip(trip.id))!, await getSteps(trip.id)))?.id;
+    expect(await coverOf()).toBe(stepPhoto.id);
+    const uploaded = await uploadCover(trip.id, await cover());
+    expect(await coverOf()).toBe(uploaded.id);
+    expect(await getCoverPhoto({ coverPhotoId: null }, [])).toBeNull();
+  });
+
   it("removes a replaced uploaded cover, files included", async () => {
     const { trip } = await tripWithStepPhoto();
     const first = await uploadCover(trip.id, await cover());
@@ -293,6 +357,25 @@ describe("covers", () => {
     await setCoverPhoto(trip.id, stepPhoto.id);
     await uploadCover(trip.id, await cover());
     expect(await getPhoto(stepPhoto.id)).not.toBeNull();
+  });
+
+  it("falls back to another photo when the cover's step is deleted", async () => {
+    const user = await author();
+    const trip = await createTripFor(user.id, { title: "Norway" });
+    const [first, second] = [await startStep(trip.id, user.id), await startStep(trip.id, user.id)];
+    const image = jpegFile("a.jpg", await makeJpeg(200, 100));
+    const cover = (await addMediaToStep(first.id, [image])).photos[0];
+    const left = (await addMediaToStep(second.id, [image])).photos[0];
+    await setCoverPhoto(trip.id, cover.id);
+
+    await removeStep(first.id);
+    expect((await getTrip(trip.id))!.coverPhotoId).toBeNull();
+    expect((await listTrips())[0].coverPhoto?.id).toBe(left.id);
+
+    // Trips that already lost their cover this way are repaired at startup.
+    await updateTrip(trip.id, { coverPhotoId: cover.id });
+    await cleanupOrphanedCovers();
+    expect((await getTrip(trip.id))!.coverPhotoId).toBeNull();
   });
 
   it("cleans up covers orphaned before replacing removed them", async () => {
@@ -410,6 +493,25 @@ describe("brakes", () => {
     );
   }, 30_000); // 11 bcrypt comparisons plus two hashes – over 5 s on a busy runner
 
+  it("holds against guesses sent all at once", async () => {
+    await author();
+    const guesses = await Promise.allSettled(
+      Array.from({ length: 14 }, (_, i) =>
+        authenticate({ email: "a@example.com", password: `guess-${i}` }, `ip-${i}`),
+      ),
+    );
+    const codes = guesses.map((guess) => (guess.status === "rejected" ? guess.reason.code : "let in"));
+    expect(codes.filter((code) => code === "credentials_invalid")).toHaveLength(10);
+    expect(codes.filter((code) => code === "too_many_attempts")).toHaveLength(4);
+  }, 30_000); // 10 bcrypt comparisons, 14 without the limit
+
+  it("doesn't count right passwords as failures", async () => {
+    await author();
+    for (let i = 0; i < 12; i++) {
+      await authenticate({ email: "a@example.com", password: "long enough pw" }, `ip-${i}`);
+    }
+  }, 30_000); // 12 bcrypt comparisons
+
   it("brakes guessing a share password per trip", async () => {
     const { unlockShare } = await import("@/lib/services/share");
     const user = await author();
@@ -513,6 +615,14 @@ describe("accounts", () => {
     expect(await db.select().from(sessions)).toHaveLength(1);
     expect((await getCurrentUser())?.id).toBe(user.id);
     expect(await resolveApiToken(token)).toBeNull();
+  });
+});
+
+describe("invitations", () => {
+  it("refuses a mangled share link instead of failing on it", async () => {
+    for (const shareLink of ["https://trips.example.com/s/%E0%A4%A", "%E0%A4%A", "https://trips.example.com/s/unknown"]) {
+      await expectCode(redeemViewer({ shareLink, name: "Bob" }, "client"), "share_link_invalid");
+    }
   });
 });
 

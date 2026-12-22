@@ -12,8 +12,8 @@ import { OPENFREEMAP_ORIGIN, usesOpenFreeMap } from "@/lib/map-sources";
  */
 export function proxy(request: NextRequest) {
   const logPath = request.nextUrl.pathname.replace(
-    /^\/s\/[^/]+/,
-    "/s/<token>",
+    /^\/(s|api\/share-views)\/[^/]+/,
+    "/$1/<token>",
   );
   console.log(`${request.method} ${logPath}`);
 

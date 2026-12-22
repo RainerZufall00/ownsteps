@@ -137,7 +137,7 @@ export const userSchema = z
 
 export const mePatchSchema = z.object({ name: z.string() }).meta({ id: "MePatch" });
 
-export const viewerSchema = z
+const viewerSchema = z
   .object({
     id: z.number().int(),
     tripId: z.number().int(),
@@ -167,7 +167,7 @@ export const viewerTokenSchema = z
   .object({ token: z.string(), viewer: viewerSchema, trip: tripSchema })
   .meta({ id: "ViewerToken" });
 
-export const changeSchema = z
+const changeSchema = z
   .object({
     seq: z.number().int(),
     tripId: z.number().int(),

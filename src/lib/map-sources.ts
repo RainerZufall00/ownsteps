@@ -14,7 +14,7 @@ export const OPENFREEMAP_ORIGIN = "https://tiles.openfreemap.org";
 export const OSM_TILE_ORIGIN = "https://tile.openstreetmap.org";
 
 /** OpenFreeMap's styles; any other `MAP_STYLE` falls back to the first. */
-export const OPENFREEMAP_STYLES = ["liberty", "bright", "positron"] as const;
+const OPENFREEMAP_STYLES = ["liberty", "bright", "positron"] as const;
 
 /** Whether the map comes from OpenFreeMap. */
 export function usesOpenFreeMap() {

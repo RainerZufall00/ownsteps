@@ -15,6 +15,7 @@ import { useEffect, useRef } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useI18n } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n/text";
+import { mainPart } from "@/lib/main-part";
 import { useMediaBase } from "./media-context";
 
 // MapLibre would look for its worker next to its own bundled chunk, where none
@@ -56,8 +57,10 @@ type Props = {
    * the route and the active step are framed in what stays visible.
    */
   padding?: { top: number; bottom: number; left: number; right: number };
-  /** Changing it frames the whole route again ("show the whole trip"). */
+  /** Changing it frames the route again ("show the whole trip"). */
   fitKey?: number;
+  /** Frames every step, not only the trip's main part ([E21]). */
+  wholeRoute?: boolean;
   /** Zoom and location buttons; phones pinch and have their own buttons there. */
   controls?: boolean;
 };
@@ -139,6 +142,7 @@ export default function TripMap({
   focusPoint = null,
   padding,
   fitKey = 0,
+  wholeRoute = false,
   controls = true,
 }: Props) {
   const mediaBase = useMediaBase();
@@ -157,6 +161,7 @@ export default function TripMap({
   onSelectRef.current = onSelect;
   const onMapClickRef = useRef(onMapClick);
   onMapClickRef.current = onMapClick;
+  const framedSteps = () => (wholeRoute ? steps : mainPart(steps));
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -213,11 +218,14 @@ export default function TripMap({
     const seen = new Set<number>();
     steps.forEach((step, index) => {
       seen.add(step.id);
+      // Rebuilt when its photo, name or number changed; otherwise only moved.
+      const look = [step.coverPhotoId, step.label, index].join("|");
       const existing = markersRef.current.get(step.id);
-      if (existing) {
+      if (existing?.getElement().dataset.look === look) {
         existing.setLngLat([step.lon, step.lat]);
         return;
       }
+      existing?.remove();
       const marker = new Marker({
         element: buildMarker(
           step,
@@ -230,6 +238,7 @@ export default function TripMap({
       })
         .setLngLat([step.lon, step.lat])
         .addTo(map);
+      marker.getElement().dataset.look = look;
       markersRef.current.set(step.id, marker);
     });
 
@@ -250,7 +259,7 @@ export default function TripMap({
       if (steps.length === 1) {
         map.jumpTo({ center: [steps[0].lon, steps[0].lat], zoom: 9 });
       } else {
-        map.fitBounds(routeBounds(steps), { padding: FIT_PADDING, maxZoom: 11, duration: 0 });
+        map.fitBounds(routeBounds(framedSteps()), { padding: FIT_PADDING, maxZoom: 11, duration: 0 });
       }
     }
 
@@ -319,14 +328,14 @@ export default function TripMap({
     if (padding) mapRef.current?.setPadding(padding);
   }, [padding?.top, padding?.bottom, padding?.left, padding?.right]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Back to the whole route on request.
+  // Back to the route on request.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || fitKey === 0 || steps.length === 0) return;
     if (steps.length === 1) {
       map.easeTo({ center: [steps[0].lon, steps[0].lat], zoom: 9, duration: 800 });
     } else {
-      map.fitBounds(routeBounds(steps), { padding: FIT_PADDING, maxZoom: 11, duration: 800 });
+      map.fitBounds(routeBounds(framedSteps()), { padding: FIT_PADDING, maxZoom: 11, duration: 800 });
     }
     // Only the counter decides; new steps are framed by the effect above.
     // eslint-disable-next-line react-hooks/exhaustive-deps

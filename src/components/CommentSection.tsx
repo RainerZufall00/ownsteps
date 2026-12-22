@@ -135,8 +135,10 @@ export default function CommentSection({
     );
     setOpen(false);
     setReplyTo(null);
-    if (!accountName) window.localStorage.setItem(NAME_KEY, name);
-  }, [state.comment, name, accountName]);
+    // From the comment, not the name field: as a dependency, every keystroke
+    // there would close the form again.
+    if (!accountName) window.localStorage.setItem(NAME_KEY, state.comment.authorName);
+  }, [state.comment, accountName]);
 
   return (
     <section className="mt-4 border-t border-line pt-3">

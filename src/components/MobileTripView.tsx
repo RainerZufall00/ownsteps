@@ -8,11 +8,12 @@ import type { MapStyleConfig } from "@/lib/map";
 import type { ViewStep, ViewTrip } from "@/lib/view-types";
 import DayTrack from "./DayTrack";
 import { CommentIcon, EyeIcon, InfoIcon, PinIcon } from "./icons";
-import MapCanvas, { type MapStep } from "./MapCanvas";
+import MapCanvas from "./MapCanvas";
 import PhotoImg from "./PhotoImg";
 import Sheet from "./Sheet";
 import StepStory from "./StepStory";
 import { useDayLabel } from "./trip-day";
+import { useMapSteps } from "./use-map-steps";
 import { usePrefersReducedMotion } from "./use-media-query";
 import { useShownStepView } from "./use-step-views";
 
@@ -63,9 +64,11 @@ export default function MobileTripView({
   const newest = steps.at(-1) ?? null;
   /** The card in the middle of the strip. */
   const [focusedId, setFocusedId] = useState<number | null>(newest?.id ?? null);
-  /** The step the map shows – none at first, so the whole route is in view. */
+  /** The step the map shows – none at first, so the route is in view. */
   const [mapStepId, setMapStepId] = useState<number | null>(null);
   const [fitKey, setFitKey] = useState(0);
+  /** Every step in view, also the way there and back ([E21]). */
+  const [wholeRoute, setWholeRoute] = useState(false);
   const [storyAt, setStoryAt] = useState<number | null>(null);
   const [storyStepId, setStoryStepId] = useState<number | null>(null);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -88,21 +91,7 @@ export default function MobileTripView({
   const focusedIdRef = useRef(focusedId);
   focusedIdRef.current = focusedId;
 
-  const located = useMemo(
-    () => steps.filter((step) => step.lat !== null && step.lon !== null),
-    [steps],
-  );
-  const mapSteps = useMemo<MapStep[]>(
-    () =>
-      located.map((step) => ({
-        id: step.id,
-        label: step.placeName ?? "",
-        lat: step.lat as number,
-        lon: step.lon as number,
-        coverPhotoId: step.photos[0]?.id ?? null,
-      })),
-    [located],
-  );
+  const { located, mapSteps } = useMapSteps(steps);
   const isLocated = useCallback(
     (id: number) => located.some((step) => step.id === id),
     [located],
@@ -256,7 +245,9 @@ export default function MobileTripView({
     });
   }
 
+  /** The whole trip – and from there back to its main part. */
   const showWholeTrip = () => {
+    setWholeRoute(mapStepId !== null || !wholeRoute);
     setMapStepId(null);
     setFitKey((key) => key + 1);
   };
@@ -287,12 +278,13 @@ export default function MobileTripView({
             className="h-full w-full"
             controls={false}
             fitKey={fitKey}
+            wholeRoute={wholeRoute}
             padding={{ top: overlay.top + 16, bottom: overlay.bottom + 16, left: 24, right: 24 }}
           />
         </div>
       )}
 
-      {/* The trip at a glance; tapping it shows the whole route again. */}
+      {/* The trip at a glance; tapping it shows the whole route. */}
       <div
         ref={topBar}
         className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start gap-2 px-3 pb-2"
@@ -301,6 +293,7 @@ export default function MobileTripView({
         <button
           type="button"
           onClick={showWholeTrip}
+          aria-pressed={wholeRoute && mapStepId === null}
           className="pointer-events-auto flex min-w-0 items-center gap-2.5 rounded-full bg-surface/90 py-1.5 pl-1.5 pr-4 text-left shadow-card backdrop-blur-md"
         >
           <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-accent-soft">

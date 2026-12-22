@@ -111,7 +111,9 @@ fun TripScreen(account: Account, tripId: Long, focusStepId: Long?, navController
     val items = remember(trip, queue) { trip?.let { TimelineItem.build(it, queue, vm.calendar) }.orEmpty() }
     val focusedStep = (items.firstOrNull { it.id == vm.focusedId } as? TimelineItem.Server)?.step
     // The map follows the card in view.
-    LaunchedEffect(vm.focusedId, trip != null) { camera = CameraRequest(focusedStep?.id, camera.version + 1) }
+    LaunchedEffect(vm.focusedId, trip != null) {
+        camera = CameraRequest(focusedStep?.id, wholeTrip = focusedStep == null && camera.wholeTrip, camera.version + 1)
+    }
     // A reader saw a step for a second – on its card or as a story ([D28]).
     val shownStepId = vm.openStepId ?: focusedStep?.id
     LaunchedEffect(shownStepId) {
@@ -166,8 +168,9 @@ fun TripScreen(account: Account, tripId: Long, focusStepId: Long?, navController
                 )
                 if (trip != null && trip.steps.isNotEmpty()) {
                     OverviewBar(account, trip, vm, Modifier.padding(16.dp, 8.dp)) {
+                        // The whole trip – and from there back to its main part.
                         vm.focusedId = null
-                        camera = CameraRequest(null, camera.version + 1)
+                        camera = CameraRequest(null, wholeTrip = !camera.wholeTrip, camera.version + 1)
                     }
                 }
                 Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

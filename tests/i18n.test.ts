@@ -77,6 +77,14 @@ describe("dates per language", () => {
     expect(formatRange(null, null, "en")).toBeNull();
   });
 
+  it("shows one date when there's no range from it", () => {
+    const morning = new Date(2026, 6, 10, 9).getTime();
+    const evening = new Date(2026, 6, 10, 18).getTime();
+    const before = new Date(2026, 6, 5, 12).getTime();
+    expect(formatRange(morning, evening, "en")).toBe(formatRange(morning, null, "en"));
+    expect(formatRange(morning, before, "en")).toBe(formatRange(morning, null, "en"));
+  });
+
   it("names the weekday", () => {
     expect(formatWeekday(july1, "en")).toBe("Wednesday, July 1");
     expect(formatWeekday(july1, "de")).toBe("Mittwoch, 1. Juli");

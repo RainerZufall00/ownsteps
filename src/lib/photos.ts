@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNull, notExists } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, notExists } from "drizzle-orm";
 import { db } from "@/db";
 import { photos, trips, type Photo } from "@/db/schema";
 import { recordChange } from "./changes";
@@ -79,9 +79,19 @@ export async function deletePhotoFilesFor(photoRows: { storageKey: string }[]) {
 
 /**
  * Separately uploaded covers that no trip points at any more – replaced
- * before replacing removed the old one. Runs at startup.
+ * before replacing removed the old one – and trips whose cover is gone,
+ * from when deleting a step left it set. Runs at startup.
  */
 export async function cleanupOrphanedCovers() {
+  await db
+    .update(trips)
+    .set({ coverPhotoId: null })
+    .where(
+      and(
+        isNotNull(trips.coverPhotoId),
+        notExists(db.select({ id: photos.id }).from(photos).where(eq(photos.id, trips.coverPhotoId))),
+      ),
+    );
   const orphans = await db
     .select({ id: photos.id })
     .from(photos)

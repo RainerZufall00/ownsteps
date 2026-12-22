@@ -1,5 +1,6 @@
+import { TZDate } from "@date-fns/tz";
 import { de, enUS, type Locale as DateLocale } from "date-fns/locale";
-import { differenceInCalendarDays, format } from "date-fns";
+import { differenceInCalendarDays, format, isSameDay } from "date-fns";
 import type { Locale } from "./i18n/locales";
 
 /**
@@ -37,26 +38,46 @@ const PATTERNS: Record<
   },
 };
 
+/** The server's time zone in the browser; unset on the server, where it's the local one. */
+let timeZone: string | undefined;
+
+/**
+ * Dates are read and shown in the server's time zone ([E12]). A browser has
+ * its own – without this, readers abroad see steps on the wrong day.
+ */
+export function setTimeZone(zone: string | undefined) {
+  try {
+    timeZone = zone && new Intl.DateTimeFormat("en", { timeZone: zone }).resolvedOptions().timeZone;
+  } catch {
+    // Unknown to this browser: its own zone is better than no page.
+    timeZone = undefined;
+  }
+}
+
+function toDate(ms: number): Date {
+  return timeZone ? new TZDate(ms, timeZone) : new Date(ms);
+}
+
 function formatIn(locale: Locale, date: Date, pattern: string) {
   return format(date, pattern, { locale: PATTERNS[locale].dateLocale });
 }
 
 export function formatDateShort(ms: number, locale: Locale) {
-  return formatIn(locale, new Date(ms), PATTERNS[locale].short);
+  return formatIn(locale, toDate(ms), PATTERNS[locale].short);
 }
 
 export function formatWeekday(ms: number, locale: Locale) {
-  return formatIn(locale, new Date(ms), PATTERNS[locale].weekday);
+  return formatIn(locale, toDate(ms), PATTERNS[locale].weekday);
 }
 
 /** "Saturday, May 9, 2026" – for exports, which outlive the trip's year. */
 export function formatWeekdayYear(ms: number, locale: Locale) {
-  return formatIn(locale, new Date(ms), PATTERNS[locale].weekdayYear);
+  return formatIn(locale, toDate(ms), PATTERNS[locale].weekdayYear);
 }
 
-/** Value for <input type="date"> in local time. */
+/** Value for <input type="date"> in the server's time zone. */
 export function toDateInput(ms: number) {
-  return format(new Date(ms), "yyyy-MM-dd");
+  return format(toDate(ms), "yyyy-MM-dd");
 }
 
 /**
@@ -68,7 +89,10 @@ export function fromDateInput(iso: string | null): number | null {
   if (!iso) return null;
   const [year, month, day] = iso.split("-").map(Number);
   if (!year || !month || !day) return null;
-  return new Date(year, month - 1, day).getTime();
+  const start = timeZone
+    ? new TZDate(year, month - 1, day, timeZone)
+    : new Date(year, month - 1, day);
+  return start.getTime();
 }
 
 /**
@@ -79,23 +103,25 @@ export function fromDateInput(iso: string | null): number | null {
 export function withDate(originalMs: number, isoDate: string) {
   const [year, month, day] = isoDate.split("-").map(Number);
   if (!year || !month || !day) return originalMs;
-  const date = new Date(originalMs);
+  const date = toDate(originalMs);
   date.setFullYear(year, month - 1, day);
   return date.getTime();
 }
 
 /** Trip day like on Polarsteps: the first step is day 1. */
 export function tripDay(startMs: number, stepMs: number) {
-  return differenceInCalendarDays(new Date(stepMs), new Date(startMs)) + 1;
+  return differenceInCalendarDays(toDate(stepMs), toDate(startMs)) + 1;
 }
 
 /** `null` when there's nothing to show yet – the caller says so in words. */
 export function formatRange(from: number | null, to: number | null, locale: Locale) {
   if (!from) return null;
-  if (!to || from === to) return formatDateShort(from, locale);
+  // A start date after the last step is no range (yet), and a single day isn't
+  // one from itself to itself.
+  if (!to || to < from || isSameDay(toDate(from), toDate(to))) return formatDateShort(from, locale);
 
-  const start = new Date(from);
-  const end = new Date(to);
+  const start = toDate(from);
+  const end = toDate(to);
   const patterns = PATTERNS[locale];
   if (start.getFullYear() === end.getFullYear()) {
     if (start.getMonth() === end.getMonth()) {

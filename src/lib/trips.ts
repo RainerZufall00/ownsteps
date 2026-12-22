@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   comments,
@@ -13,7 +13,7 @@ import {
   type Trip,
 } from "@/db/schema";
 import { recordChange } from "./changes";
-import { deletePhotoFilesFor } from "./photos";
+import { deletePhotoFilesFor, getPhoto } from "./photos";
 import { newShareToken } from "./share";
 
 export type StepWithPhotos = Step & { photos: Photo[]; comments: Comment[] };
@@ -32,15 +32,30 @@ export type TripSummary = Trip &
     coverPhoto: Photo | null;
   };
 
+const DAY_MS = 1000 * 60 * 60 * 24;
 /** Drafts are created when the editor opens – clean up unused ones eventually. */
-const DRAFT_TTL_MS = 1000 * 60 * 60 * 24 * 7;
+const DRAFT_TTL_MS = 7 * DAY_MS;
+/**
+ * Steps from the apps are drafts until their first photo arrives, and a phone
+ * can be offline for weeks. Deleted too early, its photos have nowhere to go.
+ */
+const APP_DRAFT_TTL_MS = 90 * DAY_MS;
 
+/** Only empty drafts: written text is never thrown away. */
 export async function cleanupStaleDrafts() {
+  const now = Date.now();
   const stale = await db
     .select({ id: steps.id })
     .from(steps)
     .where(
-      and(eq(steps.published, false), lt(steps.updatedAt, Date.now() - DRAFT_TTL_MS)),
+      and(
+        eq(steps.published, false),
+        eq(steps.body, ""),
+        or(
+          and(isNull(steps.clientUuid), lt(steps.updatedAt, now - DRAFT_TTL_MS)),
+          lt(steps.updatedAt, now - APP_DRAFT_TTL_MS),
+        ),
+      ),
     );
   if (stale.length === 0) return;
   await Promise.all(stale.map((s) => deleteStep(s.id)));
@@ -62,6 +77,16 @@ export function summarizeSteps(
     firstStepAt: stepList[0]?.occurredAt ?? null,
     lastStepAt: stepList.at(-1)?.occurredAt ?? null,
   };
+}
+
+/** The photo behind {@link TripStats.coverPhotoId}. One uploaded in the trip settings belongs to no step. */
+export async function getCoverPhoto(trip: Pick<Trip, "coverPhotoId">, stepList: StepWithPhotos[]) {
+  const { coverPhotoId } = summarizeSteps(trip, stepList);
+  if (!coverPhotoId) return null;
+  return (
+    stepList.flatMap((step) => step.photos).find((photo) => photo.id === coverPhotoId) ??
+    (await getPhoto(coverPhotoId))
+  );
 }
 
 /** All trips, newest first – or only those with the given IDs. */
@@ -320,7 +345,7 @@ export async function updateStep(
 
 export async function deleteStep(stepId: number) {
   const photoRows = await db
-    .select({ storageKey: photos.storageKey })
+    .select({ id: photos.id, storageKey: photos.storageKey })
     .from(photos)
     .where(eq(photos.stepId, stepId));
   // Rows vanish via ON DELETE CASCADE, the files don't.
@@ -328,6 +353,11 @@ export async function deleteStep(stepId: number) {
     .delete(steps)
     .where(eq(steps.id, stepId))
     .returning({ tripId: steps.tripId });
+  // The trip's cover must not point at a deleted photo.
+  await db
+    .update(trips)
+    .set({ coverPhotoId: null })
+    .where(inArray(trips.coverPhotoId, photoRows.map((photo) => photo.id)));
   // The step's delete implies its photos and comments.
   if (row) await recordChange(row.tripId, "step", stepId, "delete");
   await deletePhotoFilesFor(photoRows);

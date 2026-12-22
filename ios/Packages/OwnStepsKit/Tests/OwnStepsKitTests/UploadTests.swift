@@ -324,6 +324,33 @@ let stepJSON = """
         #expect(try queue.snapshot(accountID: account, tripID: 1).localSteps.count == 1)
     }
 
+    @Test func unreachableServerDoesNotHoldUpOtherAccounts() async throws {
+        let down = StubTransport()
+        down.failWith = URLError(.cannotConnectToHost)
+        let up = StubTransport()
+        up.responses["createStep"] = (201, "application/json", stepJSON)
+        let other = UUID()
+        let clock = TestClock()
+        let queue = UploadQueue(
+            database: try AppDatabase.inMemory(),
+            directory: directory,
+            transport: FakeTransport(),
+            now: { clock.now },
+            clientFor: { [account] id in
+                ServerClient(baseURL: URL(string: "https://trips.example.com")!, token: "osa_t", transport: id == account ? down : up)
+            }
+        )
+        for id in [account, other] {
+            try await queue.enqueueStep(
+                accountID: id, tripID: 1, body: "x", placeName: nil, lat: nil, lon: nil, occurredAt: Date(), media: []
+            )
+            clock.now += 1 // The unreachable account's step comes first.
+        }
+        await queue.process()
+        #expect(up.requests.count == 1)
+        #expect(try queue.snapshot(accountID: account, tripID: 1).localSteps.count == 1)
+    }
+
     @Test func remembersWhyTheServerRefusedAStep() async throws {
         let server = StubTransport()
         server.responses["createStep"] = (

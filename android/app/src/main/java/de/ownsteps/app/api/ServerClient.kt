@@ -173,8 +173,9 @@ class ServerClient(val baseUrl: HttpUrl, private val token: String?, private val
     suspend fun downloadAlbum(tripId: Long, directory: File): File = withContext(Dispatchers.IO) {
         execute(request("GET", "trips/$tripId/export")).use { response ->
             if (!response.isSuccessful) throw ApiError.from(response.code, response.body.string())
+            // Only the quoted name: the header goes on with `filename*=` after it.
             val name = response.header("Content-Disposition")
-                ?.substringAfter("filename=", "")?.trim('"', ' ')?.takeIf { it.isNotEmpty() && !it.contains('/') }
+                ?.let { Regex("filename=\"([^\"/]+)\"").find(it) }?.groupValues?.get(1)
                 ?: "trip-$tripId.zip"
             directory.mkdirs()
             File(directory, name).also { file -> file.outputStream().use { response.body.byteStream().copyTo(it) } }

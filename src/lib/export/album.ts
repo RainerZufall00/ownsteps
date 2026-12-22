@@ -7,8 +7,7 @@ import type { Dictionary } from "@/lib/i18n/en";
 import type { Locale } from "@/lib/i18n/locales";
 import { fill, plural } from "@/lib/i18n/text";
 import { variantPath, videoPath } from "@/lib/images";
-import { getPhoto } from "@/lib/photos";
-import { getSteps, type StepWithPhotos } from "@/lib/trips";
+import { getCoverPhoto, getSteps, type StepWithPhotos } from "@/lib/trips";
 import { zipStream, type ZipEntry } from "@/lib/zip";
 import { dayLine, firstDayOf } from "./facts";
 import { MAP_HEIGHT, MAP_WIDTH, renderRouteMap } from "./route-map";
@@ -38,7 +37,7 @@ function paragraphs(text: string) {
 }
 
 /** File-system friendly folder name from the title. */
-export function albumSlug(title: string) {
+function albumSlug(title: string) {
   const slug = title
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
@@ -97,12 +96,7 @@ type MediaFile = { name: string; file: string };
  */
 async function collect(trip: Trip) {
   const steps = await getSteps(trip.id);
-  const firstDay = firstDayOf(trip, steps);
-  const coverId = trip.coverPhotoId ?? steps.find((s) => s.photos.length)?.photos[0].id ?? null;
-  const cover: Photo | null =
-    steps.flatMap((s) => s.photos).find((p) => p.id === coverId) ??
-    (coverId ? await getPhoto(coverId) : null);
-  return { steps, firstDay, cover };
+  return { steps, firstDay: firstDayOf(trip, steps), cover: await getCoverPhoto(trip, steps) };
 }
 
 function stepHtml(

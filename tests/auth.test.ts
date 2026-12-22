@@ -109,6 +109,14 @@ describe("accounts", () => {
     expect(again.email).toBe("new@example.com");
   });
 
+  it("still signs in when the new address belongs to another account", async () => {
+    await newUser("taken@example.com");
+    const first = await upsertOidcUser({ subject: "sub-123", email: "old@example.com", emailTrusted: true });
+    const again = await upsertOidcUser({ subject: "sub-123", email: "taken@example.com", emailTrusted: true });
+    expect(again.id).toBe(first.id);
+    expect(again.email).toBe("old@example.com");
+  });
+
   it("keeps the name an account chose when the provider sends its own", async () => {
     const first = await upsertOidcUser({ subject: "sub-9", email: "x@example.com", emailTrusted: true, name: "Full Name" });
     const renamed = await renameAccount(first, { name: "Short" });

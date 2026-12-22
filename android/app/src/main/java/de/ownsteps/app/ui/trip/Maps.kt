@@ -34,6 +34,7 @@ import de.ownsteps.app.ServerPhoto
 import de.ownsteps.app.api.Step
 import de.ownsteps.app.api.Variant
 import de.ownsteps.app.data.Account
+import de.ownsteps.app.data.mainPart
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -102,13 +103,17 @@ fun MapLibreView(modifier: Modifier = Modifier, ornamentsAtTop: Boolean = true, 
     AndroidView({ mapView }, modifier)
 }
 
-/** Where the trip map should look; [version] makes asking twice for the same thing move it again. */
-data class CameraRequest(val stepId: Long? = null, val version: Int = 0)
+/**
+ * Where the trip map should look: at a step, at the trip's main part, or –
+ * [wholeTrip] – at every step, also the way there and back ([E21]).
+ * [version] makes asking twice for the same thing move it again.
+ */
+data class CameraRequest(val stepId: Long? = null, val wholeTrip: Boolean = false, val version: Int = 0)
 
 /**
  * The route: a line through the steps in the order they happened, a round
  * photo marker per step. A tapped marker reports its step; [camera] moves
- * the map to a step or the whole route. [padding] keeps both clear of what
+ * the map to a step or the route. [padding] keeps both clear of what
  * covers the map.
  */
 @Composable
@@ -199,13 +204,13 @@ fun TripMap(
                     .padding(left.toDouble(), top.toDouble(), right.toDouble(), bottom.toDouble()).build(),
             )
         } else {
-            overview(located)?.let { CameraUpdateFactory.newLatLngBounds(it, left, top, right, bottom) } ?: return@LaunchedEffect
+            overview(if (camera.wholeTrip) located else located.slice(mainPart(located.map { it.lat!! to it.lon!! })))?.let { CameraUpdateFactory.newLatLngBounds(it, left, top, right, bottom) } ?: return@LaunchedEffect
         }
         map.animateCamera(update, 900)
     }
 }
 
-/** The whole route – but never closer than a region, or a trip with one step would show rooftops. */
+/** The route through [steps] – but never closer than a region, or a trip with one step would show rooftops. */
 private fun overview(steps: List<Step>): LatLngBounds? {
     if (steps.isEmpty()) return null
     val lats = steps.map { it.lat!! }

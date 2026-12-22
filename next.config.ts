@@ -11,6 +11,12 @@ const nextConfig: NextConfig = {
     // proxy (see src/proxy.ts): as soon as the proxy touches a request, Next
     // buffers its body and caps it at 10 MB.
     serverActions: { bodySizeLimit: "2mb" },
+    // Next keeps fetched map tiles and places in a cache. On disk nothing ever
+    // cleans it up, and the map proxy is public: anyone could fill the disk by
+    // asking for ever new tiles. In memory it's capped at 50 MB, the oldest
+    // entries go first. Every page is rendered per request, so nothing else
+    // relies on the disk.
+    isrFlushToDisk: false,
   },
   // For every response. The Content-Security-Policy is set per request in
   // src/proxy.ts, because it carries a fresh nonce for the scripts.

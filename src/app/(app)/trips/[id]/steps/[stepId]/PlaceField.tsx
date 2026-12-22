@@ -20,7 +20,7 @@ export default function PlaceField({
   markerPhotoId,
 }: {
   place: Place;
-  onChange: (place: Place) => void;
+  onChange: (place: Place | ((current: Place) => Place)) => void;
   mapStyle: MapStyleConfig;
   /** Shown in the marker. */
   markerPhotoId: number | null;
@@ -76,7 +76,14 @@ export default function PlaceField({
       const response = await fetch(`/api/geocode?lat=${nextLat}&lon=${nextLon}`);
       if (!response.ok) return;
       const info = (await response.json()) as PlaceInfo;
-      if (info.placeName) onChange({ name: info.placeName, lat: nextLat, lon: nextLon });
+      const { placeName } = info;
+      if (!placeName) return;
+      // Whatever was typed or picked while waiting wins.
+      onChange((current) =>
+        current.name.trim() || current.lat !== nextLat || current.lon !== nextLon
+          ? current
+          : { ...current, name: placeName },
+      );
     } catch {
       // Without a place name the pin is set anyway.
     }

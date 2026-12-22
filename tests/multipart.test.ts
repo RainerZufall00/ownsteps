@@ -43,6 +43,21 @@ describe("parseMultipart", () => {
     await parsed.dispose();
   });
 
+  it("refuses more files than it takes instead of dropping some silently", async () => {
+    const before = filesInTmp().length;
+    const form = (count: number) => {
+      const data = new FormData();
+      for (let i = 0; i < count; i++) data.append("files", new File(["x"], `${i}.jpg`, { type: "image/jpeg" }));
+      return request(data);
+    };
+    await expect(parseMultipart(form(21), () => 1000)).rejects.toMatchObject({ code: "invalid_request" });
+    expect(filesInTmp()).toHaveLength(before);
+
+    const parsed = await parseMultipart(form(20), () => 1000);
+    expect(parsed.files).toHaveLength(20);
+    await parsed.dispose();
+  });
+
   it("refuses bodies that aren't multipart and leaves nothing behind", async () => {
     const before = filesInTmp().length;
     await expect(

@@ -45,6 +45,8 @@ export async function saveStep(stepId: number, raw: unknown) {
     lat: input.lat,
     lon: input.lon,
     placeName: input.placeName,
+    // Looked up for the old position; a new one may be in another country.
+    countryCode: input.lat === step.lat && input.lon === step.lon ? step.countryCode : null,
     published: true,
   });
 
@@ -80,13 +82,14 @@ export async function createStepFromApp(
   language: Locale = DEFAULT_LOCALE,
 ) {
   await requireTrip(tripId);
-  if (input.clientUuid) {
-    const existing = await getStepByClientUuid(input.clientUuid);
-    if (existing) {
-      if (existing.tripId !== tripId) throw new ServiceError("invalid_request");
-      return { step: (await getStep(existing.id))!, created: false };
-    }
-  }
+  const alreadyCreated = async () => {
+    const existing = input.clientUuid ? await getStepByClientUuid(input.clientUuid) : null;
+    if (!existing) return null;
+    if (existing.tripId !== tripId) throw new ServiceError("invalid_request");
+    return { step: (await getStep(existing.id))!, created: false };
+  };
+  const earlier = await alreadyCreated();
+  if (earlier) return earlier;
 
   const body = input.body.trim();
   let placeName = input.placeName?.trim() || null;
@@ -98,19 +101,27 @@ export async function createStepFromApp(
   }
   if (input.publish && !body && !placeName) throw new ServiceError("step_empty");
 
-  const step = await createStep({
-    tripId,
-    userId,
-    published: input.publish,
-    clientUuid: input.clientUuid ?? null,
-    body,
-    placeName,
-    countryCode,
-    lat: input.lat ?? null,
-    lon: input.lon ?? null,
-    occurredAt: input.occurredAt ? Date.parse(input.occurredAt) : undefined,
-  });
-  return { step: (await getStep(step.id))!, created: true };
+  try {
+    const step = await createStep({
+      tripId,
+      userId,
+      published: input.publish,
+      clientUuid: input.clientUuid ?? null,
+      body,
+      placeName,
+      countryCode,
+      lat: input.lat ?? null,
+      lon: input.lon ?? null,
+      occurredAt: input.occurredAt ? Date.parse(input.occurredAt) : undefined,
+    });
+    return { step: (await getStep(step.id))!, created: true };
+  } catch (error) {
+    // A parallel retry with the same UUID got in first: its step is the
+    // answer to this request too.
+    const winner = await alreadyCreated();
+    if (!winner) throw error;
+    return winner;
+  }
 }
 
 /** Partial update: fields that aren't sent keep their value. */

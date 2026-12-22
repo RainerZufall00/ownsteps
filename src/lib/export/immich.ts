@@ -33,7 +33,7 @@ const KEY_PURPOSE = "immich-api-key";
 export type ImmichConnection = { url: string; apiKey: string };
 
 /** "photos.example.com/" or ".../api" → "https://photos.example.com". */
-export function normalizeImmichUrl(input: string) {
+function normalizeImmichUrl(input: string) {
   let value = input.trim().replace(/\/+$/, "").replace(/\/api$/, "");
   if (value && !/^[a-z]+:\/\//i.test(value)) value = `https://${value}`;
   let url: URL;
@@ -73,7 +73,7 @@ function sendJson(method: string, body: unknown): RequestInit {
 
 // MARK: Connection
 
-export function immichConnection(user: Pick<User, "immichUrl" | "immichApiKey">): ImmichConnection | null {
+function immichConnection(user: Pick<User, "immichUrl" | "immichApiKey">): ImmichConnection | null {
   if (!user.immichUrl || !user.immichApiKey) return null;
   const apiKey = openSecret(appSecret(), KEY_PURPOSE, user.immichApiKey);
   return apiKey ? { url: user.immichUrl, apiKey } : null;
