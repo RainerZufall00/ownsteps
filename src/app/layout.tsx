@@ -42,7 +42,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={locale} className={`${geistSans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <I18nProvider locale={locale} dictionary={t}>
+        <I18nProvider
+          locale={locale}
+          dictionary={t}
+          timeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}
+        >
           {children}
         </I18nProvider>
       </body>

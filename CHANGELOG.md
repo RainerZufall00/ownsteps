@@ -41,6 +41,8 @@ where it isn't obvious.
 
 - Web: a step keeps the date of its photos. The editor showed today and saved
   that; saving in another time zone could also move a step by a day.
+- Web: days are shown in the server's time zone everywhere, like in the apps.
+  Readers in another part of the world saw some steps on the wrong day.
 - Web: correcting the name while writing a comment no longer closes the form
   and loses the text.
 - Web: a place name typed or a pin moved while the place is still being looked

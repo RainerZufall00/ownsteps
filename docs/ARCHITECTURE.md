@@ -1366,7 +1366,9 @@ EXIF capture times rarely carry a time zone. Reading and formatting happens in
 the server's time zone, so the UI shows exactly the time the camera recorded.
 For a travel journal that's the desired reading – a sunrise photo in Norway
 should show the local time there. Whoever moves the container should keep
-`TZ` stable.
+`TZ` stable. The browser has a zone of its own, so the root layout hands it
+the server's (`setTimeZone()` in `src/lib/format.ts`); without that, readers
+in Australia saw evening steps on the next day.
 
 ### [E13] Timeline newest first, everything else chronological
 
