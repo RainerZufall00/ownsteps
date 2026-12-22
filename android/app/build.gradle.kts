@@ -7,7 +7,9 @@ plugins {
 
 android {
     namespace = "de.ownsteps.app"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         // Forks set their own ID (`appId=…` in gradle.properties, or
