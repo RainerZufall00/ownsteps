@@ -10,6 +10,8 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+## [0.7.7] – 2026-12-22
+
 ### Security
 
 - Server: map tiles are no longer cached on disk without a limit. With a
@@ -419,7 +421,8 @@ The first public version.
 - Follow trips as a reader through an invitation link, with notifications
   about new steps; authors hear about new comments.
 
-[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.6...HEAD
+[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.7...HEAD
+[0.7.7]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.6...v0.7.7
 [0.7.6]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.4...v0.7.5
 [0.7.4]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.3...v0.7.4
