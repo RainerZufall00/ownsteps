@@ -183,7 +183,7 @@
 
 /* Legible, but not a white box on the map. */
 .maplibregl-ctrl-attrib.maplibregl-compact-show {
-  background-color: rgb(255 255 255 / 0.65);
+  background-color: rgb(255 255 255 / 0.65) !important;
 }
 
 .maplibregl-ctrl-group {
