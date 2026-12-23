@@ -142,9 +142,9 @@ private fun details(reader: Viewer, account: Account): String = listOfNotNull(
 ).joinToString(" · ")
 
 /**
- * A trip's own settings, for what's needed rarely – at the end of a trip,
- * mostly: keeping it as an offline album or sending it to Immich. Both run
- * on the server, which has the original files.
+ * A trip's own settings, for what's needed rarely: the real way on the map,
+ * and – at the end of a trip, mostly – keeping it as an offline album or
+ * sending it to Immich. Both run on the server, which has the original files.
  */
 @Composable
 fun TripSettingsScreen(account: Account, tripId: Long, onClose: () -> Unit, onImmich: () -> Unit) {
@@ -173,6 +173,8 @@ fun TripSettingsScreen(account: Account, tripId: Long, onClose: () -> Unit, onIm
     }
 
     FormScreen(stringResource(R.string.trip_settings), onClose, back = true) {
+        RouteSettings(account, tripId)
+
         SectionTitle(stringResource(R.string.offline_album))
         OutlinedButton(onClick = {
             album.run {

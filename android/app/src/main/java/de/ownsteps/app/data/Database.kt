@@ -15,6 +15,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
+import de.ownsteps.app.api.TravelMode
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -24,9 +25,9 @@ import kotlinx.coroutines.flow.Flow
  * a migration – installed apps have run every earlier one.
  */
 @Database(
-    version = 2,
+    version = 3,
     entities = [CachedTripList::class, CachedTrip::class, PendingStep::class, PendingUpload::class, UploadedAsset::class, IgnoredAsset::class, NewsEntry::class],
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun cache(): CacheDao
@@ -94,6 +95,8 @@ data class PendingStep(
     val serverStepId: Long? = null,
     val lastError: String? = null,
     val createdAt: Long,
+    /** How the travellers got there ([E22]). */
+    val travelMode: TravelMode? = null,
 )
 
 /** One photo or video on its way to the server. Its files wait in the queue folder. */

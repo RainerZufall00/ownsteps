@@ -1,6 +1,7 @@
 package de.ownsteps.app
 
 import de.ownsteps.app.api.ServerClient
+import de.ownsteps.app.api.TravelMode
 import de.ownsteps.app.data.PendingStep
 import de.ownsteps.app.data.PendingUpload
 import de.ownsteps.app.data.QueueDao
@@ -10,6 +11,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -50,6 +52,17 @@ class UploadQueueRetryTest {
             }
         } as QueueDao
         return UploadQueue(dao, folder.root, client, now = { now })
+    }
+
+    @Test fun `sends how the travellers got to a step`() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse.Builder().code(503).build())
+            server.start()
+            queue(listOf(step("a", age = 1_000).copy(travelMode = TravelMode.FLIGHT))) {
+                ServerClient(server.url("/"), "osa_secret", OkHttpClient())
+            }.process()
+            assertTrue(server.takeRequest().body!!.utf8().contains("\"travelMode\":\"flight\""))
+        }
     }
 
     @Test fun `tries a step again when its server is down`() = runTest {

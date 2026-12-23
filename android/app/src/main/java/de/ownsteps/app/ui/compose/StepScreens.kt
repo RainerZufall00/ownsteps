@@ -39,8 +39,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.ownsteps.app.R
+import de.ownsteps.app.api.Route
 import de.ownsteps.app.api.Step
 import de.ownsteps.app.api.StepPatch
+import de.ownsteps.app.api.TravelMode
 import de.ownsteps.app.api.TripDetail
 import de.ownsteps.app.api.Variant
 import de.ownsteps.app.data.Account
@@ -66,6 +68,9 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
     var body by remember { mutableStateOf("") }
     var place by remember { mutableStateOf("") }
     var day by remember { mutableStateOf(LocalDate.now()) }
+    /** Null while the trip doesn't show its real way ([E22]). */
+    var leg by remember { mutableStateOf<Route.Leg?>(null) }
+    var travelMode by remember { mutableStateOf<TravelMode?>(null) }
     val captions = remember { mutableStateMapOf<Long, String>() }
     val removed = remember { mutableStateListOf<Long>() }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -73,7 +78,12 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
     val calendar = account.calendar
 
     LaunchedEffect(Unit) {
-        model.cache.trip(account.id, tripId)?.value?.steps?.firstOrNull { it.id == stepId }?.let {
+        val trip = model.cache.trip(account.id, tripId)?.value
+        trip?.route?.takeIf { it.enabled }?.let { route ->
+            leg = route.legs.firstOrNull { it.stepId == stepId } ?: Route.Leg(stepId)
+            travelMode = leg?.mode
+        }
+        trip?.steps?.firstOrNull { it.id == stepId }?.let {
             step = it
             body = it.body
             place = it.placeName.orEmpty()
@@ -100,6 +110,7 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
                         // The server keeps the time of day from the photos and only swaps the date.
                         occurredDate = day.toString().takeIf { day != calendar.localDate(current!!.occurredAt) },
                     ))
+                    if (travelMode != leg?.mode) client.setTravelMode(stepId, travelMode)
                     for (photo in current!!.photos) {
                         val caption = captions[photo.id].orEmpty().trim()
                         when {
@@ -115,6 +126,7 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
         OutlinedTextField(body, { body = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.what_happened)) }, minLines = 4, maxLines = 12)
         DateField(stringResource(R.string.date), day, { day = it })
         OutlinedTextField(place, { place = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.place_optional)) }, singleLine = true)
+        if (leg != null) TravelModeField(travelMode, { travelMode = it })
         if (current.photos.isNotEmpty()) SectionTitle(stringResource(R.string.photos))
         for (photo in current.photos) {
             val gone = photo.id in removed

@@ -12,11 +12,14 @@ import de.ownsteps.app.api.Invite
 import de.ownsteps.app.api.OidcCallback
 import de.ownsteps.app.api.Photo
 import de.ownsteps.app.api.Pkce
+import de.ownsteps.app.api.Route
 import de.ownsteps.app.api.ServerAddress
 import de.ownsteps.app.api.ServerClient
 import de.ownsteps.app.api.Share
 import de.ownsteps.app.api.Step
 import de.ownsteps.app.api.StepPatch
+import de.ownsteps.app.api.Track
+import de.ownsteps.app.api.TravelMode
 import de.ownsteps.app.api.Trip
 import de.ownsteps.app.api.TripDetail
 import de.ownsteps.app.api.TripFields
@@ -149,6 +152,10 @@ class ContractTest {
         check(ImmichStatus.serializer(), "ImmichStatus")
         check(ChangeFeed.serializer(), "ChangeFeed")
         check(ChangeFeed.Change.serializer(), "Change")
+        check(Route.serializer(), "Route")
+        check(Route.Line.serializer(), "RouteLine")
+        check(Route.Leg.serializer(), "Leg")
+        check(Track.serializer(), "Track")
         check(TripFields.serializer(), "TripPatch")
         check(StepPatch.serializer(), "StepPatch")
     }
@@ -194,6 +201,62 @@ class ServerClientTest {
             val request = server.takeRequest()
             assertEquals("/base/api/v1/trips/3", request.url.encodedPath)
             assertEquals("Bearer osa_secret", request.headers["Authorization"])
+        }
+    }
+
+    private fun detail() = MockResponse.Builder()
+        .body("""{"id":3,"title":"Norway","updatedAt":"2026-07-02T10:00:00.000Z","steps":[]}""").build()
+
+    @Test fun `loads the way with the trip and keeps it offline`() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(detail())
+            // "teleport" is a mode only a newer server knows.
+            server.enqueue(MockResponse.Builder().body(
+                """{"enabled":true,"creditRouting":true,"lines":[{"style":"dashed","points":[[11.58,48.14],[13.4,52.52]]}],
+                    "tracks":[{"id":1,"tripId":3,"name":"a.gpx","startedAt":null,"endedAt":null}],
+                    "legs":[{"stepId":5,"mode":"flight"},{"stepId":6,"mode":"teleport"}]}""",
+            ).build())
+            server.start()
+            val trip = ServerClient(server.url("/"), "osa_secret", OkHttpClient()).trip(3)
+            val route = trip.route!!
+            assertEquals(Route.Line(Route.Style.DASHED, listOf(listOf(11.58, 48.14), listOf(13.4, 52.52))), route.lines.single())
+            assertEquals(listOf(TravelMode.FLIGHT, null), route.legs.map { it.mode })
+            assertEquals("a.gpx", route.tracks.single().name)
+            assertEquals(trip, ApiJson.decodeFromString(TripDetail.serializer(), ApiJson.encodeToString(TripDetail.serializer(), trip)))
+        }
+    }
+
+    @Test fun `an older server has no way to show`() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(detail())
+            server.enqueue(MockResponse.Builder().code(404).body("<html>404</html>").build())
+            server.start()
+            val trip = ServerClient(server.url("/"), "osa_secret", OkHttpClient()).trip(3)
+            assertEquals("Norway", trip.trip.title)
+            assertNull(trip.route)
+        }
+    }
+
+    @Test fun `sends GPX files and the means of travel`() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse.Builder().code(201).body("""{"id":1,"tripId":3,"name":"a.gpx","startedAt":null,"endedAt":null}""").build())
+            repeat(2) { server.enqueue(MockResponse.Builder().code(204).build()) }
+            server.start()
+            val client = ServerClient(server.url("/"), "osa_secret", OkHttpClient())
+            val gpx = folder.newFile("a.gpx").apply { writeText("<gpx/>") }
+            client.uploadTrack(3, gpx, trimEnds = false)
+            client.setTravelMode(5, TravelMode.CAR)
+            client.setTravelMode(5, null)
+
+            val upload = server.takeRequest()
+            assertEquals("/api/v1/trips/3/tracks", upload.url.encodedPath)
+            val form = upload.body!!.utf8()
+            assertTrue(form.contains("filename=\"a.gpx\"") && form.contains("<gpx/>"))
+            // Read as the form comes in, so it must stand before the file.
+            assertTrue(form.indexOf("trimEnds") in 0..form.indexOf("a.gpx"))
+            assertEquals("""{"mode":"car"}""", server.takeRequest().body!!.utf8())
+            // Left out means "not said".
+            assertEquals("{}", server.takeRequest().body!!.utf8())
         }
     }
 

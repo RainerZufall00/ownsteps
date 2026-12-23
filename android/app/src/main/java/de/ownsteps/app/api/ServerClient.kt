@@ -93,8 +93,24 @@ class ServerClient(val baseUrl: HttpUrl, private val token: String?, private val
 
     suspend fun trips(): List<Trip> = call("GET", "trips", Page.serializer(Trip.serializer())).items
 
-    /** A trip with its published steps, oldest first. */
-    suspend fun trip(id: Long) = call("GET", "trips/$id", TripDetail.serializer())
+    /** A trip with its published steps, oldest first, and the way between them. */
+    suspend fun trip(id: Long) = call("GET", "trips/$id", TripDetail.serializer()).copy(route = route(id))
+
+    /** Null from servers before 0.8 – the map then joins the steps with straight lines. */
+    suspend fun route(tripId: Long): Route? = try {
+        call("GET", "trips/$tripId/route", Route.serializer())
+    } catch (_: ApiError) {
+        null
+    }
+
+    /** Imports a GPX file; [trimEnds] cuts off its first and last 500 m. */
+    suspend fun uploadTrack(tripId: Long, gpx: File, trimEnds: Boolean) =
+        call("POST", "trips/$tripId/tracks", Track.serializer(), multipart {
+            addFormDataPart("trimEnds", trimEnds.toString())
+            addFile("file", gpx, "application/gpx+xml")
+        })
+
+    suspend fun deleteTrack(id: Long) = send("DELETE", "tracks/$id")
 
     suspend fun createTrip(fields: TripFields) = call("POST", "trips", Trip.serializer(), json(fields))
 
@@ -119,12 +135,16 @@ class ServerClient(val baseUrl: HttpUrl, private val token: String?, private val
         lon: Double?,
         occurredAt: java.time.Instant,
         publish: Boolean,
+        travelMode: TravelMode? = null,
     ) = call(
         "POST", "trips/$tripId/steps", Step.serializer(),
-        json(StepCreate(clientUuid, body, placeName, lat, lon, occurredAt, publish)),
+        json(StepCreate(clientUuid, body, placeName, lat, lon, occurredAt, publish, travelMode)),
     )
 
     suspend fun updateStep(id: Long, patch: StepPatch) = call("PATCH", "steps/$id", Step.serializer(), json(patch))
+
+    /** How the travellers got to a step from the one before; null = not said. */
+    suspend fun setTravelMode(stepId: Long, mode: TravelMode?) = send("PUT", "steps/$stepId/leg", json(LegUpdate(mode)))
 
     suspend fun deleteStep(id: Long) = send("DELETE", "steps/$id")
 
