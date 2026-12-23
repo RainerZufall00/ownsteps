@@ -58,7 +58,7 @@ typed by hand.
   [terms of use](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/).
   Your server asks it only when an author chose car, bike or on foot for a
   step, and sends the coordinates of the two places. `ROUTING=off` (or
-  `GEOCODING=off`) switches it off; the map then draws dashed lines there.
+  `GEOCODING=off`) switches it off; the map then draws straight lines there.
 
 ## Sign-in via OIDC (e.g. Pocket ID)
 

@@ -1655,7 +1655,7 @@ sources: imported GPX files, and the means of travel chosen for a step.
   only when a mode, a place or the order of steps changes, never while
   viewing: the answer is stored, `road_key` says which places it belongs to.
   Saving waits at most four seconds for it. Unreachable, the leg stays
-  dashed until the next change. `ROUTING=off` – or `GEOCODING=off`, which
+  a straight line until the next change. `ROUTING=off` – or `GEOCODING=off`, which
   promises that no coordinates leave – switches it off.
 - **Trains, ships and flights are dashed**: the direction is known, not the
   way. Flights bend along the great circle. The service has no rail routing.
