@@ -280,6 +280,10 @@ export const de: Dictionary = {
     ship: "Schiff",
     flight: "Flugzeug",
   },
+  routingCredit: {
+    contributors: "© OpenStreetMap-Mitwirkende",
+    fixTheMap: "Fehler melden",
+  },
   rotateShare: {
     action: "Neuen Link erzeugen",
     hint: "Der bisherige Link funktioniert danach nicht mehr.",

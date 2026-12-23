@@ -7,6 +7,7 @@ import type { Dictionary } from "@/lib/i18n/en";
 import type { Locale } from "@/lib/i18n/locales";
 import { fill, plural } from "@/lib/i18n/text";
 import { variantPath, videoPath } from "@/lib/images";
+import { routingCredit } from "@/lib/routing-credit";
 import { getRoute } from "@/lib/route";
 import { getCoverPhoto, getSteps, type StepWithPhotos } from "@/lib/trips";
 import { zipStream, type ZipEntry } from "@/lib/zip";
@@ -210,7 +211,7 @@ export async function tripAlbum(trip: Trip, locale: Locale, t: Dictionary) {
 </header>
 <div class="wrap">
 ${trip.summary ? `<div class="summary">${paragraphs(trip.summary)}</div>` : ""}
-${located.length ? `<figure class="map"><img src="map.jpg" width="${MAP_WIDTH}" height="${MAP_HEIGHT}" alt=""><figcaption>${escapeHtml(t.album.mapCredit)}${route.roads ? " · Routing: OSRM / FOSSGIS" : ""}</figcaption></figure>` : ""}
+${located.length ? `<figure class="map"><img src="map.jpg" width="${MAP_WIDTH}" height="${MAP_HEIGHT}" alt=""><figcaption>${escapeHtml(t.album.mapCredit)}${route.roads ? ` · ${routingCredit(t)}` : ""}</figcaption></figure>` : ""}
 ${body}
 <footer>${escapeHtml(fill(t.album.exportedOn, { date: formatDateShort(Date.now(), locale) }))}</footer>
 </div>

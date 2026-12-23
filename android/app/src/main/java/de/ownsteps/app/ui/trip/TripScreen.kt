@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -317,15 +318,22 @@ private fun OverviewBar(account: Account, trip: TripDetail, vm: TripViewModel, m
     }
 }
 
-/** What the routing service asks for: a credit and a way to report wrong roads ([E22]). */
+/**
+ * What the routing service asks for ([E22]): who made the road, OpenStreetMap's
+ * credit with the licence, and a way to report mistakes.
+ */
 @Composable
 private fun RoutingCredit() {
     val context = LocalContext.current
-    fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Routing: OSRM / FOSSGIS", Modifier.clickable { open("https://routing.openstreetmap.de/about.html") }, style = MaterialTheme.typography.labelSmall)
-            Text(stringResource(R.string.fix_the_map), Modifier.clickable { open("https://www.openstreetmap.org/fixthemap") }, style = MaterialTheme.typography.labelSmall)
+    @Composable
+    fun Link(text: String, url: String) =
+        Text(text, Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }, style = MaterialTheme.typography.labelSmall)
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)) {
+        FlowRow(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Link("Routing: OSRM / FOSSGIS", "https://routing.openstreetmap.de/about.html")
+            Link(stringResource(R.string.osm_contributors), "https://www.openstreetmap.org/copyright")
+            Link("ODbL", "https://opendatacommons.org/licenses/odbl/")
+            Link(stringResource(R.string.fix_the_map), "https://www.openstreetmap.org/fixthemap")
         }
     }
 }

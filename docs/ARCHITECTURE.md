@@ -1657,8 +1657,11 @@ sources: imported GPX files, and the means of travel chosen for a step.
   JSON because nobody asks for a single leg.
 - **Car, bike and on foot follow the road**, from FOSSGIS's OSRM servers
   (`routing.openstreetmap.de`): free, no key, at most one request per second
-  (`throttled`), identifying User-Agent, credit and a "Fix the map" link
-  wherever a road from there is shown – their terms ask for all of it. Asked
+  (`throttled`), identifying User-Agent, and wherever a road from there is
+  shown a credit with OpenStreetMap's contributors, the ODbL and a "Fix the
+  map" link – their terms ask for all of it. On its own even where the map
+  names OpenStreetMap too: Apple's map doesn't. (The CC-BY-SA in their terms
+  is for map images, which OwnSteps doesn't take from them.) Asked
   only when a mode, a place or the order of steps changes, never while
   viewing: the answers are stored by mode and places, so changing one leg
   doesn't ask for the others again.

@@ -139,6 +139,7 @@
     <string name="travel_mode_train">Bahn</string>
     <string name="travel_mode_ship">Schiff</string>
     <string name="travel_mode_flight">Flugzeug</string>
+    <string name="osm_contributors">© OpenStreetMap-Mitwirkende</string>
     <string name="fix_the_map">Karte verbessern</string>
     <string name="offline_album">Offline-Album</string>
     <string name="export_album">Album exportieren</string>

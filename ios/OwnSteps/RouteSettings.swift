@@ -257,18 +257,25 @@ extension Components.Schemas.TravelMode {
     }
 }
 
-/// What the routing service asks for: a credit and a way to report wrong
-/// roads.
+/// What the routing service asks for: who made the road, OpenStreetMap's
+/// credit with the licence – Apple's map doesn't give it – and a way to
+/// report mistakes.
 struct RoutingCredit: View {
     var body: some View {
-        HStack(spacing: 10) {
-            Link(String("Routing: OSRM / FOSSGIS"), destination: URL(string: "https://routing.openstreetmap.de/about.html")!)
-            Link("Fix the map", destination: URL(string: "https://www.openstreetmap.org/fixthemap")!)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 10) {
+                Link(String("Routing: OSRM / FOSSGIS"), destination: URL(string: "https://routing.openstreetmap.de/about.html")!)
+                Link("Fix the map", destination: URL(string: "https://www.openstreetmap.org/fixthemap")!)
+            }
+            HStack(spacing: 10) {
+                Link("© OpenStreetMap contributors", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
+                Link(String("ODbL"), destination: URL(string: "https://opendatacommons.org/licenses/odbl/")!)
+            }
         }
         .font(.caption2)
         .foregroundStyle(.primary)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
     }
 }

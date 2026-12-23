@@ -286,6 +286,10 @@ export const en = {
     ship: "Ship",
     flight: "Plane",
   } satisfies Record<TravelMode, string>,
+  routingCredit: {
+    contributors: "© OpenStreetMap contributors",
+    fixTheMap: "Fix the map",
+  },
   rotateShare: {
     action: "Create a new link",
     hint: "The current link stops working afterwards.",

@@ -14,6 +14,7 @@ import type { FeatureCollection } from "geojson";
 import { useEffect, useRef } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useI18n } from "@/lib/i18n/client";
+import { routingCredit } from "@/lib/routing-credit";
 import { fill } from "@/lib/i18n/text";
 import { mainPart } from "@/lib/main-part";
 import type { ViewRoute } from "@/lib/view-types";
@@ -91,11 +92,6 @@ function routeGeoJson(steps: MapStep[], route: ViewRoute): FeatureCollection {
     })),
   };
 }
-
-/** What the routing service asks for: a credit and a way to report wrong roads. */
-const ROUTING_CREDIT =
-  '<a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noreferrer">Routing: OSRM / FOSSGIS</a> ' +
-  '<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Fix the map</a>';
 
 function buildMarker(
   step: MapStep,
@@ -273,7 +269,7 @@ export default function TripMap({
       if (!map.isStyleLoaded()) return;
       const source = map.getSource("route") as GeoJSONSource | undefined;
       const data = routeGeoJson(steps, route);
-      const attribution = route.roads ? ROUTING_CREDIT : "";
+      const attribution = route.roads ? routingCredit(t) : "";
       if (source) {
         source.attribution = attribution;
         source.setData(data);
@@ -330,7 +326,7 @@ export default function TripMap({
       map.off("styledata", syncRoute);
     };
     // The active marker is marked by the effect below, which runs after this one.
-  }, [steps, route]);
+  }, [steps, route, t]);
 
   // Fly to a spot on request (place search in the editor).
   useEffect(() => {

@@ -247,5 +247,8 @@ it("credits the routing service in the album only if the map shows its roads", a
   };
   expect(await html()).not.toContain("FOSSGIS");
   await setShowRoute(tripId, true);
-  expect(await html()).toContain("FOSSGIS");
+  const shown = await html();
+  for (const part of ["FOSSGIS", "openstreetmap.org/copyright", "© OpenStreetMap contributors", "opendatacommons.org/licenses/odbl", "openstreetmap.org/fixthemap"]) {
+    expect(shown).toContain(part);
+  }
 });

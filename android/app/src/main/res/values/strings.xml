@@ -140,6 +140,7 @@
     <string name="travel_mode_train">Train</string>
     <string name="travel_mode_ship">Ship</string>
     <string name="travel_mode_flight">Plane</string>
+    <string name="osm_contributors">© OpenStreetMap contributors</string>
     <string name="fix_the_map">Fix the map</string>
     <string name="offline_album">Offline album</string>
     <string name="export_album">Export album</string>
