@@ -8,7 +8,6 @@ import { ServiceError } from "@/lib/errors";
 import { formChecked, formId, formString, formText } from "@/lib/form-data";
 import { removePhoto } from "@/lib/services/media";
 import { removeTrack, setShowRoute } from "@/lib/services/route";
-import type { TravelMode } from "@/lib/route-geometry";
 import { removeStep, saveStep, startStep } from "@/lib/services/steps";
 import { removeAllViewers, removeViewer } from "@/lib/services/viewers";
 import {
@@ -131,10 +130,8 @@ export async function saveStepAction(
       occurredDate: formText(formData, "occurredDate"),
       lat: formText(formData, "lat"),
       lon: formText(formData, "lon"),
-      // The field is only there while the trip shows its real way; "" = not said.
-      travelMode: formData.has("travelMode")
-        ? ((formText(formData, "travelMode") || null) as TravelMode | null)
-        : undefined,
+      // The field is only there while the trip shows its real way.
+      legs: formData.has("legs") ? JSON.parse(formString(formData, "legs")) : undefined,
       captions,
     });
     tripId = step.tripId;

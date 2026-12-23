@@ -128,6 +128,10 @@
     <string name="track_without_date">without a date</string>
     <string name="travel_modes_hint">Without a recording: edit a step and choose how you got there. For car, bike and on foot the server asks OpenStreetMap\'s routing service for the road, unless that\'s turned off.</string>
     <string name="travel_mode">How did you get here?</string>
+    <string name="travel_mode_next">Then by</string>
+    <string name="travel_stop">Change at</string>
+    <string name="travel_stop_add">Add a change</string>
+    <string name="travel_stop_remove">Remove this change</string>
     <string name="travel_mode_hint">From the step before – the map draws the way accordingly.</string>
     <string name="travel_mode_none">Not said</string>
     <string name="travel_mode_car">Car</string>

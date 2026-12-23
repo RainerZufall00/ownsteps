@@ -12,6 +12,11 @@ export type Line = Point[];
 export const TRAVEL_MODES = ["car", "bike", "foot", "train", "ship", "flight"] as const;
 export type TravelMode = (typeof TRAVEL_MODES)[number];
 
+/** Where the travellers changed from one means of travel to the next. */
+export type TravelStop = { name: string; lat: number; lon: number };
+/** A stretch with one means of travel; `to` is missing on the last one, which ends at the step. */
+export type TravelLeg = { mode?: TravelMode; to?: TravelStop };
+
 export type RouteLine = { style: "solid" | "dashed"; points: Line };
 
 const RAD = Math.PI / 180;
@@ -169,6 +174,8 @@ export type RouteStep = {
   mode: TravelMode | null;
   /** The road there, if it's known for exactly these two places. */
   road: Line | null;
+  /** Not a step, only a place to change on the way to the next one. */
+  change?: boolean;
 };
 
 /**
@@ -188,12 +195,22 @@ export function buildRoute(steps: RouteStep[], tracks: Line[]): RouteLine[] {
     } else lines.push({ style, points: [...points] });
   };
   chains.forEach((points) => draw("solid", points));
-  const reaches = chains.length > 0 ? steps.map((step) => reachOf(step.place, steps)) : [];
+  // An airport close to the first step doesn't make the two steps neighbours.
+  const real = steps.filter((step) => !step.change);
+  const reaches = chains.length > 0 ? steps.map((step) => reachOf(step.place, step.change ? steps : real)) : [];
   const passing = chains.map((line) => steps.map((step, i) => passes(line, step.place, reaches[i])));
 
+  const recorded = (a: number, b: number) =>
+    passing.some((at) => at[a] && at[b] && at[a]!.first <= at[b]!.last);
+
+  let step = -1;
   for (let i = 1; i < steps.length; i++) {
-    const recorded = passing.some((at) => at[i - 1] && at[i] && at[i - 1]!.first <= at[i]!.last);
-    if (recorded) continue;
+    if (!steps[i - 1].change) step = i - 1;
+    if (recorded(i - 1, i)) continue;
+    // Recorded from step to step, it doesn't matter how closely the track
+    // passes the places entered in between.
+    const next = steps.findIndex((other, j) => j >= i && !other.change);
+    if (step !== -1 && recorded(step, next)) continue;
 
     const { mode, road } = steps[i];
     if (road) {

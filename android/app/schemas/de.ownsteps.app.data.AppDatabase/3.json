@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "62f51ff7bf7ba6650c53a50c41e4106e",
+    "identityHash": "13e11b1ac7a7650d399d9fd34d5841a0",
     "entities": [
       {
         "tableName": "trip_list",
@@ -73,7 +73,7 @@
       },
       {
         "tableName": "pending_step",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`clientUuid` TEXT NOT NULL, `accountId` TEXT NOT NULL, `tripId` INTEGER NOT NULL, `body` TEXT NOT NULL, `placeName` TEXT, `lat` REAL, `lon` REAL, `occurredAt` INTEGER NOT NULL, `publish` INTEGER NOT NULL, `serverStepId` INTEGER, `lastError` TEXT, `createdAt` INTEGER NOT NULL, `travelMode` TEXT, PRIMARY KEY(`clientUuid`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`clientUuid` TEXT NOT NULL, `accountId` TEXT NOT NULL, `tripId` INTEGER NOT NULL, `body` TEXT NOT NULL, `placeName` TEXT, `lat` REAL, `lon` REAL, `occurredAt` INTEGER NOT NULL, `publish` INTEGER NOT NULL, `serverStepId` INTEGER, `lastError` TEXT, `createdAt` INTEGER NOT NULL, `legs` TEXT, PRIMARY KEY(`clientUuid`))",
         "fields": [
           {
             "fieldPath": "clientUuid",
@@ -143,8 +143,8 @@
             "notNull": true
           },
           {
-            "fieldPath": "travelMode",
-            "columnName": "travelMode",
+            "fieldPath": "legs",
+            "columnName": "legs",
             "affinity": "TEXT"
           }
         ],
@@ -445,7 +445,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '62f51ff7bf7ba6650c53a50c41e4106e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '13e11b1ac7a7650d399d9fd34d5841a0')"
     ]
   }
 }

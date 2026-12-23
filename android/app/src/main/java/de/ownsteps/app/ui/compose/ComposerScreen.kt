@@ -151,7 +151,7 @@ private fun Composer(vm: ComposerViewModel, onClose: () -> Unit, choices: List<P
             Hint(stringResource(R.string.date_from_photos))
             PlaceSection(vm, onMap = { choosingOnMap = true })
             LaunchedEffect(vm.target) { vm.lookUpRoute() }
-            if (vm.showsRoute) TravelModeField(vm.travelMode, { vm.travelMode = it })
+            if (vm.showsRoute) TravelLegsField(vm.legs, vm.position, { vm.legs = it })
         }
     }
 

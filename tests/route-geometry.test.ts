@@ -119,6 +119,21 @@ describe("the way through a trip", () => {
     expect(lines[0].style).toBe("solid");
   });
 
+  it("draws only the stretches of a leg no track covers", () => {
+    const airport: Point = [11.79, 48.35];
+    const steps: RouteStep[] = [at(MUNICH), { ...at(airport, "car"), change: true }, at(BERLIN, "flight")];
+    const lines = buildRoute(steps, [recorded(MUNICH, airport)]);
+    expect(lines.map((line) => line.style)).toEqual(["solid", "dashed"]);
+    expect(lines[1].points[0]).toEqual(airport);
+  });
+
+  it("trusts a track from step to step more than the places entered in between", () => {
+    const track = recorded(MUNICH, NUREMBERG, BERLIN);
+    // Entered well off the way that was really taken.
+    const off: RouteStep = { ...at([10.3, 50.2], "car"), change: true };
+    expect(buildRoute([at(MUNICH), off, at(BERLIN, "train")], [track])).toHaveLength(1);
+  });
+
   it("draws a flight between two recordings from airport to airport", () => {
     const airport: Point = [11.79, 48.35];
     const landing: Point = [151.18, -33.94];

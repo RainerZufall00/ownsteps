@@ -5,10 +5,10 @@ import { stepLegs, tripTracks } from "@/db/schema";
 import { createUser } from "@/lib/auth";
 import { tripAlbum } from "@/lib/export/album";
 import { en } from "@/lib/i18n/en";
-import type { TravelMode } from "@/lib/route-geometry";
+import type { TravelLeg, TravelMode } from "@/lib/route-geometry";
 import { addTrack, getRoute, listLegs, refreshRoads } from "@/lib/route";
 import { setShowRoute } from "@/lib/services/route";
-import { createStepFromApp, patchStep, removeStep, saveStep, setLeg } from "@/lib/services/steps";
+import { createStepFromApp, patchStep, removeStep, saveLegs, saveStep } from "@/lib/services/steps";
 import { createTripFor } from "@/lib/services/trips";
 import { getTrip } from "@/lib/trips";
 import { resetDatabase } from "./helpers/db";
@@ -56,7 +56,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function step([lat, lon]: Place, day: number, travelMode?: TravelMode) {
+async function step([lat, lon]: Place, day: number, way: TravelMode | TravelLeg[] = []) {
   const { step: created } = await createStepFromApp(tripId, userId, {
     body: "x",
     placeName: "Somewhere",
@@ -64,7 +64,7 @@ async function step([lat, lon]: Place, day: number, travelMode?: TravelMode) {
     lon,
     occurredAt: `2026-07-0${day}T12:00:00Z`,
     publish: true,
-    travelMode,
+    legs: typeof way === "string" ? [{ mode: way }] : way,
   });
   return created;
 }
@@ -92,8 +92,8 @@ describe("the way through a trip", () => {
     await setShowRoute(tripId, true);
     await step(MUNICH, 1);
     const nuremberg = await step(NUREMBERG, 2);
-    await setLeg(nuremberg.id, "bike");
-    await setLeg(nuremberg.id, "bike");
+    await saveLegs(nuremberg.id, [{ mode: "bike" }]);
+    await saveLegs(nuremberg.id, [{ mode: "bike" }]);
     await patchStep(nuremberg.id, { body: "Edited" });
     await refreshRoads(tripId);
 
@@ -158,12 +158,66 @@ describe("the way through a trip", () => {
   it("keeps the means of travel when a form doesn't mention it, and clears it on request", async () => {
     const there = await step(BERLIN, 1, "train");
     await saveStep(there.id, { body: "From the web", placeName: "Berlin", lat: "52.52", lon: "13.4" });
-    expect(await listLegs(tripId)).toEqual([{ stepId: there.id, mode: "train" }]);
-    await saveStep(there.id, { body: "x", travelMode: null });
+    expect(await listLegs(tripId)).toEqual([{ stepId: there.id, legs: [{ mode: "train" }] }]);
+    await saveStep(there.id, { body: "x", legs: [] });
     expect(await listLegs(tripId)).toEqual([]);
-    await expect(saveStep(there.id, { body: "x", travelMode: "rocket" as TravelMode })).rejects.toMatchObject({
+    await expect(saveStep(there.id, { body: "x", legs: [{ mode: "rocket" }] })).rejects.toMatchObject({
       code: "invalid_request",
     });
+  });
+
+  it("draws every stretch when they changed on the way", async () => {
+    await setShowRoute(tripId, true);
+    await step(MUNICH, 1);
+    const airport = { name: "Airport", lat: 48.35, lon: 11.79 };
+    const landing = { name: "BER", lat: 52.36, lon: 13.5 };
+    const there = await step(BERLIN, 2, [
+      { mode: "car", to: airport },
+      { mode: "flight", to: landing },
+      { mode: "train" },
+    ]);
+    await refreshRoads(tripId);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const { lines, roads } = await route();
+    expect(roads).toBe(true);
+    expect(lines.map((line) => [line.style, line.points[0], line.points.at(-1)])).toEqual([
+      ["solid", [11.58, 48.14], [11.79, 48.35]],
+      ["dashed", [11.79, 48.35], [13.4, 52.52]],
+    ]);
+    expect(lines[1].points).toContainEqual([13.5, 52.36]);
+
+    // Another plan for the last stretch: only the new road is asked for.
+    const plan: TravelLeg[] = [{ mode: "car", to: airport }, { mode: "flight", to: landing }, { mode: "car" }];
+    await saveLegs(there.id, plan);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect((await route()).lines.map((line) => line.style)).toEqual(["solid", "dashed", "solid"]);
+    const row = () => db.select().from(stepLegs).where(eq(stepLegs.stepId, there.id)).get();
+    expect(Object.keys((await row())!.roads)).toHaveLength(2);
+
+    // A moved step needs its own road again; the one to the airport stays.
+    await patchStep(there.id, { lat: 52.5, lon: 13.3 });
+    await refreshRoads(tripId);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(Object.keys((await row())!.roads)).toHaveLength(2);
+  });
+
+  it("shows the way to the first step from where they changed", async () => {
+    await setShowRoute(tripId, true);
+    await step(BERLIN, 1, [{ mode: "car", to: { name: "Airport", lat: 48.35, lon: 11.79 } }, { mode: "flight" }]);
+    await refreshRoads(tripId);
+    // Nobody knows where the drive to the airport began.
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((await route()).lines.map((line) => [line.style, line.points[0]])).toEqual([["dashed", [11.79, 48.35]]]);
+  });
+
+  it("wants a place for every change, and forgets legs that say nothing", async () => {
+    const there = await step(BERLIN, 1, "car");
+    await expect(saveStep(there.id, { body: "x", legs: [{ mode: "car" }, { mode: "ship" }] })).rejects.toMatchObject({
+      code: "travel_stop_missing",
+    });
+    expect(await listLegs(tripId)).toEqual([{ stepId: there.id, legs: [{ mode: "car" }] }]);
+    await saveStep(there.id, { body: "x", legs: [{}] });
+    expect(await listLegs(tripId)).toEqual([]);
   });
 
   it("orders tracks by when they were recorded and goes with the trip", async () => {

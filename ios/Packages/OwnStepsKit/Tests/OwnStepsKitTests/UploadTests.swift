@@ -211,7 +211,9 @@ let stepJSON = """
 
         try await queue.enqueueStep(
             accountID: account, tripID: 1, body: " Fjords ", placeName: nil, lat: nil, lon: nil,
-            occurredAt: Date(), travelMode: .ship, media: [try media("a", caption: "Harbour"), try media("clip", video: true)]
+            occurredAt: Date(),
+            legs: [.init(mode: .car, to: .init(name: "Kiel", lat: 54.32, lon: 10.13)), .init(mode: .ship)],
+            media: [try media("a", caption: "Harbour"), try media("clip", video: true)]
         )
         var snapshot = try queue.snapshot(accountID: account, tripID: 1)
         #expect(snapshot.localSteps.count == 1)
@@ -221,6 +223,7 @@ let stepJSON = """
         await queue.process()
 
         #expect(server.requests.map(\.path) == ["/api/v1/trips/1/steps"])
+        #expect(server.bodies["createStep"]?.contains("Kiel") == true)
         #expect(server.bodies["createStep"]?.contains("\"ship\"") == true)
         #expect(transport.started.count == 2)
         let first = transport.started[0]

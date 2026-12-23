@@ -41,7 +41,7 @@ let routeJSON = """
 {"enabled":true,"creditRouting":true,
  "lines":[{"style":"solid","points":[[11.58,48.14],[13.4,52.52]]},{"style":"dashed","points":[[13.4,52.52],[2.35,48.86]]}],
  "tracks":[{"id":1,"tripId":3,"name":"a.gpx","startedAt":"2026-07-02T08:30:00.000Z","endedAt":null}],
- "legs":[{"stepId":5,"mode":"car"}]}
+ "legs":[{"stepId":5,"legs":[{"mode":"car","to":{"name":"Airport","lat":48.35,"lon":11.79}},{"mode":"flight"}]}]}
 """
 
 @Suite struct ServerClientTests {
@@ -105,7 +105,8 @@ let routeJSON = """
         #expect(transport.requests.first?.path == "/api/v1/trips/3/route")
         #expect(route.lines.map(\.style) == [.solid, .dashed])
         #expect(route.lines[0].points == [[11.58, 48.14], [13.4, 52.52]])
-        #expect(route.legs?.first?.mode == .car)
+        #expect(route.legs?.first?.legs.map(\.mode) == [.car, .flight])
+        #expect(route.legs?.first?.legs.first?.to?.name == "Airport")
         #expect(route.tracks?.first?.name == "a.gpx")
     }
 
@@ -124,14 +125,15 @@ let routeJSON = """
 
     @Test func saysHowTheTravellersGotThere() async throws {
         let transport = StubTransport()
-        transport.responses["setLeg"] = (204, "application/json", "")
+        transport.responses["setLegs"] = (204, "application/json", "")
         let client = ServerClient(baseURL: base, transport: transport)
-        try await client.setTravelMode(stepID: 5, .train)
-        #expect(transport.requests.first?.path == "/api/v1/steps/5/leg")
-        #expect(transport.bodies["setLeg"]?.contains("\"train\"") == true)
-        // Left out means "not said".
-        try await client.setTravelMode(stepID: 5, nil)
-        #expect(transport.bodies["setLeg"]?.contains("mode") == false)
+        try await client.setLegs(stepID: 5, [.init(mode: .car, to: .init(name: "Kiel", lat: 54.32, lon: 10.13)), .init(mode: .ship)])
+        #expect(transport.requests.first?.path == "/api/v1/steps/5/legs")
+        #expect(transport.bodies["setLegs"]?.contains("Kiel") == true)
+        #expect(transport.bodies["setLegs"]?.contains("\"ship\"") == true)
+        // Empty means "not said".
+        try await client.setLegs(stepID: 5, [])
+        #expect(transport.bodies["setLegs"]?.contains("mode") == false)
     }
 
     @Test func buildsTheOIDCStartURL() throws {

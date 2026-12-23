@@ -6,7 +6,7 @@ import {
   TRIP_TITLE_MAX_LENGTH,
   VIEW_BATCH_MAX,
 } from "@/lib/limits";
-import { TRAVEL_MODES } from "@/lib/route-geometry";
+import { travelLegSchema, travelLegsInput } from "@/lib/schemas";
 
 /**
  * Shapes of `/api/v1`. The response schemas document what the serializers
@@ -168,10 +168,6 @@ export const viewerTokenSchema = z
   .object({ token: z.string(), viewer: viewerSchema, trip: tripSchema })
   .meta({ id: "ViewerToken" });
 
-const travelModeSchema = z
-  .enum(TRAVEL_MODES)
-  .meta({ id: "TravelMode", description: "How someone got to a step from the one before." });
-
 export const trackSchema = z
   .object({
     id: z.number().int(),
@@ -207,7 +203,7 @@ export const routeSchema = z
     tracks: z.array(trackSchema).optional(),
     /** Authors only: the chosen means of travel, by the step they lead to. */
     legs: z
-      .array(z.object({ stepId: z.number().int(), mode: travelModeSchema }).meta({ id: "Leg" }))
+      .array(z.object({ stepId: z.number().int(), legs: z.array(travelLegSchema) }).meta({ id: "StepLegs" }))
       .optional(),
   })
   .meta({
@@ -319,7 +315,7 @@ export const stepCreateSchema = z
     /** False keeps the step a draft until its first photo arrives. */
     publish: z.boolean().default(true),
     /** How they got here from the step before (feature `route`). */
-    travelMode: travelModeSchema.optional(),
+    legs: travelLegsInput.optional(),
   })
   .meta({ id: "StepCreate" });
 
@@ -413,12 +409,12 @@ export const mediaUploadSchema = z
   })
   .meta({ id: "MediaUpload" });
 
-export const legSchema = z
+export const legsSchema = z
   .object({
-    /** Left out: not said. Generated clients can't send null. */
-    mode: travelModeSchema.optional(),
+    /** In the order they were travelled; empty: not said. */
+    legs: travelLegsInput,
   })
-  .meta({ id: "LegUpdate" });
+  .meta({ id: "LegsUpdate" });
 
 export const trackUploadSchema = z
   .object({

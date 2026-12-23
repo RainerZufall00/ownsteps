@@ -1,3 +1,4 @@
+import CoreLocation
 import OwnStepsKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -121,22 +122,115 @@ struct RouteSettings: View {
 }
 
 /// How the travellers got to a step – only offered while the trip shows its
-/// real way.
-struct TravelModePicker: View {
-    @Binding var mode: Components.Schemas.TravelMode?
+/// real way. One means of travel, or several with the places where they
+/// changed.
+struct TravelLegsEditor: View {
+    typealias Leg = Components.Schemas.TravelLeg
+
+    /// Like the server's `MAX_LEGS`.
+    private static let limit = 10
+
+    /// Empty = not said.
+    @Binding var legs: [Leg]
+    /// Where the map opens.
+    let near: CLLocationCoordinate2D?
+
+    private var shown: [Leg] { legs.isEmpty ? [Leg()] : legs }
 
     var body: some View {
         Section {
-            Picker("How did you get here?", selection: $mode) {
-                Text("Not said").tag(Components.Schemas.TravelMode?.none)
-                ForEach(Components.Schemas.TravelMode.allCases, id: \.self) { mode in
-                    Label(mode.name, systemImage: mode.symbol).tag(Optional(mode))
+            ForEach(Array(shown.enumerated()), id: \.offset) { index, leg in
+                Picker(selection: mode(at: index)) {
+                    Text("Not said").tag(Components.Schemas.TravelMode?.none)
+                    ForEach(Components.Schemas.TravelMode.allCases, id: \.self) { mode in
+                        Label(mode.name, systemImage: mode.symbol).tag(Optional(mode))
+                    }
+                } label: {
+                    if index == 0 { Text("How did you get here?") } else { Text("Then by") }
+                }
+                if let stop = leg.to {
+                    HStack {
+                        StopButton(near: stop.coordinate) { place(at: index, $0) } label: {
+                            LabeledContent("Change at", value: stop.title)
+                        }
+                        Button("Remove this change", systemImage: "minus.circle.fill", role: .destructive) { remove(at: index) }
+                            .labelStyle(.iconOnly)
+                            .foregroundStyle(.red)
+                    }
+                    // Otherwise a tap anywhere in the row presses both.
+                    .buttonStyle(.borderless)
+                }
+            }
+            if shown.count < Self.limit {
+                StopButton(near: shown.dropLast().last?.to?.coordinate ?? near) { place(at: shown.count - 1, $0) } label: {
+                    Label("Add a change", systemImage: "plus")
                 }
             }
         } footer: {
             Text("From the step before – the map draws the way accordingly.")
         }
     }
+
+    private func mode(at index: Int) -> Binding<Components.Schemas.TravelMode?> {
+        // Asked once more for a row that was just removed.
+        Binding(get: { shown.indices.contains(index) ? shown[index].mode : nil }, set: { mode in
+            guard shown.indices.contains(index) else { return }
+            var changed = shown
+            changed[index].mode = mode
+            set(changed)
+        })
+    }
+
+    /// Sets where a leg ends. The last one ended at the step; now a new one does.
+    private func place(at index: Int, _ stop: Components.Schemas.TravelStop) {
+        guard shown.indices.contains(index) else { return }
+        var changed = shown
+        changed[index].to = stop
+        if index == shown.count - 1 { changed.append(Leg()) }
+        set(changed)
+        guard stop.name.isEmpty else { return }
+        Task {
+            let location = CLLocation(latitude: stop.lat, longitude: stop.lon)
+            guard let name = await CurrentLocation.placeName(for: location) else { return }
+            for index in legs.indices where legs[index].to == stop { legs[index].to?.name = name }
+        }
+    }
+
+    /// The leg then runs on to where the next one ended.
+    private func remove(at index: Int) {
+        guard shown.indices.contains(index + 1) else { return }
+        var changed = shown
+        changed[index].to = changed[index + 1].to
+        changed.remove(at: index + 1)
+        set(changed)
+    }
+
+    private func set(_ changed: [Leg]) {
+        legs = changed == [Leg()] ? [] : changed
+    }
+}
+
+/// Opens the map to pick where the travellers changed.
+private struct StopButton<Label: View>: View {
+    let near: CLLocationCoordinate2D?
+    let pick: (Components.Schemas.TravelStop) -> Void
+    @ViewBuilder let label: Label
+
+    @State private var choosing = false
+
+    var body: some View {
+        Button { choosing = true } label: { label }
+            .sheet(isPresented: $choosing) {
+                LocationPickerView(initial: near) { coordinate, name in
+                    pick(.init(name: name ?? "", lat: coordinate.latitude, lon: coordinate.longitude))
+                }
+            }
+    }
+}
+
+private extension Components.Schemas.TravelStop {
+    var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
+    var title: String { name.isEmpty ? String(format: "%.4f, %.4f", lat, lon) : name }
 }
 
 extension Components.Schemas.TravelMode {

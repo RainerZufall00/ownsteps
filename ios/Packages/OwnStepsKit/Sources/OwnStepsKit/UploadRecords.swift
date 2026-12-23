@@ -31,8 +31,8 @@ public struct PendingStep: QueueRecord, Hashable, Sendable, Identifiable {
     public var serverStepID: Int?
     public var lastError: String?
     public var createdAt: Date
-    /// How the travellers got there ([E22]).
-    public var travelMode: Components.Schemas.TravelMode?
+    /// How the travellers got there ([E22]). Kept as JSON.
+    public var legs: [Components.Schemas.TravelLeg]?
 
     public var id: String { clientUUID }
 
@@ -48,7 +48,7 @@ public struct PendingStep: QueueRecord, Hashable, Sendable, Identifiable {
         case serverStepID = "server_step_id"
         case lastError = "last_error"
         case createdAt = "created_at"
-        case travelMode = "travel_mode"
+        case legs
     }
 
     /// A step as the user wrote it, in the app or the Share Extension.
@@ -60,7 +60,7 @@ public struct PendingStep: QueueRecord, Hashable, Sendable, Identifiable {
         lat: Double?,
         lon: Double?,
         occurredAt: Date,
-        travelMode: Components.Schemas.TravelMode? = nil,
+        legs: [Components.Schemas.TravelLeg]? = nil,
         now: Date
     ) -> PendingStep {
         let body = body.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -79,7 +79,7 @@ public struct PendingStep: QueueRecord, Hashable, Sendable, Identifiable {
             serverStepID: nil,
             lastError: nil,
             createdAt: now,
-            travelMode: travelMode
+            legs: legs
         )
     }
 }

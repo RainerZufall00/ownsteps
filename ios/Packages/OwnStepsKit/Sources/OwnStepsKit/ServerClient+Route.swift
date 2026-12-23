@@ -46,9 +46,9 @@ extension ServerClient {
         }
     }
 
-    /// How the travellers got to a step from the one before; `nil` = not said.
-    public func setTravelMode(stepID: Int, _ mode: Components.Schemas.TravelMode?) async throws {
-        switch try await client.setLeg(path: .init(stepId: String(stepID)), body: .json(.init(mode: mode))) {
+    /// How the travellers got to a step from the one before; empty = not said.
+    public func setLegs(stepID: Int, _ legs: [Components.Schemas.TravelLeg]) async throws {
+        switch try await client.setLegs(path: .init(stepId: String(stepID)), body: .json(.init(legs: legs))) {
         case .noContent: return
         case .default(let status, let response): throw problem(response.body, status: status)
         }

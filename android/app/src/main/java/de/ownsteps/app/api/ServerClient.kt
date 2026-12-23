@@ -135,16 +135,16 @@ class ServerClient(val baseUrl: HttpUrl, private val token: String?, private val
         lon: Double?,
         occurredAt: java.time.Instant,
         publish: Boolean,
-        travelMode: TravelMode? = null,
+        legs: List<TravelLeg>? = null,
     ) = call(
         "POST", "trips/$tripId/steps", Step.serializer(),
-        json(StepCreate(clientUuid, body, placeName, lat, lon, occurredAt, publish, travelMode)),
+        json(StepCreate(clientUuid, body, placeName, lat, lon, occurredAt, publish, legs)),
     )
 
     suspend fun updateStep(id: Long, patch: StepPatch) = call("PATCH", "steps/$id", Step.serializer(), json(patch))
 
-    /** How the travellers got to a step from the one before; null = not said. */
-    suspend fun setTravelMode(stepId: Long, mode: TravelMode?) = send("PUT", "steps/$stepId/leg", json(LegUpdate(mode)))
+    /** How the travellers got to a step from the one before; empty = not said. */
+    suspend fun setLegs(stepId: Long, legs: List<TravelLeg>) = send("PUT", "steps/$stepId/legs", json(LegsUpdate(legs)))
 
     suspend fun deleteStep(id: Long) = send("DELETE", "steps/$id")
 

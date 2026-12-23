@@ -19,7 +19,11 @@ import de.ownsteps.app.api.Share
 import de.ownsteps.app.api.Step
 import de.ownsteps.app.api.StepPatch
 import de.ownsteps.app.api.Track
+import de.ownsteps.app.api.TravelLeg
 import de.ownsteps.app.api.TravelMode
+import de.ownsteps.app.api.TravelStop
+import de.ownsteps.app.api.LegsUpdate
+import de.ownsteps.app.api.StepCreate
 import de.ownsteps.app.api.Trip
 import de.ownsteps.app.api.TripDetail
 import de.ownsteps.app.api.TripFields
@@ -154,7 +158,11 @@ class ContractTest {
         check(ChangeFeed.Change.serializer(), "Change")
         check(Route.serializer(), "Route")
         check(Route.Line.serializer(), "RouteLine")
-        check(Route.Leg.serializer(), "Leg")
+        check(Route.StepLegs.serializer(), "StepLegs")
+        check(TravelLeg.serializer(), "TravelLeg")
+        check(TravelStop.serializer(), "TravelStop")
+        check(StepCreate.serializer(), "StepCreate")
+        check(LegsUpdate.serializer(), "LegsUpdate")
         check(Track.serializer(), "Track")
         check(TripFields.serializer(), "TripPatch")
         check(StepPatch.serializer(), "StepPatch")
@@ -214,13 +222,14 @@ class ServerClientTest {
             server.enqueue(MockResponse.Builder().body(
                 """{"enabled":true,"creditRouting":true,"lines":[{"style":"dashed","points":[[11.58,48.14],[13.4,52.52]]}],
                     "tracks":[{"id":1,"tripId":3,"name":"a.gpx","startedAt":null,"endedAt":null}],
-                    "legs":[{"stepId":5,"mode":"flight"},{"stepId":6,"mode":"teleport"}]}""",
+                    "legs":[{"stepId":5,"legs":[{"mode":"car","to":{"name":"Airport","lat":48.35,"lon":11.79}},{"mode":"flight"}]},{"stepId":6,"legs":[{"mode":"teleport"}]}]}""",
             ).build())
             server.start()
             val trip = ServerClient(server.url("/"), "osa_secret", OkHttpClient()).trip(3)
             val route = trip.route!!
             assertEquals(Route.Line(Route.Style.DASHED, listOf(listOf(11.58, 48.14), listOf(13.4, 52.52))), route.lines.single())
-            assertEquals(listOf(TravelMode.FLIGHT, null), route.legs.map { it.mode })
+            assertEquals(listOf(listOf(TravelMode.CAR, TravelMode.FLIGHT), listOf(null)), route.legs.map { it.legs.map(TravelLeg::mode) })
+            assertEquals(TravelStop("Airport", 48.35, 11.79), route.legs[0].legs[0].to)
             assertEquals("a.gpx", route.tracks.single().name)
             assertEquals(trip, ApiJson.decodeFromString(TripDetail.serializer(), ApiJson.encodeToString(TripDetail.serializer(), trip)))
         }
@@ -245,8 +254,8 @@ class ServerClientTest {
             val client = ServerClient(server.url("/"), "osa_secret", OkHttpClient())
             val gpx = folder.newFile("a.gpx").apply { writeText("<gpx/>") }
             client.uploadTrack(3, gpx, trimEnds = false)
-            client.setTravelMode(5, TravelMode.CAR)
-            client.setTravelMode(5, null)
+            client.setLegs(5, listOf(TravelLeg(TravelMode.CAR, TravelStop("Kiel", 54.32, 10.13)), TravelLeg(TravelMode.SHIP)))
+            client.setLegs(5, emptyList())
 
             val upload = server.takeRequest()
             assertEquals("/api/v1/trips/3/tracks", upload.url.encodedPath)
@@ -254,9 +263,9 @@ class ServerClientTest {
             assertTrue(form.contains("filename=\"a.gpx\"") && form.contains("<gpx/>"))
             // Read as the form comes in, so it must stand before the file.
             assertTrue(form.indexOf("trimEnds") in 0..form.indexOf("a.gpx"))
-            assertEquals("""{"mode":"car"}""", server.takeRequest().body!!.utf8())
-            // Left out means "not said".
-            assertEquals("{}", server.takeRequest().body!!.utf8())
+            assertEquals("""{"legs":[{"mode":"car","to":{"name":"Kiel","lat":54.32,"lon":10.13}},{"mode":"ship"}]}""", server.takeRequest().body!!.utf8())
+            // Empty means "not said".
+            assertEquals("""{"legs":[]}""", server.takeRequest().body!!.utf8())
         }
     }
 

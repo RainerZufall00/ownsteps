@@ -15,6 +15,7 @@ export const ERROR_STATUS = {
   track_too_large: 413,
   track_invalid: 422,
   track_limit: 409,
+  travel_stop_missing: 400,
   share_link_invalid: 404,
   trip_not_shared: 403,
   trip_title_required: 400,

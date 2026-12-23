@@ -127,6 +127,10 @@
     <string name="track_without_date">ohne Datum</string>
     <string name="travel_modes_hint">Ohne Aufzeichnung: Bearbeite einen Beitrag und wähle, wie ihr dorthin gekommen seid. Für Auto, Fahrrad und zu Fuß fragt der Server den Routendienst von OpenStreetMap nach der Straße, wenn das nicht ausgeschaltet ist.</string>
     <string name="travel_mode">Wie seid ihr hierhergekommen?</string>
+    <string name="travel_mode_next">Weiter mit</string>
+    <string name="travel_stop">Umstieg</string>
+    <string name="travel_stop_add">Umstieg hinzufügen</string>
+    <string name="travel_stop_remove">Umstieg entfernen</string>
     <string name="travel_mode_hint">Vom Beitrag davor – die Karte zeichnet den Weg entsprechend.</string>
     <string name="travel_mode_none">Keine Angabe</string>
     <string name="travel_mode_car">Auto</string>

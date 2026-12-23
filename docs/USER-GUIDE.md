@@ -84,6 +84,9 @@ places:
 - **How you got to a step:** choose it when writing or editing the step. By
   car, bike or on foot the line follows the road from the step before; train,
   ship and plane are dashed. Where there's a GPX file, it wins.
+  Changed on the way? "Add a change", choose the place and how you went on –
+  by car to the airport, then by plane. The place only bends the line, it
+  doesn't become a step. That also leads the line over a detour.
 
 The **map view** has a strip at the bottom for paging through the steps – the
 map follows along. A second tap jumps to the step. It keeps its distance from

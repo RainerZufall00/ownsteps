@@ -1,11 +1,14 @@
+import "zod-openapi";
 import { z } from "zod";
 import { isErrorCode, ServiceError, type ErrorCode } from "./errors";
 import {
   CAPTION_MAX_LENGTH,
   COMMENT_MAX_LENGTH,
+  MAX_LEGS,
   NAME_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   SHARE_PASSWORD_MIN_LENGTH,
+  STOP_NAME_MAX_LENGTH,
   TRIP_SUMMARY_MAX_LENGTH,
   TRIP_TITLE_MAX_LENGTH,
 } from "./limits";
@@ -70,6 +73,37 @@ export const tripInput = z
   .refine(datesInOrder, { error: "trip_dates_reversed" });
 
 
+/** One type for requests and responses; otherwise the API description splits them. */
+const sameBothWays = ({ jsonSchema }: { jsonSchema: { additionalProperties?: unknown } }) => {
+  delete jsonSchema.additionalProperties;
+};
+
+/** Published in the API description under their `id`s. */
+export const travelLegSchema = z
+  .object({
+    /** Left out: not said. */
+    mode: z.enum(TRAVEL_MODES).meta({ id: "TravelMode", description: "A means of travel." }).optional(),
+    /** Where they changed to the next one. Missing on the last leg, which ends at the step. */
+    to: z
+      .object({
+        name: z.string().trim().max(STOP_NAME_MAX_LENGTH),
+        lat: z.number().min(-90).max(90),
+        lon: z.number().min(-180).max(180),
+      })
+      .meta({ id: "TravelStop", description: "A place to change, e.g. an airport. Not a step of the trip.", override: sameBothWays })
+      .optional(),
+  })
+  .meta({
+    id: "TravelLeg",
+    description: "A stretch of the way to a step with one means of travel.",
+    override: sameBothWays,
+  });
+
+export const travelLegsInput = z
+  .array(travelLegSchema)
+  .max(MAX_LEGS)
+  .refine((legs) => legs.slice(0, -1).every((leg) => leg.to), { error: "travel_stop_missing" });
+
 export const stepInput = z.object({
   body: z.string().trim().default(""),
   placeName: optionalText,
@@ -77,8 +111,8 @@ export const stepInput = z.object({
   occurredDate: optionalIsoDate,
   lat: optionalCoordinate,
   lon: optionalCoordinate,
-  /** How they got here ([E22]): null clears it, left out keeps it. */
-  travelMode: z.enum(TRAVEL_MODES).nullish(),
+  /** How they got here ([E22]): empty clears it, left out keeps it. */
+  legs: travelLegsInput.optional(),
   /** Captions by photo ID; only photos listed here are touched. */
   captions: z
     .record(z.string(), z.string())

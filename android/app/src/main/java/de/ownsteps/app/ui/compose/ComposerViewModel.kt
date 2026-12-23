@@ -10,7 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import de.ownsteps.app.api.TravelMode
+import de.ownsteps.app.api.TravelLeg
 import de.ownsteps.app.data.Account
 import de.ownsteps.app.data.PreparedMedia
 import de.ownsteps.app.media.Library
@@ -110,7 +110,7 @@ class ComposerViewModel(
 
     // The way there ([E22])
 
-    var travelMode by mutableStateOf<TravelMode?>(null)
+    var legs by mutableStateOf(emptyList<TravelLeg>())
     /** Whether the trip shows its real way – known from the offline copy. */
     var showsRoute by mutableStateOf(false)
         private set
@@ -268,7 +268,7 @@ class ComposerViewModel(
                 model.uploads.enqueueStep(
                     accountId, tripId, body, placeName,
                     // Sent with the step, so the server doesn't take whichever photo arrives first.
-                    position?.first, position?.second, date, media, travelMode.takeIf { showsRoute },
+                    position?.first, position?.second, date, media, legs.takeIf { showsRoute && it.isNotEmpty() },
                 )
             } else {
                 model.uploads.enqueueMedia(accountId, tripId, stepId, media)

@@ -185,6 +185,17 @@ enum class TravelMode {
     @SerialName("flight") FLIGHT,
 }
 
+/** Where the travellers changed, e.g. an airport – not a step of the trip. */
+@Serializable
+data class TravelStop(val name: String, val lat: Double, val lon: Double)
+
+/**
+ * A stretch of the way to a step with one means of travel; a mode this app
+ * doesn't know yet is null. The last one has no [to], it ends at the step.
+ */
+@Serializable
+data class TravelLeg(val mode: TravelMode? = null, val to: TravelStop? = null)
+
 /** The way between a trip's steps, worked out by the server ([E22]). */
 @Serializable
 data class Route(
@@ -195,7 +206,7 @@ data class Route(
     val creditRouting: Boolean = false,
     /** Authors only. */
     val tracks: List<Track> = emptyList(),
-    val legs: List<Leg> = emptyList(),
+    val legs: List<StepLegs> = emptyList(),
 ) {
     @Serializable
     data class Line(
@@ -210,9 +221,9 @@ data class Route(
         @SerialName("dashed") DASHED,
     }
 
-    /** How the travellers got to [stepId]; a mode this app doesn't know yet is null. */
+    /** How the travellers got to [stepId]. */
     @Serializable
-    data class Leg(val stepId: Long, val mode: TravelMode? = null)
+    data class StepLegs(val stepId: Long, val legs: List<TravelLeg> = emptyList())
 }
 
 /** An imported GPX file. */
@@ -314,12 +325,12 @@ internal data class StepCreate(
     val lon: Double?,
     val occurredAt: Timestamp,
     val publish: Boolean,
-    val travelMode: TravelMode?,
+    val legs: List<TravelLeg>?,
 )
 
-/** Without a mode: not said. */
+/** Empty: not said. */
 @Serializable
-internal data class LegUpdate(val mode: TravelMode?)
+internal data class LegsUpdate(val legs: List<TravelLeg>)
 
 @Serializable
 data class StepPatch(

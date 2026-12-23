@@ -83,7 +83,7 @@ extension ServerClient {
         lon: Double?,
         occurredAt: Date,
         publish: Bool,
-        travelMode: Components.Schemas.TravelMode? = nil
+        legs: [Components.Schemas.TravelLeg]? = nil
     ) async throws -> Components.Schemas.Step {
         let output = try await client.createStep(
             path: .init(tripId: String(tripID)),
@@ -95,7 +95,7 @@ extension ServerClient {
                 lon: lon,
                 occurredAt: occurredAt,
                 publish: publish,
-                travelMode: travelMode
+                legs: legs
             ))
         )
         switch output {

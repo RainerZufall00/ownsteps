@@ -222,9 +222,8 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       CREATE INDEX IF NOT EXISTS trip_tracks_trip_idx ON trip_tracks(trip_id);
       CREATE TABLE IF NOT EXISTS step_legs (
         step_id INTEGER PRIMARY KEY REFERENCES steps(id) ON DELETE CASCADE,
-        mode TEXT NOT NULL,
-        road TEXT,
-        road_key TEXT
+        legs TEXT NOT NULL,
+        roads TEXT NOT NULL DEFAULT '{}'
       );
     `,
   },

@@ -1,3 +1,4 @@
+import CoreLocation
 import OwnStepsKit
 import SwiftUI
 
@@ -16,7 +17,7 @@ struct EditStepView: View {
     @State private var placeName: String
     @State private var date: Date
     @State private var captions: [Int: String]
-    @State private var travelMode: Components.Schemas.TravelMode?
+    @State private var legs: [Components.Schemas.TravelLeg]
     @State private var removedPhotos: Set<Int> = []
     @State private var busy = false
     @State private var error: String?
@@ -28,7 +29,7 @@ struct EditStepView: View {
         let shown = route?.enabled == true ? route : nil
         self.route = shown
         self.onChange = onChange
-        _travelMode = State(initialValue: Self.travelMode(to: step, in: shown))
+        _legs = State(initialValue: Self.legs(to: step, in: shown))
         _bodyText = State(initialValue: step.body)
         _placeName = State(initialValue: step.placeName ?? "")
         _date = State(initialValue: step.occurredAt)
@@ -37,17 +38,22 @@ struct EditStepView: View {
 
     private var calendar: TripCalendar { model.calendar(for: account) }
 
-    private static func travelMode(to step: Components.Schemas.Step, in route: Components.Schemas.Route?) -> Components.Schemas.TravelMode? {
-        route?.legs?.first { $0.stepId == step.id }?.mode
+    private var coordinate: CLLocationCoordinate2D? {
+        guard let lat = step.lat, let lon = step.lon else { return nil }
+        return CLLocationCoordinate2D(latitude: lat, longitude: lon)
     }
 
-    private var travelModeChanged: Bool { travelMode != Self.travelMode(to: step, in: route) }
+    private static func legs(to step: Components.Schemas.Step, in route: Components.Schemas.Route?) -> [Components.Schemas.TravelLeg] {
+        route?.legs?.first { $0.stepId == step.id }?.legs ?? []
+    }
+
+    private var legsChanged: Bool { legs != Self.legs(to: step, in: route) }
 
     private var hasChanges: Bool {
         bodyText != step.body
             || placeName != (step.placeName ?? "")
             || date != step.occurredAt
-            || travelModeChanged
+            || legsChanged
             || !removedPhotos.isEmpty
             || step.photos.contains { (captions[$0.id] ?? "") != ($0.caption ?? "") }
     }
@@ -65,7 +71,7 @@ struct EditStepView: View {
                     TextField("Place (optional)", text: $placeName)
                 }
 
-                if route != nil { TravelModePicker(mode: $travelMode) }
+                if route != nil { TravelLegsEditor(legs: $legs, near: coordinate) }
 
                 let photos = step.photos.filter { !removedPhotos.contains($0.id) }
                 if !photos.isEmpty {
@@ -127,7 +133,7 @@ struct EditStepView: View {
                 // swaps the date.
                 occurredDate: dayChanged ? calendar.calendarDay(of: date) : nil
             ))
-            if travelModeChanged { try await client.setTravelMode(stepID: step.id, travelMode) }
+            if legsChanged { try await client.setLegs(stepID: step.id, legs) }
             for photo in step.photos where removedPhotos.contains(photo.id) {
                 try await client.deletePhoto(id: photo.id)
             }

@@ -4,7 +4,7 @@ import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { stepLegs, steps, trips, tripTracks, type Trip, type TripTrack } from "@/db/schema";
 import { recordChange } from "./changes";
-import { buildRoute, type Line, type Point, type TravelMode } from "./route-geometry";
+import { buildRoute, type Line, type Point, type RouteStep, type TravelLeg } from "./route-geometry";
 import { fetchRoad, followsRoads, routingEnabled } from "./routing";
 import type { ViewRoute } from "./view-types";
 
@@ -18,15 +18,11 @@ const NO_ROUTE: ViewRoute = { lines: [], roads: false };
 
 export async function getRoute(trip: Pick<Trip, "id" | "showRoute">): Promise<ViewRoute> {
   if (!trip.showRoute) return NO_ROUTE;
-  const located = await locatedSteps(trip.id);
+  const stops = stopsOf(await locatedSteps(trip.id));
   const tracks = await listTracks(trip.id);
-  const way = located.map((step, index) => {
-    const known = index > 0 && step.road && step.roadKey === roadKey(step.mode, located[index - 1], step);
-    return { place: point(step), mode: step.mode, road: known ? step.road : null };
-  });
   return {
-    lines: buildRoute(way, tracks.flatMap((track) => track.lines)),
-    roads: way.some((step) => step.road !== null),
+    lines: buildRoute(stops, tracks.flatMap((track) => track.lines)),
+    roads: stops.some((stop) => stop.road !== null),
   };
 }
 
@@ -34,12 +30,9 @@ type LocatedStep = {
   id: number;
   lat: number;
   lon: number;
-  mode: TravelMode | null;
-  road: Line | null;
-  roadKey: string | null;
+  legs: TravelLeg[] | null;
+  roads: Record<string, Line | null> | null;
 };
-
-const point = (step: LocatedStep): Point => [step.lon, step.lat];
 
 /** Published steps with a place in the order they happened, like `getSteps`. */
 async function locatedSteps(tripId: number) {
@@ -48,9 +41,8 @@ async function locatedSteps(tripId: number) {
       id: steps.id,
       lat: steps.lat,
       lon: steps.lon,
-      mode: stepLegs.mode,
-      road: stepLegs.road,
-      roadKey: stepLegs.roadKey,
+      legs: stepLegs.legs,
+      roads: stepLegs.roads,
     })
     .from(steps)
     .leftJoin(stepLegs, eq(stepLegs.stepId, steps.id))
@@ -58,6 +50,24 @@ async function locatedSteps(tripId: number) {
       and(eq(steps.tripId, tripId), eq(steps.published, true), isNotNull(steps.lat), isNotNull(steps.lon)),
     )
     .orderBy(asc(steps.occurredAt), asc(steps.id))) as LocatedStep[];
+}
+
+/** `roadKey` names the road to look for – mode and both places – or is null. */
+type Stop = RouteStep & { stepId: number; roadKey: string | null };
+
+/** The steps and the places to change between them, one after the other. */
+function stopsOf(located: LocatedStep[]): Stop[] {
+  const stops: Stop[] = [];
+  for (const step of located) {
+    for (const { mode = null, to } of step.legs ?? [{} as TravelLeg]) {
+      const place: Point = to ? [to.lon, to.lat] : [step.lon, step.lat];
+      const from = stops.at(-1)?.place;
+      const roadKey = from && mode && followsRoads(mode) ? [mode, ...from, ...place].join(",") : null;
+      const road = (roadKey && step.roads?.[roadKey]) || null;
+      stops.push({ stepId: step.id, place, mode, road, roadKey, change: to !== undefined });
+    }
+  }
+  return stops;
 }
 
 // MARK: Tracks
@@ -88,36 +98,35 @@ export async function deleteTrack(trackId: number) {
 
 export async function listLegs(tripId: number) {
   return db
-    .select({ stepId: stepLegs.stepId, mode: stepLegs.mode })
+    .select({ stepId: stepLegs.stepId, legs: stepLegs.legs })
     .from(stepLegs)
     .innerJoin(steps, eq(steps.id, stepLegs.stepId))
     .where(eq(steps.tripId, tripId));
 }
 
-export async function getTravelMode(stepId: number): Promise<TravelMode | null> {
-  const leg = await db.select().from(stepLegs).where(eq(stepLegs.stepId, stepId)).get();
-  return leg?.mode ?? null;
+export async function getLegs(stepId: number): Promise<TravelLeg[]> {
+  const row = await db.select().from(stepLegs).where(eq(stepLegs.stepId, stepId)).get();
+  return row?.legs ?? [];
 }
 
-/** How the travellers got to this step; null = not said. */
-export async function setTravelMode(step: { id: number; tripId: number }, mode: TravelMode | null) {
-  if (mode === (await getTravelMode(step.id))) return;
-  if (mode === null) await db.delete(stepLegs).where(eq(stepLegs.stepId, step.id));
+/** How the travellers got to this step; empty = not said. */
+export async function setLegs(step: { id: number; tripId: number }, legs: TravelLeg[]) {
+  // The last leg ends at the step. One leg without a mode says nothing.
+  const said = legs.map((leg, i) => (i < legs.length - 1 ? leg : { mode: leg.mode }));
+  if (said.length === 1 && !said[0].mode) said.pop();
+  if (JSON.stringify(said) === JSON.stringify(await getLegs(step.id))) return;
+
+  if (said.length === 0) await db.delete(stepLegs).where(eq(stepLegs.stepId, step.id));
   else {
     await db
       .insert(stepLegs)
-      .values({ stepId: step.id, mode })
-      .onConflictDoUpdate({ target: stepLegs.stepId, set: { mode } });
+      .values({ stepId: step.id, legs: said })
+      .onConflictDoUpdate({ target: stepLegs.stepId, set: { legs: said } });
   }
   await recordChange(step.tripId, "trip", step.tripId, "upsert");
 }
 
 // MARK: Roads
-
-/** Names a road: a moved, added or deleted step makes it another one. */
-function roadKey(mode: TravelMode | null, from: LocatedStep, to: LocatedStep) {
-  return [mode, from.lat, from.lon, to.lat, to.lon].join(",");
-}
 
 type Job = { again: boolean; done: Promise<void> };
 const globalForRoads = globalThis as unknown as { __ownstepsRoadJobs?: Map<number, Job> };
@@ -157,17 +166,23 @@ async function lookUpRoads(tripId: number) {
   if (!trip?.on) return;
 
   const located = await locatedSteps(tripId);
+  const stops = stopsOf(located);
   let found = false;
-  for (let i = 1; i < located.length; i++) {
-    const step = located[i];
-    if (!step.mode || !followsRoads(step.mode)) continue;
-    const key = roadKey(step.mode, located[i - 1], step);
-    if (step.roadKey === key) continue;
-    const road = await fetchRoad(step.mode, point(located[i - 1]), point(step));
-    if (road === undefined) continue;
-    // "No road" is remembered too, or every change would ask again.
-    await db.update(stepLegs).set({ road, roadKey: key }).where(eq(stepLegs.stepId, step.id));
-    found ||= road !== null;
+  for (const step of located) {
+    const wanted = [...stops.entries()].filter(([, stop]) => stop.stepId === step.id && stop.roadKey);
+    // Only the roads still wanted: those from before a change of plans go.
+    const roads = Object.fromEntries(
+      Object.entries(step.roads ?? {}).filter(([key]) => wanted.some(([, stop]) => stop.roadKey === key)),
+    );
+    for (const [i, { mode, place, roadKey }] of wanted) {
+      if (roadKey! in roads) continue;
+      const road = await fetchRoad(mode!, stops[i - 1].place, place);
+      if (road === undefined) continue;
+      // "No road" is remembered too, or every change would ask again.
+      roads[roadKey!] = road;
+      await db.update(stepLegs).set({ roads }).where(eq(stepLegs.stepId, step.id));
+      found ||= road !== null;
+    }
   }
   if (found) await recordChange(tripId, "trip", tripId, "upsert");
 }

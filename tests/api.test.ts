@@ -770,23 +770,25 @@ describe("the way on the map", () => {
     const step = await call("POST", "/api/v1/trips/{id}/steps", {
       token,
       params,
-      body: { body: "By boat", travelMode: "ship" },
+      body: { body: "By boat", legs: [{ mode: "ship" }] },
     });
 
-    const leg = (body: unknown, by = token) =>
-      call("PUT", "/api/v1/steps/{id}/leg", { token: by, params: { id: step.json.id }, body });
-    expect((await leg({ mode: "rocket" })).status).toBe(400);
-    expect((await leg({ mode: "car" }, viewer.token)).status).toBe(403);
-    expect((await leg({})).status).toBe(204);
+    const travel = (legs: unknown, by = token) =>
+      call("PUT", "/api/v1/steps/{id}/legs", { token: by, params: { id: step.json.id }, body: { legs } });
+    expect((await travel([{ mode: "rocket" }])).status).toBe(400);
+    expect((await travel([{ mode: "car" }, { mode: "ship" }])).json.code).toBe("travel_stop_missing");
+    expect((await travel([{ mode: "car" }], viewer.token)).status).toBe(403);
+    expect((await travel([])).status).toBe(204);
     expect((await call("GET", "/api/v1/trips/{id}/route", { token, params })).json.legs).toEqual([]);
-    expect((await leg({ mode: "ship" })).status).toBe(204);
+    const legs = [{ mode: "car", to: { name: "Kiel", lat: 54.32, lon: 10.13 } }, { mode: "ship" }];
+    expect((await travel(legs)).status).toBe(204);
 
     const off = await call("GET", "/api/v1/trips/{id}/route", { token, params });
     expect(off.json).toMatchObject({
       enabled: false,
       lines: [],
       tracks: [track.json],
-      legs: [{ stepId: step.json.id, mode: "ship" }],
+      legs: [{ stepId: step.json.id, legs }],
     });
     const hidden = await call("GET", "/api/v1/trips/{id}/route", { token: viewer.token, params });
     expect(hidden.json).toEqual({ enabled: false, lines: [], creditRouting: false });

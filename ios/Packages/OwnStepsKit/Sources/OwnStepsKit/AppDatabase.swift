@@ -135,7 +135,7 @@ public final class AppDatabase: Sendable {
                 t.primaryKey(["account_id", "trip_id"])
             }
             try db.alter(table: "pending_step") { t in
-                t.add(column: "travel_mode", .text)
+                t.add(column: "legs", .text)
             }
         }
         return migrator

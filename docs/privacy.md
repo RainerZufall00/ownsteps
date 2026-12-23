@@ -38,8 +38,9 @@ server transmits your IP address. For Apple's maps, see
 
 If you say that a step was reached by car, bike or on foot, the OwnSteps
 server – not the app – may ask the routing service of the German OpenStreetMap
-association FOSSGIS for the road between the two places. It sends their
-coordinates, nothing about you. Whoever runs the server can switch this off.
+association FOSSGIS for the road between the two places, including places you
+named as a change on the way. It sends their coordinates, nothing about you.
+Whoever runs the server can switch this off.
 
 ### Data stored on your device
 - Server addresses and account names. Sign-in tokens are kept in the iOS

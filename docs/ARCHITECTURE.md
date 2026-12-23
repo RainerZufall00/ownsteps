@@ -206,9 +206,8 @@ erDiagram
     }
     step_legs {
         int step_id PK
-        text mode "car, bike, foot, train, ship, flight"
-        text road "JSON from the routing service"
-        text road_key "the two places and mode it belongs to"
+        text legs "JSON: means of travel and places to change"
+        text roads "JSON from the routing service, by mode and places"
     }
     immich_albums {
         int trip_id PK
@@ -1648,12 +1647,21 @@ sources: imported GPX files, and the means of travel chosen for a step.
   between two steps if it passes both. "Passes" depends on the distance to
   the nearest other place: 2 km, or a tenth of that distance, at most 25 km –
   people upload the photo at the hotel, not where the recording began.
+- **Several means of travel for one step:** by car to the airport, then by
+  plane. `step_legs.legs` is a list of `{ mode, to }`; `to` is the place to
+  change, and the last leg has none – it ends at the step. Such a place is
+  only a point in the line, not a step: no marker, no card, no day. The same
+  works for a detour (by car via Dresden, on by car). A track that covers the
+  way from step to step wins as a whole, however far it passes from the
+  places entered; one that covers a single leg wins for that leg. Kept as
+  JSON because nobody asks for a single leg.
 - **Car, bike and on foot follow the road**, from FOSSGIS's OSRM servers
   (`routing.openstreetmap.de`): free, no key, at most one request per second
   (`throttled`), identifying User-Agent, credit and a "Fix the map" link
   wherever a road from there is shown – their terms ask for all of it. Asked
   only when a mode, a place or the order of steps changes, never while
-  viewing: the answer is stored, `road_key` says which places it belongs to.
+  viewing: the answers are stored by mode and places, so changing one leg
+  doesn't ask for the others again.
   Saving waits at most four seconds for it. Unreachable, the leg stays
   a straight line until the next change. `ROUTING=off` – or `GEOCODING=off`, which
   promises that no coordinates leave – switches it off.
@@ -1662,9 +1670,9 @@ sources: imported GPX files, and the means of travel chosen for a step.
 - **Its own endpoint** (`GET /trips/{id}/route`), not a field of the trip:
   the generated Swift client refuses objects with fields it doesn't know, so
   a new field would have locked out installed apps. For the same reason the
-  means of travel is set through `PUT /steps/{id}/leg`, where a missing mode
+  means of travel are set through `PUT /steps/{id}/legs`, where an empty list
   means "not said" – generated clients can't send `null`. Creating a step
-  takes `travelMode` directly, for steps written offline.
+  takes `legs` directly, for steps written offline.
 - **The apps keep the route with their offline copy** and draw straight lines
   with a server that doesn't know the endpoint.
 - **Not built:** times or speeds from tracks, drawing a way by hand, elevation.

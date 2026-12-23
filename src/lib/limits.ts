@@ -20,6 +20,9 @@ export const MAX_TRACK_BYTES = MAX_TRACK_MB * MB;
 /** GPX files per trip. */
 export const MAX_TRACKS = 20;
 export const TRACK_NAME_MAX_LENGTH = 100;
+/** Means of travel from one step to the next. */
+export const MAX_LEGS = 10;
+export const STOP_NAME_MAX_LENGTH = 200;
 
 /** Image formats the server decodes; also the cover picker's `accept`. */
 export const ACCEPTED_IMAGE_TYPES = [

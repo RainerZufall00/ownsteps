@@ -208,6 +208,13 @@ export const de: Dictionary = {
     travelMode: "Wie seid ihr hierhergekommen?",
     travelModeNone: "Keine Angabe",
     travelModeHint: "Vom Beitrag davor – die Karte zeichnet den Weg entsprechend.",
+    addStop: "Umstieg hinzufügen",
+    stop: "Umstieg",
+    stopPlaceholder: "z. B. Flughafen München",
+    stopUnset: "Ort wählen",
+    stopDone: "Fertig",
+    removeStop: "Umstieg entfernen",
+    travelModeNext: "Weiter mit",
   },
 
   tripSettings: {
@@ -403,6 +410,7 @@ export const de: Dictionary = {
     track_too_large: "Die Datei ist größer als {maxTrackMb} MB.",
     track_invalid: "Das ist keine GPX-Datei mit einem aufgezeichneten Weg.",
     track_limit: "Eine Reise kann höchstens {maxTracks} GPX-Dateien haben.",
+    travel_stop_missing: "Bitte wähle den Ort, an dem ihr umgestiegen seid, oder entferne den Umstieg.",
     share_link_invalid: "Dieser Link ist nicht mehr gültig.",
     trip_not_shared: "Diese Reise ist nicht freigegeben.",
     trip_title_required: "Die Reise braucht einen Namen.",

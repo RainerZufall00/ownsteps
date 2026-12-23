@@ -771,9 +771,9 @@
         }
       }
     },
-    "/api/v1/steps/{stepId}/leg": {
+    "/api/v1/steps/{stepId}/legs": {
       "put": {
-        "operationId": "setLeg",
+        "operationId": "setLegs",
         "summary": "How the travellers got to a step from the one before (authors)",
         "security": [
           {
@@ -795,7 +795,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LegUpdate"
+                "$ref": "#/components/schemas/LegsUpdate"
               }
             }
           }
@@ -1839,10 +1839,26 @@
             "default": true,
             "type": "boolean"
           },
-          "travelMode": {
-            "$ref": "#/components/schemas/TravelMode"
+          "legs": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TravelLeg"
+            }
           }
         }
+      },
+      "TravelLeg": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/TravelMode"
+          },
+          "to": {
+            "$ref": "#/components/schemas/TravelStop"
+          }
+        },
+        "description": "A stretch of the way to a step with one means of travel."
       },
       "TravelMode": {
         "type": "string",
@@ -1854,7 +1870,32 @@
           "ship",
           "flight"
         ],
-        "description": "How someone got to a step from the one before."
+        "description": "A means of travel."
+      },
+      "TravelStop": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lon": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "name",
+          "lat",
+          "lon"
+        ],
+        "description": "A place to change, e.g. an airport. Not a step of the trip."
       },
       "TrackUpload": {
         "type": "object",
@@ -1877,13 +1918,20 @@
           "file"
         ]
       },
-      "LegUpdate": {
+      "LegsUpdate": {
         "type": "object",
         "properties": {
-          "mode": {
-            "$ref": "#/components/schemas/TravelMode"
+          "legs": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TravelLeg"
+            }
           }
-        }
+        },
+        "required": [
+          "legs"
+        ]
       },
       "StepViews": {
         "type": "object",
@@ -2772,7 +2820,7 @@
           "legs": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Leg"
+              "$ref": "#/components/schemas/StepLegs"
             }
           }
         },
@@ -2853,7 +2901,7 @@
         "additionalProperties": false,
         "description": "An imported GPX file."
       },
-      "Leg": {
+      "StepLegs": {
         "type": "object",
         "properties": {
           "stepId": {
@@ -2861,13 +2909,16 @@
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
           },
-          "mode": {
-            "$ref": "#/components/schemas/TravelMode"
+          "legs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TravelLeg"
+            }
           }
         },
         "required": [
           "stepId",
-          "mode"
+          "legs"
         ],
         "additionalProperties": false
       },

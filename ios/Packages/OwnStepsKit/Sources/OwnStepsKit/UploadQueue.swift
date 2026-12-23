@@ -82,12 +82,12 @@ public actor UploadQueue {
         lat: Double?,
         lon: Double?,
         occurredAt: Date,
-        travelMode: Components.Schemas.TravelMode? = nil,
+        legs: [Components.Schemas.TravelLeg]? = nil,
         media: [NewMedia]
     ) throws -> String {
         let step = PendingStep.new(
             accountID: accountID, tripID: tripID, body: body, placeName: placeName,
-            lat: lat, lon: lon, occurredAt: occurredAt, travelMode: travelMode, now: now()
+            lat: lat, lon: lon, occurredAt: occurredAt, legs: legs, now: now()
         )
         let uploads = try media.enumerated().map { index, item in
             try files.adopt(
@@ -188,7 +188,7 @@ public actor UploadQueue {
                     lon: step.lon,
                     occurredAt: step.occurredAt,
                     publish: step.publish,
-                    travelMode: step.travelMode
+                    legs: step.legs
                 )
                 step.serverStepID = created.id
                 step.lastError = nil

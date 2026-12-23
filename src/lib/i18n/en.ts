@@ -215,6 +215,13 @@ export const en = {
     travelMode: "How did you get here?",
     travelModeNone: "Not said",
     travelModeHint: "From the step before – the map draws the way accordingly.",
+    addStop: "Add a change",
+    stop: "Change at",
+    stopPlaceholder: "e.g. Munich Airport",
+    stopUnset: "Choose a place",
+    stopDone: "Done",
+    removeStop: "Remove this change",
+    travelModeNext: "Then by",
   },
 
   tripSettings: {
@@ -404,6 +411,7 @@ export const en = {
     track_too_large: "The file is larger than {maxTrackMb} MB.",
     track_invalid: "That isn't a GPX file with a recorded way.",
     track_limit: "A trip can have {maxTracks} GPX files at most.",
+    travel_stop_missing: "Please choose the place where you changed, or remove that change.",
     share_link_invalid: "This link is no longer valid.",
     trip_not_shared: "This trip is not shared.",
     trip_title_required: "The trip needs a name.",

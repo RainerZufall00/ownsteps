@@ -3255,6 +3255,46 @@
     },
     "·": {
       "shouldTranslate": false
+    },
+    "Then by": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter mit"
+          }
+        }
+      }
+    },
+    "Change at": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umstieg"
+          }
+        }
+      }
+    },
+    "Add a change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umstieg hinzufügen"
+          }
+        }
+      }
+    },
+    "Remove this change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umstieg entfernen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

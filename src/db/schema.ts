@@ -8,7 +8,7 @@ import {
   text,
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
-import { TRAVEL_MODES, type Line } from "../lib/route-geometry";
+import type { Line, TravelLeg } from "../lib/route-geometry";
 
 const now = sql`(unixepoch() * 1000)`;
 
@@ -285,11 +285,13 @@ export const stepLegs = sqliteTable("step_legs", {
   stepId: integer("step_id")
     .primaryKey()
     .references(() => steps.id, { onDelete: "cascade" }),
-  mode: text("mode", { enum: TRAVEL_MODES }).notNull(),
-  /** The road between the two places, for car, bike and foot. */
-  road: text("road", { mode: "json" }).$type<Line>(),
-  /** Which way `road` is: mode and both places. Differs once a step moved. */
-  roadKey: text("road_key"),
+  /** One per means of travel, e.g. by car to the airport, then by plane. */
+  legs: text("legs", { mode: "json" }).$type<TravelLeg[]>().notNull(),
+  /**
+   * The roads for car, bike and foot, null where there is none. The key names
+   * the way – mode and both places – so a moved step gets another one.
+   */
+  roads: text("roads", { mode: "json" }).$type<Record<string, Line | null>>().notNull().default({}),
 });
 
 export type TripTrack = typeof tripTracks.$inferSelect;

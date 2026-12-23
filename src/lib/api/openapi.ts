@@ -20,7 +20,7 @@ import {
   photoPatchSchema,
   photoSchema,
   problemSchema,
-  legSchema,
+  legsSchema,
   redeemSchema,
   routeSchema,
   stepCreateSchema,
@@ -290,13 +290,13 @@ export function buildOpenApiDocument() {
           responses: { "201": ok(trackSchema, "Created") },
         }),
       },
-      "/api/v1/steps/{stepId}/leg": {
+      "/api/v1/steps/{stepId}/legs": {
         put: op({
-          operationId: "setLeg",
+          operationId: "setLegs",
           summary: "How the travellers got to a step from the one before (authors)",
           security: secured,
           requestParams: { path: idPath("stepId") },
-          requestBody: jsonBody(legSchema),
+          requestBody: jsonBody(legsSchema),
           responses: { "204": noContent },
         }),
       },
