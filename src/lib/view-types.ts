@@ -1,4 +1,5 @@
 import type { Comment, Photo, Step, Trip } from "@/db/schema";
+import type { RouteLine } from "./route-geometry";
 
 /**
  * Serializable shapes passed from server to client components, and the
@@ -32,6 +33,14 @@ export type ViewTrip = Pick<Trip, "id" | "title" | "summary"> & {
   startDate: string | null;
   /** ISO date, set by hand – the end of the date range ([E14]). */
   endDate: string | null;
+};
+
+/** What the map draws between the steps ([E22]). */
+export type ViewRoute = {
+  /** Empty: straight lines from step to step. */
+  lines: RouteLine[];
+  /** Whether some of it comes from the routing service, which must be credited. */
+  roads: boolean;
 };
 
 /** A place search hit (`/api/geocode/search`). */

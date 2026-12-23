@@ -5,6 +5,8 @@ import { sql } from "drizzle-orm";
 export function resetDatabase() {
   for (const table of [
     "immich_albums",
+    "step_legs",
+    "trip_tracks",
     "step_views",
     "changes",
     "auth_codes",

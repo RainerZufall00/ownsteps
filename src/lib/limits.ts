@@ -12,8 +12,14 @@ const MB = 1024 * 1024;
 
 const MAX_IMAGE_MB = 25;
 const MAX_VIDEO_MB = 400;
+const MAX_TRACK_MB = 25;
 export const MAX_IMAGE_BYTES = MAX_IMAGE_MB * MB;
 export const MAX_VIDEO_BYTES = MAX_VIDEO_MB * MB;
+
+export const MAX_TRACK_BYTES = MAX_TRACK_MB * MB;
+/** GPX files per trip. */
+export const MAX_TRACKS = 20;
+export const TRACK_NAME_MAX_LENGTH = 100;
 
 /** Image formats the server decodes; also the cover picker's `accept`. */
 export const ACCEPTED_IMAGE_TYPES = [
@@ -41,6 +47,8 @@ export const VIEW_BATCH_MAX = 100;
 export const LIMIT_PARAMS = {
   maxImageMb: MAX_IMAGE_MB,
   maxVideoMb: MAX_VIDEO_MB,
+  maxTrackMb: MAX_TRACK_MB,
+  maxTracks: MAX_TRACKS,
   passwordMin: PASSWORD_MIN_LENGTH,
   sharePasswordMin: SHARE_PASSWORD_MIN_LENGTH,
 };

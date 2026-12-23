@@ -11,6 +11,7 @@ import { APP_STORE_ID, SITE_NAME } from "@/lib/env";
 import { getI18n } from "@/lib/i18n/server";
 import { plural } from "@/lib/i18n/text";
 import { getMapStyle } from "@/lib/map";
+import { getRoute } from "@/lib/route";
 import { getTripByShareToken, pageOrigin, resolveTripAccess, shareUrl } from "@/lib/share";
 import { getSteps, summarizeSteps } from "@/lib/trips";
 import { toViewStep, toViewTrip } from "@/lib/view-types";
@@ -130,6 +131,7 @@ export default async function SharedTripPage({
       trip={toViewTrip(trip)}
       steps={steps.map(toViewStep)}
       mapStyle={getMapStyle()}
+      route={await getRoute(trip)}
       mediaBase={`/api/share-media/${token}`}
       shareToken={token}
       accountName={user?.name}

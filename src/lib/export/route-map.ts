@@ -2,6 +2,7 @@ import "server-only";
 
 import sharp, { type OverlayOptions } from "sharp";
 import packageJson from "../../../package.json";
+import type { RouteLine } from "@/lib/route-geometry";
 import { MAP_STYLE, MAPTILER_KEY } from "@/lib/env";
 import { OSM_TILE_ORIGIN } from "@/lib/map-sources";
 import { UPSTREAM } from "@/lib/maptiler-rewrite";
@@ -81,17 +82,24 @@ function escapeXml(text: string) {
 
 /**
  * JPEG of the route, or null without any located step. `numbers` labels
- * the markers like the album's steps.
+ * the markers like the album's steps, `lines` is the real way between them
+ * ([E22]); without it, straight lines join the points.
  */
 export async function renderRouteMap(
   points: (Point & { number: number })[],
-  options: { fetchTiles?: boolean } = {},
+  options: { fetchTiles?: boolean; lines?: RouteLine[] } = {},
 ): Promise<Buffer | null> {
   if (points.length === 0) return null;
-  const zoom = fittingZoom(points);
+  const lines = options.lines?.length
+    ? options.lines.map((line) => ({ ...line, points: line.points.map(([lon, lat]) => ({ lat, lon })) }))
+    : points.length > 1
+      ? [{ style: "solid", points }]
+      : [];
+  const shown = [...points, ...lines.flatMap((line) => line.points)];
+  const zoom = fittingZoom(shown);
   const projected = points.map((point) => ({ ...project(point, zoom), number: point.number }));
-  const xs = projected.map((p) => p.x);
-  const ys = projected.map((p) => p.y);
+  const xs = shown.map((point) => project(point, zoom).x);
+  const ys = shown.map((point) => project(point, zoom).y);
   const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
   const centerY = (Math.min(...ys) + Math.max(...ys)) / 2;
   const left = centerX - MAP_WIDTH / 2;
@@ -145,7 +153,20 @@ export async function renderRouteMap(
     }
   }
 
-  const path = projected.map((p) => `${(p.x - left).toFixed(1)},${(p.y - top).toFixed(1)}`).join(" ");
+  const route = lines
+    .map((line) => {
+      const path = line.points
+        .map((point) => project(point, zoom))
+        .map((p) => `${(p.x - left).toFixed(1)},${(p.y - top).toFixed(1)}`)
+        .join(" ");
+      const stroke = `points="${path}" fill="none" stroke-linejoin="round"`;
+      const ends = line.style === "dashed" ? 'stroke-dasharray="9 7"' : 'stroke-linecap="round"';
+      return (
+        `<polyline ${stroke} stroke="rgba(0,0,0,0.35)" stroke-width="9" stroke-linecap="round"/>` +
+        `<polyline ${stroke} stroke="#fff" stroke-width="4.5" ${ends}/>`
+      );
+    })
+    .join("");
   const markers = projected
     .map((p) => {
       const x = (p.x - left).toFixed(1);
@@ -158,10 +179,7 @@ export async function renderRouteMap(
     .join("");
   const overlay = Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${MAP_WIDTH}" height="${MAP_HEIGHT}">` +
-      (projected.length > 1
-        ? `<polyline points="${path}" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>` +
-          `<polyline points="${path}" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`
-        : "") +
+      route +
       markers +
       (tiles.length && credit
         ? `<rect x="${MAP_WIDTH - 230}" y="${MAP_HEIGHT - 24}" width="230" height="24" fill="rgba(255,255,255,0.75)"/>` +

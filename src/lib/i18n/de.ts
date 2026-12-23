@@ -205,6 +205,9 @@ export const de: Dictionary = {
     locationDenied: "Zugriff auf den Standort wurde abgelehnt.",
     locationFailed: "Standort konnte nicht ermittelt werden.",
     thisStep: "Dieser Beitrag",
+    travelMode: "Wie seid ihr hierhergekommen?",
+    travelModeNone: "Keine Angabe",
+    travelModeHint: "Vom Beitrag davor – die Karte zeichnet den Weg entsprechend.",
   },
 
   tripSettings: {
@@ -243,6 +246,33 @@ export const de: Dictionary = {
     submit: "Einstellungen speichern",
   },
 
+  routeSettings: {
+    heading: "Der Weg auf der Karte",
+    toggle: "Echten Weg zeigen",
+    toggleHint:
+      "Die Karte folgt dann eurem Weg statt geraden Linien. Alle, die die Reise sehen, sehen ihn auch, auch über den Teilen-Link.",
+    tracksHeading: "Aufgezeichnete Tracks (GPX)",
+    tracksText:
+      "Importiere GPX-Dateien aus einer Tracking-App. Gespeichert wird nur die Linie – keine Uhrzeiten und nicht die Datei selbst. OwnSteps zeichnet selbst nichts auf.",
+    noDate: "ohne Datum",
+    trimEnds:
+      "Die ersten und letzten 500 m jeder Datei abschneiden, damit die Karte nicht bis vor deine Haustür führt",
+    import: "GPX-Dateien importieren",
+    importing: "Wird importiert …",
+    modesHeading: "Ohne Aufzeichnung",
+    modesText: "Bearbeite einen Beitrag und wähle, wie ihr dorthin gekommen seid, zum Beispiel mit dem Auto.",
+    routingOn:
+      "Für Auto, Fahrrad und zu Fuß fragt der Server den Routendienst von OpenStreetMap nach der Straße; der Dienst bekommt dafür die Koordinaten der beiden Orte.",
+    routingOff: "Auf diesem Server ist die Straßensuche ausgeschaltet, die Linie bleibt deshalb gerade.",
+  },
+  travelModes: {
+    car: "Auto",
+    bike: "Fahrrad",
+    foot: "Zu Fuß",
+    train: "Bahn",
+    ship: "Schiff",
+    flight: "Flugzeug",
+  },
   rotateShare: {
     action: "Neuen Link erzeugen",
     hint: "Der bisherige Link funktioniert danach nicht mehr.",
@@ -369,6 +399,10 @@ export const de: Dictionary = {
     trip_not_found: "Reise nicht gefunden.",
     step_not_found: "Beitrag nicht gefunden.",
     photo_not_found: "Foto nicht gefunden.",
+    track_not_found: "Track nicht gefunden.",
+    track_too_large: "Die Datei ist größer als {maxTrackMb} MB.",
+    track_invalid: "Das ist keine GPX-Datei mit einem aufgezeichneten Weg.",
+    track_limit: "Eine Reise kann höchstens {maxTracks} GPX-Dateien haben.",
     share_link_invalid: "Dieser Link ist nicht mehr gültig.",
     trip_not_shared: "Diese Reise ist nicht freigegeben.",
     trip_title_required: "Die Reise braucht einen Namen.",

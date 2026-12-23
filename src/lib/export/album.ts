@@ -7,6 +7,7 @@ import type { Dictionary } from "@/lib/i18n/en";
 import type { Locale } from "@/lib/i18n/locales";
 import { fill, plural } from "@/lib/i18n/text";
 import { variantPath, videoPath } from "@/lib/images";
+import { getRoute } from "@/lib/route";
 import { getCoverPhoto, getSteps, type StepWithPhotos } from "@/lib/trips";
 import { zipStream, type ZipEntry } from "@/lib/zip";
 import { dayLine, firstDayOf } from "./facts";
@@ -96,7 +97,12 @@ type MediaFile = { name: string; file: string };
  */
 async function collect(trip: Trip) {
   const steps = await getSteps(trip.id);
-  return { steps, firstDay: firstDayOf(trip, steps), cover: await getCoverPhoto(trip, steps) };
+  return {
+    steps,
+    firstDay: firstDayOf(trip, steps),
+    cover: await getCoverPhoto(trip, steps),
+    route: await getRoute(trip),
+  };
 }
 
 function stepHtml(
@@ -147,7 +153,7 @@ function stepHtml(
  * right away.
  */
 export async function tripAlbum(trip: Trip, locale: Locale, t: Dictionary) {
-  const { steps, firstDay, cover } = await collect(trip);
+  const { steps, firstDay, cover, route } = await collect(trip);
   const folder = albumSlug(trip.title);
   const files: MediaFile[] = [];
   const mediaFor = (photo: Photo) => {
@@ -204,7 +210,7 @@ export async function tripAlbum(trip: Trip, locale: Locale, t: Dictionary) {
 </header>
 <div class="wrap">
 ${trip.summary ? `<div class="summary">${paragraphs(trip.summary)}</div>` : ""}
-${located.length ? `<figure class="map"><img src="map.jpg" width="${MAP_WIDTH}" height="${MAP_HEIGHT}" alt=""><figcaption>${escapeHtml(t.album.mapCredit)}</figcaption></figure>` : ""}
+${located.length ? `<figure class="map"><img src="map.jpg" width="${MAP_WIDTH}" height="${MAP_HEIGHT}" alt=""><figcaption>${escapeHtml(t.album.mapCredit)}${route.roads ? " · Routing: OSRM / FOSSGIS" : ""}</figcaption></figure>` : ""}
 ${body}
 <footer>${escapeHtml(fill(t.album.exportedOn, { date: formatDateShort(Date.now(), locale) }))}</footer>
 </div>
@@ -217,6 +223,7 @@ ${body}
     if (located.length) {
       const map = await renderRouteMap(
         located.map((s) => ({ lat: s.lat!, lon: s.lon!, number: markerOf.get(s.id)! })),
+        { lines: route.lines },
       );
       if (map) yield { name: `${folder}/map.jpg`, data: map };
     }

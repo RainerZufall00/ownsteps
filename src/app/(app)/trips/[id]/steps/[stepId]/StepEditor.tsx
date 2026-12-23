@@ -9,6 +9,7 @@ import SubmitButton from "@/components/SubmitButton";
 import { useI18n } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n/text";
 import type { MapStyleConfig } from "@/lib/map";
+import { TRAVEL_MODES, type TravelMode } from "@/lib/route-geometry";
 import type { UploadResult, ViewPhoto, ViewStep } from "@/lib/view-types";
 import { deleteStepAction, saveStepAction, type ActionState } from "@/app/(app)/actions";
 import EditorPhoto from "./EditorPhoto";
@@ -26,9 +27,12 @@ const initial: ActionState = {};
 export default function StepEditor({
   step,
   mapStyle,
+  travelMode,
 }: {
   step: EditorStep;
   mapStyle: MapStyleConfig;
+  /** Null while the trip doesn't show its real way ([E22]). */
+  travelMode: { current: TravelMode | null } | null;
 }) {
   const [state, action] = useActionState(saveStepAction, initial);
   const { t } = useI18n();
@@ -194,6 +198,23 @@ export default function StepEditor({
           mapStyle={mapStyle}
           markerPhotoId={photos[0]?.id ?? null}
         />
+
+        {travelMode && (
+          <div>
+            <label className="label" htmlFor="travelMode">
+              {t.stepEditor.travelMode}
+            </label>
+            <select id="travelMode" name="travelMode" defaultValue={travelMode.current ?? ""} className="field">
+              <option value="">{t.stepEditor.travelModeNone}</option>
+              {TRAVEL_MODES.map((mode) => (
+                <option key={mode} value={mode}>
+                  {t.travelModes[mode]}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1.5 text-sm text-ink-faint">{t.stepEditor.travelModeHint}</p>
+          </div>
+        )}
 
         <FormFeedback error={state.error} />
 

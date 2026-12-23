@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { recordChange } from "./changes";
 import { deletePhotoFilesFor, getPhoto } from "./photos";
+import { refreshRoads } from "./route";
 import { newShareToken } from "./share";
 
 export type StepWithPhotos = Step & { photos: Photo[]; comments: Comment[] };
@@ -256,6 +257,7 @@ export async function updateTrip(
       | "shareEnabled"
       | "sharePasswordHash"
       | "shareToken"
+      | "showRoute"
     >
   >,
 ) {
@@ -309,6 +311,7 @@ export async function createStep(input: {
   if (step.published) {
     await touchTrip(step.tripId);
     await recordChange(step.tripId, "step", step.id, "upsert");
+    void refreshRoads(step.tripId);
   }
   return step;
 }
@@ -340,6 +343,8 @@ export async function updateStep(
   if (row) {
     await touchTrip(row.tripId);
     await recordChange(row.tripId, "step", stepId, "upsert");
+    // Another place or date can mean another way there – and to the next one.
+    void refreshRoads(row.tripId);
   }
 }
 
@@ -359,6 +364,9 @@ export async function deleteStep(stepId: number) {
     .set({ coverPhotoId: null })
     .where(inArray(trips.coverPhotoId, photoRows.map((photo) => photo.id)));
   // The step's delete implies its photos and comments.
-  if (row) await recordChange(row.tripId, "step", stepId, "delete");
+  if (row) {
+    await recordChange(row.tripId, "step", stepId, "delete");
+    void refreshRoads(row.tripId);
+  }
   await deletePhotoFilesFor(photoRows);
 }

@@ -5,6 +5,8 @@ import { reverseGeocode } from "@/lib/geocode";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locales";
 import { withDate } from "@/lib/format";
 import { setPhotoCaption } from "@/lib/photos";
+import { refreshRoads, setTravelMode } from "@/lib/route";
+import type { TravelMode } from "@/lib/route-geometry";
 import { parseInput, stepInput } from "@/lib/schemas";
 import {
   createStep,
@@ -13,6 +15,7 @@ import {
   getStepByClientUuid,
   updateStep,
 } from "@/lib/trips";
+import { roadsSoon } from "./route";
 import { requireTrip } from "./trips";
 
 export async function requireStep(stepId: number) {
@@ -50,6 +53,11 @@ export async function saveStep(stepId: number, raw: unknown) {
     published: true,
   });
 
+  if (input.travelMode !== undefined) {
+    await setTravelMode(step, input.travelMode);
+    if (input.travelMode) await roadsSoon(step.tripId);
+  }
+
   for (const photo of step.photos) {
     const caption = input.captions[String(photo.id)];
     if (caption === undefined) continue;
@@ -77,6 +85,7 @@ export async function createStepFromApp(
     lon?: number | null;
     occurredAt?: string;
     publish: boolean;
+    travelMode?: TravelMode | null;
   },
   /** Language of a place name looked up from the coordinates. */
   language: Locale = DEFAULT_LOCALE,
@@ -114,6 +123,10 @@ export async function createStepFromApp(
       lon: input.lon ?? null,
       occurredAt: input.occurredAt ? Date.parse(input.occurredAt) : undefined,
     });
+    if (input.travelMode) {
+      await setTravelMode(step, input.travelMode);
+      void refreshRoads(tripId);
+    }
     return { step: (await getStep(step.id))!, created: true };
   } catch (error) {
     // A parallel retry with the same UUID got in first: its step is the
@@ -133,6 +146,7 @@ export async function patchStep(
     lat?: number | null;
     lon?: number | null;
     occurredDate?: string;
+    travelMode?: TravelMode | null;
   },
 ) {
   const step = await requireStep(stepId);
@@ -142,6 +156,7 @@ export async function patchStep(
     lat: patch.lat === undefined ? step.lat : patch.lat,
     lon: patch.lon === undefined ? step.lon : patch.lon,
     occurredDate: patch.occurredDate ?? null,
+    travelMode: patch.travelMode,
   });
   return (await getStep(stepId))!;
 }

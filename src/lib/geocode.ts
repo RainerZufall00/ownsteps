@@ -23,7 +23,8 @@ const NOMINATIM = "https://nominatim.openstreetmap.org";
 /** Languages Photon answers in; others get its default (local names). */
 const PHOTON_LANGUAGES = new Set(["de", "en", "fr", "it"]);
 
-const USER_AGENT =
+/** Who we are, for services that ask for it. */
+export const USER_AGENT =
   `OwnSteps/${packageJson.version} (self-hosted travel journal; ` +
   `https://github.com/RainerZufall00/ownsteps${PUBLIC_URL ? `; ${PUBLIC_URL}` : ""})`;
 
@@ -40,7 +41,7 @@ const queues = (globalForGeocode.__ownstepsGeocodeQueue ??= new Map());
  * Runs `request` no sooner than a second after the previous one to the same
  * service – their usage policies ask for at most one request per second.
  */
-async function throttled<T>(service: string, request: () => Promise<T>, gap = 1000): Promise<T> {
+export async function throttled<T>(service: string, request: () => Promise<T>, gap = 1000): Promise<T> {
   const previous = queues.get(service) ?? Promise.resolve();
   let release!: () => void;
   const next = new Promise<void>((resolve) => (release = resolve));

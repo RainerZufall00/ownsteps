@@ -203,6 +203,31 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       CREATE INDEX comments_parent_idx ON comments(parent_id);
     `,
   },
+  {
+    // The real way on the map ([E22]): switched on per trip, from GPX files
+    // and the means of travel between two steps.
+    name: "0009_route",
+    sql: `
+      ALTER TABLE trips ADD COLUMN show_route INTEGER NOT NULL DEFAULT 0;
+      CREATE TABLE IF NOT EXISTS trip_tracks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        trip_id INTEGER NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        started_at INTEGER,
+        ended_at INTEGER,
+        lines TEXT NOT NULL,
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+      );
+      CREATE INDEX IF NOT EXISTS trip_tracks_trip_idx ON trip_tracks(trip_id);
+      CREATE TABLE IF NOT EXISTS step_legs (
+        step_id INTEGER PRIMARY KEY REFERENCES steps(id) ON DELETE CASCADE,
+        mode TEXT NOT NULL,
+        road TEXT,
+        road_key TEXT
+      );
+    `,
+  },
 ];
 
 function isBusyError(error: unknown) {

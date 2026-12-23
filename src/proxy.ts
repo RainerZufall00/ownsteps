@@ -59,8 +59,8 @@ function contentSecurityPolicy(nonce: string) {
 }
 
 /**
- * Every upload path must stay excluded: `/api/upload`, `/api/trips` (cover)
- * and the API's `/api/v1/steps/…/media` and `/api/v1/trips/…/cover`. As soon
+ * Every upload path must stay excluded: `/api/upload`, `/api/trips` (cover, tracks)
+ * and the API's `/api/v1/steps/…/media`, `/api/v1/trips/…/cover` and `…/tracks`. As soon
  * as the proxy touches a request, Next buffers its body and caps it at 10 MB –
  * a video or image upload then fails with "Failed to parse body as FormData".
  * Images and map tiles (`api/photos`, `api/v1/photos`, `api/share-media`,
@@ -69,6 +69,6 @@ function contentSecurityPolicy(nonce: string) {
  */
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|api/upload|api/trips|api/photos|api/share-media|api/map|api/v1/steps/[^/]+/media|api/v1/trips/[^/]+/cover|api/v1/photos|favicon.ico|icon-|apple-touch-icon).*)",
+    "/((?!_next/static|_next/image|api/upload|api/trips|api/photos|api/share-media|api/map|api/v1/steps/[^/]+/media|api/v1/trips/[^/]+/cover|api/v1/trips/[^/]+/tracks|api/v1/photos|favicon.ico|icon-|apple-touch-icon).*)",
   ],
 };

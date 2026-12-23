@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
-import type { Change, Comment, Photo, Trip, User, ViewerDevice } from "@/db/schema";
+import type { Change, Comment, Photo, Trip, TripTrack, User, ViewerDevice } from "@/db/schema";
 import { summarizeSteps, type StepWithPhotos, type TripStats } from "@/lib/trips";
 import { toIso } from "./http";
 import type { Principal } from "./principal";
@@ -11,6 +11,7 @@ import type {
   CommentDto,
   PhotoDto,
   StepDto,
+  TrackDto,
   TripDetailDto,
   TripDto,
   UserDto,
@@ -134,6 +135,16 @@ export function tripDetailDto(
   return {
     ...tripDto(trip, summarizeSteps(trip, steps), share, cover),
     steps: steps.map((step) => stepDto(step, reader, viewCounts && (viewCounts.get(step.id) ?? 0))),
+  };
+}
+
+export function trackDto(track: TripTrack): TrackDto {
+  return {
+    id: track.id,
+    tripId: track.tripId,
+    name: track.name,
+    startedAt: toIso(track.startedAt),
+    endedAt: toIso(track.endedAt),
   };
 }
 

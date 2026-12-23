@@ -8,6 +8,7 @@ import { parseInput, shareInput, tripInput } from "@/lib/schemas";
 import { newShareToken } from "@/lib/share";
 import { removeAllViewerDevices } from "@/lib/tokens";
 import { createTrip, deleteTrip, getTrip, updateTrip } from "@/lib/trips";
+import { setShowRoute } from "./route";
 
 /**
  * Trip use cases, shared by Server Actions and the REST API. Callers have
@@ -101,6 +102,7 @@ export async function patchTrip(
     startDate?: string | null;
     endDate?: string | null;
     shareEnabled?: boolean;
+    showRoute?: boolean;
   },
 ) {
   const trip = await requireTrip(tripId);
@@ -113,6 +115,7 @@ export async function patchTrip(
   if (patch.shareEnabled !== undefined && patch.shareEnabled !== trip.shareEnabled) {
     await updateTrip(tripId, { shareEnabled: patch.shareEnabled });
   }
+  if (patch.showRoute !== undefined) await setShowRoute(tripId, patch.showRoute);
   return requireTrip(tripId);
 }
 

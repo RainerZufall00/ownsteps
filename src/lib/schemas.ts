@@ -9,6 +9,7 @@ import {
   TRIP_SUMMARY_MAX_LENGTH,
   TRIP_TITLE_MAX_LENGTH,
 } from "./limits";
+import { TRAVEL_MODES } from "./route-geometry";
 
 /**
  * Input schemas shared by Server Actions and the REST API. Each issue carries
@@ -76,6 +77,8 @@ export const stepInput = z.object({
   occurredDate: optionalIsoDate,
   lat: optionalCoordinate,
   lon: optionalCoordinate,
+  /** How they got here ([E22]): null clears it, left out keeps it. */
+  travelMode: z.enum(TRAVEL_MODES).nullish(),
   /** Captions by photo ID; only photos listed here are touched. */
   captions: z
     .record(z.string(), z.string())

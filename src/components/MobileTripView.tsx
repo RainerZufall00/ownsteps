@@ -5,7 +5,7 @@ import { formatDateShort, formatTripRange, formatWeekday, fromDateInput } from "
 import { useI18n } from "@/lib/i18n/client";
 import { plural } from "@/lib/i18n/text";
 import type { MapStyleConfig } from "@/lib/map";
-import type { ViewStep, ViewTrip } from "@/lib/view-types";
+import type { ViewRoute, ViewStep, ViewTrip } from "@/lib/view-types";
 import DayTrack from "./DayTrack";
 import { CommentIcon, EyeIcon, InfoIcon, PinIcon } from "./icons";
 import MapCanvas from "./MapCanvas";
@@ -22,6 +22,7 @@ type Props = {
   /** Chronological – the cards run left to right like the route ([E13]). */
   steps: ViewStep[];
   mapStyle: MapStyleConfig;
+  route: ViewRoute;
   editable: boolean;
   shareToken?: string;
   accountName?: string;
@@ -50,6 +51,7 @@ export default function MobileTripView({
   trip,
   steps,
   mapStyle,
+  route,
   editable,
   shareToken,
   accountName,
@@ -273,6 +275,7 @@ export default function MobileTripView({
           <MapCanvas
             steps={mapSteps}
             mapStyle={mapStyle}
+            route={route}
             activeStepId={mapStepId}
             onSelect={(id) => focusStep(id)}
             className="h-full w-full"

@@ -6,6 +6,7 @@ import {
   TRIP_TITLE_MAX_LENGTH,
   VIEW_BATCH_MAX,
 } from "@/lib/limits";
+import { TRAVEL_MODES } from "@/lib/route-geometry";
 
 /**
  * Shapes of `/api/v1`. The response schemas document what the serializers
@@ -167,6 +168,55 @@ export const viewerTokenSchema = z
   .object({ token: z.string(), viewer: viewerSchema, trip: tripSchema })
   .meta({ id: "ViewerToken" });
 
+const travelModeSchema = z
+  .enum(TRAVEL_MODES)
+  .meta({ id: "TravelMode", description: "How someone got to a step from the one before." });
+
+export const trackSchema = z
+  .object({
+    id: z.number().int(),
+    tripId: z.number().int(),
+    /** The file's name. */
+    name: z.string(),
+    /** Null if the file has no times. */
+    startedAt: isoDateTime.nullable(),
+    endedAt: isoDateTime.nullable(),
+  })
+  .meta({ id: "Track", description: "An imported GPX file." });
+
+export const routeSchema = z
+  .object({
+    /** Switched on per trip. While it's off, `lines` is empty. */
+    enabled: z.boolean(),
+    /**
+     * What the map draws instead of a straight line from step to step. Empty
+     * while the trip shows none.
+     */
+    lines: z.array(
+      z
+        .object({
+          style: z.enum(["solid", "dashed"]),
+          /** `[longitude, latitude]` pairs, like GeoJSON. */
+          points: z.array(z.array(z.number())),
+        })
+        .meta({ id: "RouteLine" }),
+    ),
+    /** Some roads come from FOSSGIS's routing service; the map must credit it. */
+    creditRouting: z.boolean(),
+    /** Authors only, also while it's switched off. */
+    tracks: z.array(trackSchema).optional(),
+    /** Authors only: the chosen means of travel, by the step they lead to. */
+    legs: z
+      .array(z.object({ stepId: z.number().int(), mode: travelModeSchema }).meta({ id: "Leg" }))
+      .optional(),
+  })
+  .meta({
+    id: "Route",
+    description:
+      "The way through a trip. Its own resource, not part of the trip: generated clients of " +
+      "older app versions refuse objects with fields they don't know.",
+  });
+
 const changeSchema = z
   .object({
     seq: z.number().int(),
@@ -252,6 +302,8 @@ export const tripPatchSchema = z
     endDate: isoDate.nullish(),
     /** Switch sharing on or off. The share password stays web-only. */
     shareEnabled: z.boolean().optional(),
+    /** Draw the real way on the map, for everyone who sees the trip (feature `route`). */
+    showRoute: z.boolean().optional(),
   })
   .meta({ id: "TripPatch" });
 
@@ -266,6 +318,7 @@ export const stepCreateSchema = z
     occurredAt: isoDateTime.optional(),
     /** False keeps the step a draft until its first photo arrives. */
     publish: z.boolean().default(true),
+    travelMode: travelModeSchema.nullish(),
   })
   .meta({ id: "StepCreate" });
 
@@ -277,6 +330,8 @@ export const stepPatchSchema = z
     lon: longitude.nullish(),
     /** Changes the date only; the time of day from the photos is kept. */
     occurredDate: isoDate.optional(),
+    /** How they got here from the step before; null clears it (feature `route`). */
+    travelMode: travelModeSchema.nullish(),
   })
   .meta({ id: "StepPatch" });
 
@@ -359,6 +414,16 @@ export const mediaUploadSchema = z
   })
   .meta({ id: "MediaUpload" });
 
+export const trackUploadSchema = z
+  .object({
+    file: z.string().meta({ format: "binary", description: "A GPX file." }),
+    trimEnds: z
+      .enum(["true", "false"])
+      .meta({ description: "Cut off the first and last 500 m (default: true)." })
+      .optional(),
+  })
+  .meta({ id: "TrackUpload" });
+
 export const coverUploadSchema = z
   .object({ file: z.string().meta({ format: "binary" }) })
   .meta({ id: "CoverUpload" });
@@ -371,4 +436,6 @@ export type TripDetailDto = z.infer<typeof tripDetailSchema>;
 export type ViewerDto = z.infer<typeof viewerSchema>;
 export type UserDto = z.infer<typeof userSchema>;
 export type ChangeDto = z.infer<typeof changeSchema>;
+export type TrackDto = z.infer<typeof trackSchema>;
+export type RouteDto = z.infer<typeof routeSchema>;
 export type InfoDto = z.infer<typeof infoSchema>;

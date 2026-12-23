@@ -9,6 +9,8 @@ import { requireUser } from "@/lib/auth";
 import { immichStatus } from "@/lib/export/immich";
 import { getI18n } from "@/lib/i18n/server";
 import { fill } from "@/lib/i18n/text";
+import { listTracks } from "@/lib/route";
+import { routingEnabled } from "@/lib/routing";
 import { pageOrigin, shareUrl as shareUrlFor } from "@/lib/share";
 import { listViewerDevices } from "@/lib/tokens";
 import { getTrip } from "@/lib/trips";
@@ -16,6 +18,7 @@ import { removeAllViewersAction, removeViewerAction } from "../../../actions";
 import DeleteTripForm from "./DeleteTripForm";
 import ImmichExport from "./ImmichExport";
 import RotateShareForm from "./RotateShareForm";
+import RouteSettings from "./RouteSettings";
 import ShareSettings from "./ShareSettings";
 import TripDetailsForm from "./TripDetailsForm";
 
@@ -38,6 +41,7 @@ export default async function TripSettingsPage({
 
   const shareUrl = shareUrlFor(await pageOrigin(), trip.shareToken);
   const viewers = await listViewerDevices(trip.id);
+  const tracks = await listTracks(trip.id);
   const { locale, t } = await getI18n();
   const user = await requireUser();
 
@@ -125,6 +129,20 @@ export default async function TripSettingsPage({
             </form>
           </>
         )}
+      </section>
+
+      <section className="card mt-5 p-6">
+        <h2 className="mb-4 text-lg font-semibold">{t.routeSettings.heading}</h2>
+        <RouteSettings
+          tripId={trip.id}
+          showRoute={trip.showRoute}
+          routing={routingEnabled()}
+          tracks={tracks.map((track) => ({
+            id: track.id,
+            name: track.name,
+            date: track.startedAt === null ? null : formatDateShort(track.startedAt, locale),
+          }))}
+        />
       </section>
 
       <section className="card mt-5 p-6">
