@@ -14,7 +14,11 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
 import androidx.room.Update
+import de.ownsteps.app.api.ApiJson
+import de.ownsteps.app.api.TravelLeg
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -24,10 +28,11 @@ import kotlinx.coroutines.flow.Flow
  * a migration – installed apps have run every earlier one.
  */
 @Database(
-    version = 2,
+    version = 3,
     entities = [CachedTripList::class, CachedTrip::class, PendingStep::class, PendingUpload::class, UploadedAsset::class, IgnoredAsset::class, NewsEntry::class],
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
+@TypeConverters(LegsConverter::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun cache(): CacheDao
     abstract fun queue(): QueueDao
@@ -36,6 +41,15 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         fun open(context: Context) = Room.databaseBuilder(context, AppDatabase::class.java, "ownsteps.db").build()
     }
+}
+
+/** Legs are only passed on to the server, so they're kept as JSON. */
+class LegsConverter {
+    @TypeConverter
+    fun toJson(legs: List<TravelLeg>?): String? = legs?.let { ApiJson.encodeToString(it) }
+
+    @TypeConverter
+    fun fromJson(json: String?): List<TravelLeg>? = json?.let { ApiJson.decodeFromString<List<TravelLeg>>(it) }
 }
 
 // Offline copy
@@ -94,6 +108,8 @@ data class PendingStep(
     val serverStepId: Long? = null,
     val lastError: String? = null,
     val createdAt: Long,
+    /** How the travellers got there ([E22]). */
+    val legs: List<TravelLeg>? = null,
 )
 
 /** One photo or video on its way to the server. Its files wait in the queue folder. */

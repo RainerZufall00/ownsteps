@@ -1,6 +1,10 @@
 package de.ownsteps.app
 
 import de.ownsteps.app.api.ServerClient
+import de.ownsteps.app.api.TravelLeg
+import de.ownsteps.app.api.TravelMode
+import de.ownsteps.app.api.TravelStop
+import de.ownsteps.app.data.LegsConverter
 import de.ownsteps.app.data.PendingStep
 import de.ownsteps.app.data.PendingUpload
 import de.ownsteps.app.data.QueueDao
@@ -10,6 +14,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -50,6 +55,20 @@ class UploadQueueRetryTest {
             }
         } as QueueDao
         return UploadQueue(dao, folder.root, client, now = { now })
+    }
+
+    @Test fun `sends how the travellers got to a step`() = runTest {
+        val legs = listOf(TravelLeg(TravelMode.CAR, TravelStop("Airport", 48.35, 11.79)), TravelLeg(TravelMode.FLIGHT))
+        // The way it waits in the database.
+        with(LegsConverter()) { assertEquals(legs, fromJson(toJson(legs))) }
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse.Builder().code(503).build())
+            server.start()
+            queue(listOf(step("a", age = 1_000).copy(legs = legs))) {
+                ServerClient(server.url("/"), "osa_secret", OkHttpClient())
+            }.process()
+            assertTrue(server.takeRequest().body!!.utf8().contains(""""legs":[{"mode":"car","to":{"name":"Airport","lat":48.35,"lon":11.79}},{"mode":"flight"}]"""))
+        }
     }
 
     @Test fun `tries a step again when its server is down`() = runTest {

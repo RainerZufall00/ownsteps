@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import BackLink from "@/components/BackLink";
 import FormFeedback from "@/components/FormFeedback";
 import { PlusIcon } from "@/components/icons";
@@ -9,10 +9,12 @@ import SubmitButton from "@/components/SubmitButton";
 import { useI18n } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n/text";
 import type { MapStyleConfig } from "@/lib/map";
+import type { TravelLeg } from "@/lib/route-geometry";
 import type { UploadResult, ViewPhoto, ViewStep } from "@/lib/view-types";
 import { deleteStepAction, saveStepAction, type ActionState } from "@/app/(app)/actions";
 import EditorPhoto from "./EditorPhoto";
 import PlaceField, { type Place } from "./PlaceField";
+import TravelLegs from "./TravelLegs";
 import { useMediaUpload } from "./useMediaUpload";
 
 type EditorStep = Omit<ViewStep, "comments" | "occurredAt"> & {
@@ -26,9 +28,12 @@ const initial: ActionState = {};
 export default function StepEditor({
   step,
   mapStyle,
+  legs,
 }: {
   step: EditorStep;
   mapStyle: MapStyleConfig;
+  /** Null while the trip doesn't show its real way ([E22]). */
+  legs: TravelLeg[] | null;
 }) {
   const [state, action] = useActionState(saveStepAction, initial);
   const { t } = useI18n();
@@ -88,7 +93,17 @@ export default function StepEditor({
 
       {/* The photos sit inside the form so the captions are saved together
           with the step. The images themselves are already stored on upload. */}
-      <form action={action} className="mt-6 space-y-5">
+      <form
+        action={action}
+        onSubmit={(event) => {
+          // Left to React, the form is emptied afterwards – also when the
+          // server refused, and what was written would be gone.
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          startTransition(() => action(data));
+        }}
+        className="mt-6 space-y-5"
+      >
         <input type="hidden" name="stepId" value={step.id} />
         <input type="hidden" name="lat" value={place.lat ?? ""} />
         <input type="hidden" name="lon" value={place.lon ?? ""} />
@@ -194,6 +209,8 @@ export default function StepEditor({
           mapStyle={mapStyle}
           markerPhotoId={photos[0]?.id ?? null}
         />
+
+        {legs && <TravelLegs initial={legs} mapStyle={mapStyle} />}
 
         <FormFeedback error={state.error} />
 

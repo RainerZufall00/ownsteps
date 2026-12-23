@@ -8,6 +8,7 @@ import TripView from "@/components/TripView";
 import { getCurrentUser } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { getMapStyle } from "@/lib/map";
+import { getRoute } from "@/lib/route";
 import { getSteps, getTrip, summarizeSteps } from "@/lib/trips";
 import { toViewStep, toViewTrip } from "@/lib/view-types";
 import { countStepViews } from "@/lib/views";
@@ -85,6 +86,7 @@ export default async function TripPage({ params }: PageProps<"/trips/[id]">) {
       trip={toViewTrip(trip)}
       steps={steps.map(toViewStep)}
       mapStyle={getMapStyle()}
+      route={await getRoute(trip)}
       editable
       // A private trip that never had readers would only say "0 views".
       viewCounts={trip.shareEnabled || views.size > 0 ? Object.fromEntries(views) : undefined}

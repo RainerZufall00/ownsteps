@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createUser } from "@/lib/auth";
 import { UPLOAD_DIR } from "@/db";
-import { MAX_IMAGE_BYTES } from "@/lib/limits";
+import { MAX_IMAGE_BYTES, MAX_TRACK_BYTES, MAX_TRACKS } from "@/lib/limits";
 import { getPhoto } from "@/lib/photos";
 import { TMP_DIR } from "@/lib/multipart";
 import { pkceChallenge } from "@/lib/crypto";
@@ -734,6 +734,109 @@ describe("client address", () => {
     expect(appSecretProblem("change-me")).toMatch(/openssl rand/);
     expect(appSecretProblem("a".repeat(40))).toMatch(/too weak/);
     expect(appSecretProblem("Qm9zc2ViYWxsLXRlc3Qtc2VjcmV0LTEyMzQ1Njc4OTA=")).toBeNull();
+  });
+});
+
+describe("the way on the map", () => {
+  const point = (lat: number, time: string) => `<trkpt lat="${lat}" lon="11"><time>${time}</time></trkpt>`;
+  const gpx =
+    `<gpx><trk><trkseg>${point(48, "2026-07-01T08:00:00Z")}${point(48.2, "2026-07-01T09:00:00Z")}` +
+    `${point(48.4, "2026-07-01T10:00:00Z")}</trkseg></trk></gpx>`;
+
+  function upload(token: string, id: number, content: string, fields: Record<string, string> = {}) {
+    const form = new FormData();
+    for (const [name, value] of Object.entries(fields)) form.set(name, value);
+    form.set("file", new File([content], "day1.gpx", { type: "application/gpx+xml" }));
+    return call("POST", "/api/v1/trips/{id}/tracks", { token, params: { id }, form });
+  }
+
+  it("is imported by authors, shown to readers once switched on, without times or file names", async () => {
+    const { token, trip } = await sharedTrip();
+    const { json: viewer } = await call("POST", "/api/v1/viewers/redeem", {
+      body: { shareLink: trip.share.url, name: "Grandma" },
+    });
+    const params = { id: trip.id };
+    const { json: before } = await call("GET", "/api/v1/changes", { token: viewer.token });
+
+    const track = await upload(token, trip.id, gpx, { trimEnds: "false" });
+    expect(track.status).toBe(201);
+    expect(track.json).toEqual({
+      id: expect.any(Number),
+      tripId: trip.id,
+      name: "day1.gpx",
+      startedAt: "2026-07-01T08:00:00.000Z",
+      endedAt: "2026-07-01T10:00:00.000Z",
+    });
+    const step = await call("POST", "/api/v1/trips/{id}/steps", {
+      token,
+      params,
+      body: { body: "By boat", legs: [{ mode: "ship" }] },
+    });
+
+    const travel = (legs: unknown, by = token) =>
+      call("PUT", "/api/v1/steps/{id}/legs", { token: by, params: { id: step.json.id }, body: { legs } });
+    expect((await travel([{ mode: "rocket" }])).status).toBe(400);
+    expect((await travel([{ mode: "car" }, { mode: "ship" }])).json.code).toBe("travel_stop_missing");
+    expect((await travel([{ mode: "car" }], viewer.token)).status).toBe(403);
+    expect((await travel([])).status).toBe(204);
+    expect((await call("GET", "/api/v1/trips/{id}/route", { token, params })).json.legs).toEqual([]);
+    const legs = [{ mode: "car", to: { name: "Kiel", lat: 54.32, lon: 10.13 } }, { mode: "ship" }];
+    expect((await travel(legs)).status).toBe(204);
+
+    const off = await call("GET", "/api/v1/trips/{id}/route", { token, params });
+    expect(off.json).toMatchObject({
+      enabled: false,
+      lines: [],
+      tracks: [track.json],
+      legs: [{ stepId: step.json.id, legs }],
+    });
+    const hidden = await call("GET", "/api/v1/trips/{id}/route", { token: viewer.token, params });
+    expect(hidden.json).toEqual({ enabled: false, lines: [], creditRouting: false });
+
+    await call("PATCH", "/api/v1/trips/{id}", { token, params, body: { showRoute: true } });
+    const shown = await call("GET", "/api/v1/trips/{id}/route", { token: viewer.token, params });
+    expect(shown.json).toEqual({
+      enabled: true,
+      lines: [{ style: "solid", points: [[11, 48], [11, 48.4]] }],
+      creditRouting: false,
+    });
+    // Readers' apps learn of it as a change of the trip.
+    const { json: feed } = await call("GET", "/api/v1/changes", {
+      token: viewer.token,
+      query: `?since=${before.cursor}`,
+    });
+    expect(feed.changes.map((c: { entity: string }) => c.entity)).toContain("trip");
+
+    expect((await upload(viewer.token, trip.id, gpx)).status).toBe(403);
+    const refused = await call("DELETE", "/api/v1/tracks/{id}", { token: viewer.token, params: { id: track.json.id } });
+    expect(refused.status).toBe(403);
+    expect((await call("DELETE", "/api/v1/tracks/{id}", { token, params: { id: track.json.id } })).status).toBe(204);
+    expect((await call("DELETE", "/api/v1/tracks/{id}", { token, params: { id: track.json.id } })).json.code).toBe(
+      "track_not_found",
+    );
+  });
+
+  it("isn't visible for another trip's readers", async () => {
+    const { token, trip } = await sharedTrip();
+    const other = await call("POST", "/api/v1/trips", { token, body: { title: "Secret" } });
+    const { json: viewer } = await call("POST", "/api/v1/viewers/redeem", {
+      body: { shareLink: trip.share.url, name: "Grandma" },
+    });
+    const params = { id: other.json.id };
+    expect((await call("GET", "/api/v1/trips/{id}/route", { token: viewer.token, params })).status).toBe(404);
+  });
+
+  it("cuts the ends off by default and refuses what isn't a track", async () => {
+    const { token, trip } = await sharedTrip();
+    await call("PATCH", "/api/v1/trips/{id}", { token, params: { id: trip.id }, body: { showRoute: true } });
+    expect((await upload(token, trip.id, gpx)).json.code).toBe("track_invalid"); // One point left.
+    expect((await upload(token, trip.id, "hello")).status).toBe(422);
+    expect((await upload(token, 99999, gpx)).status).toBe(404);
+    const big = await upload(token, trip.id, "x".repeat(MAX_TRACK_BYTES + 1));
+    expect(big.json.code).toBe("track_too_large");
+    for (let i = 0; i < MAX_TRACKS; i++) await upload(token, trip.id, gpx, { trimEnds: "false" });
+    expect((await upload(token, trip.id, gpx, { trimEnds: "false" })).json.code).toBe("track_limit");
+    expect(fs.readdirSync(TMP_DIR)).toEqual([]);
   });
 });
 

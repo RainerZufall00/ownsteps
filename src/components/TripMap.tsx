@@ -14,8 +14,10 @@ import type { FeatureCollection } from "geojson";
 import { useEffect, useRef } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useI18n } from "@/lib/i18n/client";
+import { routingCredit } from "@/lib/routing-credit";
 import { fill } from "@/lib/i18n/text";
 import { mainPart } from "@/lib/main-part";
+import type { ViewRoute } from "@/lib/view-types";
 import { useMediaBase } from "./media-context";
 
 // MapLibre would look for its worker next to its own bundled chunk, where none
@@ -36,6 +38,8 @@ type Props = {
   steps: MapStep[];
   /** The proxy's style URL or – without a MapTiler key – a ready-made style object. */
   mapStyle: string | StyleSpecification;
+  /** The real way ([E22]); without it, straight lines join the steps. */
+  route?: ViewRoute;
   activeStepId?: number | null;
   onSelect?: (stepId: number) => void;
   /** In the editor: tapping the map sets the step's place. */
@@ -74,22 +78,18 @@ function routeBounds(steps: MapStep[]) {
   );
 }
 
-function routeGeoJson(steps: MapStep[]): FeatureCollection {
+const NO_ROUTE: ViewRoute = { lines: [], roads: false };
+
+function routeGeoJson(steps: MapStep[], route: ViewRoute): FeatureCollection {
+  const straight = { style: "solid", points: steps.map((s) => [s.lon, s.lat]) };
+  const lines = route.lines.length > 0 ? route.lines : steps.length > 1 ? [straight] : [];
   return {
     type: "FeatureCollection",
-    features:
-      steps.length > 1
-        ? [
-            {
-              type: "Feature",
-              properties: {},
-              geometry: {
-                type: "LineString",
-                coordinates: steps.map((s) => [s.lon, s.lat]),
-              },
-            },
-          ]
-        : [],
+    features: lines.map(({ style, points }) => ({
+      type: "Feature",
+      properties: { style },
+      geometry: { type: "LineString", coordinates: points },
+    })),
   };
 }
 
@@ -134,6 +134,7 @@ function buildMarker(
 export default function TripMap({
   steps,
   mapStyle,
+  route = NO_ROUTE,
   activeStepId,
   onSelect,
   onMapClick,
@@ -267,11 +268,14 @@ export default function TripMap({
     const syncRoute = () => {
       if (!map.isStyleLoaded()) return;
       const source = map.getSource("route") as GeoJSONSource | undefined;
+      const data = routeGeoJson(steps, route);
+      const attribution = route.roads ? routingCredit(t) : "";
       if (source) {
-        source.setData(routeGeoJson(steps));
+        source.attribution = attribution;
+        source.setData(data);
         return;
       }
-      map.addSource("route", { type: "geojson", data: routeGeoJson(steps) });
+      map.addSource("route", { type: "geojson", data, attribution });
       // Two lines on top of each other: a dark casing carries the white route
       // even over bright terrain without needing a signal color.
       map.addLayer({
@@ -290,10 +294,24 @@ export default function TripMap({
         id: "route-line",
         type: "line",
         source: "route",
+        filter: ["!=", ["get", "style"], "dashed"],
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
           "line-color": "#ffffff",
           "line-width": 3.5,
+        },
+      });
+      // Flights, trains and ships: the direction is known, not the way.
+      map.addLayer({
+        id: "route-dashed",
+        type: "line",
+        source: "route",
+        filter: ["==", ["get", "style"], "dashed"],
+        layout: { "line-join": "round" },
+        paint: {
+          "line-color": "#ffffff",
+          "line-width": 3.5,
+          "line-dasharray": [2, 1.5],
         },
       });
     };
@@ -308,7 +326,7 @@ export default function TripMap({
       map.off("styledata", syncRoute);
     };
     // The active marker is marked by the effect below, which runs after this one.
-  }, [steps]);
+  }, [steps, route, t]);
 
   // Fly to a spot on request (place search in the editor).
   useEffect(() => {

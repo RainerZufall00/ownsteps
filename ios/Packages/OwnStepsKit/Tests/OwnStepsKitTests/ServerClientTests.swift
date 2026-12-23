@@ -8,6 +8,8 @@ import Testing
 final class StubTransport: ClientTransport, @unchecked Sendable {
     var responses: [String: (status: Int, contentType: String, body: String)] = [:]
     private(set) var requests: [HTTPRequest] = []
+    /// The last body per operation.
+    private(set) var bodies: [String: String] = [:]
     /// Throw instead of answering, like an unreachable server.
     var failWith: (any Error)?
 
@@ -18,6 +20,7 @@ final class StubTransport: ClientTransport, @unchecked Sendable {
         operationID: String
     ) async throws -> (HTTPResponse, HTTPBody?) {
         requests.append(request)
+        if let body { bodies[operationID] = try await String(collecting: body, upTo: 1 << 20) }
         if let failWith { throw failWith }
         guard let canned = responses[operationID] else {
             return (HTTPResponse(status: .notFound), HTTPBody("<html>404</html>"))
@@ -32,6 +35,13 @@ let infoJSON = """
 {"name":"OwnSteps","version":"0.1.0","apiVersion":1,"minAppVersion":"1.0.0",
  "setupComplete":true,"timeZone":"Europe/Berlin","auth":{"password":true,"oidc":true,"oidcLabel":"Pocket ID"},
  "features":["viewers","changes"]}
+"""
+
+let routeJSON = """
+{"enabled":true,"creditRouting":true,
+ "lines":[{"style":"solid","points":[[11.58,48.14],[13.4,52.52]]},{"style":"dashed","points":[[13.4,52.52],[2.35,48.86]]}],
+ "tracks":[{"id":1,"tripId":3,"name":"a.gpx","startedAt":"2026-07-02T08:30:00.000Z","endedAt":null}],
+ "legs":[{"stepId":5,"legs":[{"mode":"car","to":{"name":"Airport","lat":48.35,"lon":11.79}},{"mode":"flight"}]}]}
 """
 
 @Suite struct ServerClientTests {
@@ -86,6 +96,44 @@ let infoJSON = """
         #expect(trips.first?.title == "Norway")
         #expect(trips.first?.firstStepAt == ISO8601DateFormatter().date(from: "2026-07-02T08:30:00Z"))
         #expect(transport.requests.first?.headerFields[.authorization] == "Bearer osa_secret")
+    }
+
+    @Test func readsTheWayBetweenTheSteps() async throws {
+        let transport = StubTransport()
+        transport.responses["getRoute"] = (200, "application/json", routeJSON)
+        let route = try #require(try await ServerClient(baseURL: base, transport: transport).route(tripID: 3))
+        #expect(transport.requests.first?.path == "/api/v1/trips/3/route")
+        #expect(route.lines.map(\.style) == [.solid, .dashed])
+        #expect(route.lines[0].points == [[11.58, 48.14], [13.4, 52.52]])
+        #expect(route.legs?.first?.legs.map(\.mode) == [.car, .flight])
+        #expect(route.legs?.first?.legs.first?.to?.name == "Airport")
+        #expect(route.tracks?.first?.name == "a.gpx")
+    }
+
+    @Test func managesWithoutTheWay() async throws {
+        // Servers before 0.8 answer with a web page.
+        let old = StubTransport()
+        #expect(try await ServerClient(baseURL: base, transport: old).route(tripID: 3) == nil)
+
+        // Offline is different: the copy on the device is still good.
+        let offline = StubTransport()
+        offline.failWith = URLError(.notConnectedToInternet)
+        await #expect(throws: URLError.self) {
+            try await ServerClient(baseURL: base, transport: offline).route(tripID: 3)
+        }
+    }
+
+    @Test func saysHowTheTravellersGotThere() async throws {
+        let transport = StubTransport()
+        transport.responses["setLegs"] = (204, "application/json", "")
+        let client = ServerClient(baseURL: base, transport: transport)
+        try await client.setLegs(stepID: 5, [.init(mode: .car, to: .init(name: "Kiel", lat: 54.32, lon: 10.13)), .init(mode: .ship)])
+        #expect(transport.requests.first?.path == "/api/v1/steps/5/legs")
+        #expect(transport.bodies["setLegs"]?.contains("Kiel") == true)
+        #expect(transport.bodies["setLegs"]?.contains("\"ship\"") == true)
+        // Empty means "not said".
+        try await client.setLegs(stepID: 5, [])
+        #expect(transport.bodies["setLegs"]?.contains("mode") == false)
     }
 
     @Test func buildsTheOIDCStartURL() throws {

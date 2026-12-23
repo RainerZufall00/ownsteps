@@ -2,6 +2,7 @@ package de.ownsteps.app.data
 
 import de.ownsteps.app.api.ApiError
 import de.ownsteps.app.api.ServerClient
+import de.ownsteps.app.api.TravelLeg
 import de.ownsteps.app.api.addFile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,6 +97,7 @@ class UploadQueue(
         lon: Double?,
         occurredAt: Instant,
         media: List<Pair<PreparedMedia, String?>>,
+        legs: List<TravelLeg>? = null,
     ): String {
         val text = body.trim()
         val place = placeName?.trim()?.ifEmpty { null }
@@ -105,6 +107,7 @@ class UploadQueue(
             // A step without text or place appears with its first photo ([E7]).
             publish = text.isNotEmpty() || place != null,
             createdAt = now(),
+            legs = legs,
         )
         dao.insert(step, adopt(media, accountId, tripId, stepClientUuid = step.clientUuid, stepId = null))
         return step.clientUuid
@@ -168,7 +171,7 @@ class UploadQueue(
             try {
                 val created = client.createStep(
                     step.tripId, step.clientUuid, step.body, step.placeName, step.lat, step.lon,
-                    Instant.ofEpochMilli(step.occurredAt), step.publish,
+                    Instant.ofEpochMilli(step.occurredAt), step.publish, step.legs,
                 )
                 dao.update(step.copy(serverStepId = created.id, lastError = null))
                 dao.attach(step.clientUuid, created.id)

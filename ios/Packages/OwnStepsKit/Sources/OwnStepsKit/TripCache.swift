@@ -73,20 +73,52 @@ public final class TripCache: Sendable {
         }
     }
 
+    // MARK: The way between the steps
+
+    /// `nil` forgets it, e.g. for a server that doesn't know it.
+    public func saveRoute(_ route: Components.Schemas.Route?, tripID: Int, for accountID: UUID) throws {
+        let json = try route.map { try JSONEncoder().encode($0) }
+        try database.write { db in
+            if let json {
+                try db.execute(
+                    sql: "INSERT OR REPLACE INTO trip_route (account_id, trip_id, json) VALUES (?, ?, ?)",
+                    arguments: [accountID.uuidString, tripID, json]
+                )
+            } else {
+                try db.execute(
+                    sql: "DELETE FROM trip_route WHERE account_id = ? AND trip_id = ?",
+                    arguments: [accountID.uuidString, tripID]
+                )
+            }
+        }
+    }
+
+    public func route(_ tripID: Int, for accountID: UUID) throws -> Components.Schemas.Route? {
+        try database.read { db in
+            try Data.fetchOne(
+                db,
+                sql: "SELECT json FROM trip_route WHERE account_id = ? AND trip_id = ?",
+                arguments: [accountID.uuidString, tripID]
+            ).map { try JSONDecoder().decode(Components.Schemas.Route.self, from: $0) }
+        }
+    }
+
     /// A trip the server no longer has (deleted, or no longer visible).
     public func removeTrip(_ tripID: Int, for accountID: UUID) throws {
         try database.write { db in
-            try db.execute(
-                sql: "DELETE FROM trip_detail WHERE account_id = ? AND trip_id = ?",
-                arguments: [accountID.uuidString, tripID]
-            )
+            for table in ["trip_detail", "trip_route"] {
+                try db.execute(
+                    sql: "DELETE FROM \(table) WHERE account_id = ? AND trip_id = ?",
+                    arguments: [accountID.uuidString, tripID]
+                )
+            }
         }
     }
 
     /// Signing out forgets everything the account brought onto the device.
     public func removeAll(for accountID: UUID) throws {
         try database.write { db in
-            for table in ["trip_list", "trip_detail"] {
+            for table in ["trip_list", "trip_detail", "trip_route"] {
                 try db.execute(sql: "DELETE FROM \(table) WHERE account_id = ?", arguments: [accountID.uuidString])
             }
         }

@@ -18,12 +18,20 @@ export default function PlaceField({
   onChange,
   mapStyle,
   markerPhotoId,
+  id = "placeName",
+  label,
+  placeholder,
 }: {
   place: Place;
   onChange: (place: Place | ((current: Place) => Place)) => void;
   mapStyle: MapStyleConfig;
   /** Shown in the marker. */
   markerPhotoId: number | null;
+  /** Also the input's name in the form. */
+  id?: string;
+  /** Instead of the texts for the step's own place. */
+  label?: string;
+  placeholder?: string;
 }) {
   const { t } = useI18n();
   const [suggestions, setSuggestions] = useState<PlaceHit[]>([]);
@@ -121,26 +129,26 @@ export default function PlaceField({
   const mapSteps = useMemo(
     () =>
       lat !== null && lon !== null
-        ? [{ id: 0, label: t.stepEditor.thisStep, lat, lon, coverPhotoId: markerPhotoId }]
+        ? [{ id: 0, label: label ?? t.stepEditor.thisStep, lat, lon, coverPhotoId: markerPhotoId }]
         : [],
-    [lat, lon, markerPhotoId, t],
+    [lat, lon, markerPhotoId, label, t],
   );
 
   return (
     <div>
-      <label className="label" htmlFor="placeName">
-        {t.stepEditor.place}
+      <label className="label" htmlFor={id}>
+        {label ?? t.stepEditor.place}
       </label>
 
       <div className="relative">
         <input
-          id="placeName"
-          name="placeName"
+          id={id}
+          name={id}
           value={name}
           onChange={(event) => onNameInput(event.target.value)}
           autoComplete="off"
           className="field pr-10"
-          placeholder={t.stepEditor.placePlaceholder}
+          placeholder={placeholder ?? t.stepEditor.placePlaceholder}
         />
         {searching && (
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-ink-faint">

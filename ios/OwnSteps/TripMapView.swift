@@ -3,12 +3,14 @@ import OwnStepsKit
 import SwiftUI
 
 /// The route on Apple's map ([D18]: MapKit, no key, no cost for the host).
-/// The line connects the steps in the order they happened. It fills the trip
+/// The line follows the real way if the trip shows it ([E22]), else it
+/// connects the steps in the order they happened. The map fills the trip
 /// screen with the step cards below, and both follow each other: a tapped
 /// marker brings its card, a swiped card moves the map.
 struct TripMapView: View {
     let account: Account
     let trip: Components.Schemas.TripDetail
+    let route: Components.Schemas.Route?
     @Binding var selection: Int?
     @Binding var position: MapCameraPosition
 
@@ -16,17 +18,41 @@ struct TripMapView: View {
         trip.steps.filter { $0.lat != nil && $0.lon != nil }
     }
 
+    private struct Line: Identifiable {
+        let id: Int
+        let coordinates: [CLLocationCoordinate2D]
+        /// Flights, trains and ships: the direction is known, not the way.
+        var dashed = false
+    }
+
+    private func lines(through steps: [CLLocationCoordinate2D]) -> [Line] {
+        let way = (route?.lines ?? []).enumerated().map { index, line in
+            Line(
+                id: index,
+                coordinates: line.points.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) },
+                dashed: line.style == .dashed
+            )
+        }
+        // A line needs two points.
+        return (way.isEmpty ? [Line(id: 0, coordinates: steps)] : way).filter { $0.coordinates.count > 1 }
+    }
+
     var body: some View {
         let steps = located
         let coordinates = steps.map { CLLocationCoordinate2D(latitude: $0.lat!, longitude: $0.lon!) }
+        let way = lines(through: coordinates)
 
         Map(position: $position, selection: $selection) {
-            if coordinates.count > 1 {
-                // A dark casing carries the white line over bright terrain.
-                MapPolyline(coordinates: coordinates)
+            // A dark casing carries the white line over bright terrain.
+            ForEach(way) { line in
+                MapPolyline(coordinates: line.coordinates)
                     .stroke(.black.opacity(0.35), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
-                MapPolyline(coordinates: coordinates)
-                    .stroke(.white, style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+            }
+            ForEach(way) { line in
+                MapPolyline(coordinates: line.coordinates)
+                    .stroke(.white, style: StrokeStyle(
+                        lineWidth: 3.5, lineCap: line.dashed ? .butt : .round, lineJoin: .round, dash: line.dashed ? [7, 5] : []
+                    ))
             }
             ForEach(Array(steps.enumerated()), id: \.element.id) { offset, step in
                 Annotation(step.placeName ?? "", coordinate: coordinates[offset], anchor: .bottom) {

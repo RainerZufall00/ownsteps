@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import de.ownsteps.app.api.TravelLeg
 import de.ownsteps.app.data.Account
 import de.ownsteps.app.data.PreparedMedia
 import de.ownsteps.app.media.Library
@@ -105,6 +106,17 @@ class ComposerViewModel(
             if (preselected.isNotEmpty()) add(Library.items(application, ids = preselected).map { it.source })
         }
         if (shared.isNotEmpty()) add(shared)
+    }
+
+    // The way there ([E22])
+
+    var legs by mutableStateOf(emptyList<TravelLeg>())
+    /** Whether the trip shows its real way – known from the offline copy. */
+    var showsRoute by mutableStateOf(false)
+        private set
+
+    suspend fun lookUpRoute() {
+        showsRoute = target?.let { model.cache.trip(it.accountId, it.tripId) }?.value?.route?.enabled == true
     }
 
     // Media
@@ -256,7 +268,7 @@ class ComposerViewModel(
                 model.uploads.enqueueStep(
                     accountId, tripId, body, placeName,
                     // Sent with the step, so the server doesn't take whichever photo arrives first.
-                    position?.first, position?.second, date, media,
+                    position?.first, position?.second, date, media, legs.takeIf { showsRoute && it.isNotEmpty() },
                 )
             } else {
                 model.uploads.enqueueMedia(accountId, tripId, stepId, media)

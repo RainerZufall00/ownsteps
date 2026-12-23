@@ -77,6 +77,10 @@ object ErrorText {
             "media_unprocessable" -> R.string.problem_media_unprocessable
             "trip_title_too_long" -> R.string.problem_trip_title_too_long
             "trip_summary_too_long" -> R.string.problem_trip_summary_too_long
+            "track_invalid" -> R.string.problem_track_invalid
+            "track_limit" -> R.string.problem_track_limit
+            "track_too_large" -> R.string.problem_track_too_large
+            "track_not_found" -> R.string.problem_track_not_found
             "file_missing" -> R.string.problem_file_missing
             "http_413" -> R.string.problem_http_413
             "network" -> R.string.problem_network

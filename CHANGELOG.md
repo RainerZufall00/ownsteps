@@ -10,6 +10,23 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Added
+
+- The real way on the map, web and both apps (#68). Switched on per trip in its
+  settings, off by default; it then also shows through the share link and in
+  the offline album.
+  - Import GPX files from a tracking app. Only the line is kept, by default
+    without the first and last 500 m. OwnSteps itself records nothing.
+  - Say how you got to a step: by car, bike and on foot the line follows the
+    road, train, ship and plane are drawn dashed. Add the places where you
+    changed, for example by car to the airport and then by plane.
+- Server: the roads come from the routing service of the OpenStreetMap
+  association FOSSGIS, which gets the coordinates of the two places.
+  `ROUTING=off` switches that off; so does `GEOCODING=off`.
+- API: `GET /trips/{id}/route`, `POST /trips/{id}/tracks`,
+  `DELETE /tracks/{id}`, `PUT /steps/{id}/legs`, `showRoute` when changing a
+  trip and `legs` when creating a step.
+
 ## [0.7.7] – 2026-12-22
 
 ### Security

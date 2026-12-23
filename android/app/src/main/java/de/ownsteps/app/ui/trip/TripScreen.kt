@@ -1,10 +1,12 @@
 package de.ownsteps.app.ui.trip
 
 import android.app.Application
+import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,6 +66,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -162,15 +165,18 @@ fun TripScreen(account: Account, tripId: Long, focusStepId: Long?, navController
                 // Frames the route in what the cards leave free.
                 val mapPadding = PaddingValues(top = 56.dp, bottom = PagerHeight + TrackHeight + padding.calculateBottomPadding() + 24.dp)
                 TripMap(
-                    account, trip?.steps.orEmpty(), focusedStep?.id, camera, mapPadding,
+                    account, trip?.steps.orEmpty(), trip?.route, focusedStep?.id, camera, mapPadding,
                     onSelect = { stepId -> trip?.steps?.firstOrNull { it.id == stepId }?.let { vm.focusedId = TimelineItem.key(it) } },
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (trip != null && trip.steps.isNotEmpty()) {
-                    OverviewBar(account, trip, vm, Modifier.padding(16.dp, 8.dp)) {
-                        // The whole trip – and from there back to its main part.
-                        vm.focusedId = null
-                        camera = CameraRequest(null, wholeTrip = !camera.wholeTrip, camera.version + 1)
+                    Column(Modifier.padding(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OverviewBar(account, trip, vm, Modifier) {
+                            // The whole trip – and from there back to its main part.
+                            vm.focusedId = null
+                            camera = CameraRequest(null, wholeTrip = !camera.wholeTrip, camera.version + 1)
+                        }
+                        if (trip.route?.creditRouting == true) RoutingCredit()
                     }
                 }
                 Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -308,6 +314,26 @@ private fun OverviewBar(account: Account, trip: TripDetail, vm: TripViewModel, m
                 vm.staleSince?.let { OfflineNote(it) } ?: Text(tripCounts(trip.trip), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(Icons.Outlined.OpenInFull, stringResource(R.string.show_whole_trip), Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * What the routing service asks for ([E22]): who made the road, OpenStreetMap's
+ * credit with the licence, and a way to report mistakes.
+ */
+@Composable
+private fun RoutingCredit() {
+    val context = LocalContext.current
+    @Composable
+    fun Link(text: String, url: String) =
+        Text(text, Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }, style = MaterialTheme.typography.labelSmall)
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)) {
+        FlowRow(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Link("Routing: OSRM / FOSSGIS", "https://routing.openstreetmap.de/about.html")
+            Link(stringResource(R.string.osm_contributors), "https://www.openstreetmap.org/copyright")
+            Link("ODbL", "https://opendatacommons.org/licenses/odbl/")
+            Link(stringResource(R.string.fix_the_map), "https://www.openstreetmap.org/fixthemap")
         }
     }
 }

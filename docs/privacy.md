@@ -1,6 +1,6 @@
 # Privacy Policy / Datenschutzerklärung – OwnSteps
 
-*Last updated / Stand: 13 October 2026*
+*Last updated / Stand: 23 December 2026*
 
 [English](#english) · [Deutsch](#deutsch)
 
@@ -28,12 +28,19 @@ Email: feedback@mail.mueller.ad
 | Trips, steps, texts, photos and videos (including their place and time), comments | **That OwnSteps server** | When you write, upload or comment |
 | Your name as a reader and the device name | **The server of the trip you follow** | When you follow a trip through a link |
 | Which steps you have seen | **The server of the trip you follow**, shown to its authors as a count | When a step is on screen |
+| GPX files with a recorded way (the server keeps only the line and the start and end time) | **That OwnSteps server** | When you import one into a trip |
 | Map area and coordinates | Apple (MapKit), to show the map and name places | When a map is shown or a place is looked up |
 
 The OwnSteps server is operated by you or by the people who invited you; its
 privacy is governed by whoever runs it. Like every web request, contacting a
 server transmits your IP address. For Apple's maps, see
 [Apple's privacy policy](https://www.apple.com/legal/privacy/).
+
+If you say that a step was reached by car, bike or on foot, the OwnSteps
+server – not the app – may ask the routing service of the German OpenStreetMap
+association FOSSGIS for the road between the two places, including places you
+named as a change on the way. It sends their coordinates, nothing about you.
+Whoever runs the server can switch this off.
 
 ### Data stored on your device
 - Server addresses and account names. Sign-in tokens are kept in the iOS
@@ -89,6 +96,7 @@ E-Mail: feedback@mail.mueller.ad
 | Reisen, Beiträge, Texte, Fotos und Videos (samt Ort und Zeit), Kommentare | **Dieser OwnSteps-Server** | Beim Schreiben, Hochladen und Kommentieren |
 | Dein Name als Leser und der Gerätename | **Der Server der Reise, der du folgst** | Wenn du einer Reise per Link folgst |
 | Welche Beiträge du gesehen hast | **Der Server der Reise, der du folgst**; die Autoren sehen eine Anzahl | Wenn ein Beitrag auf dem Bildschirm ist |
+| GPX-Dateien mit einem aufgezeichneten Weg (der Server behält nur die Linie und Beginn und Ende) | **Dieser OwnSteps-Server** | Wenn du eine in eine Reise importierst |
 | Kartenausschnitt und Koordinaten | Apple (MapKit), für die Karte und Ortsnamen | Wenn eine Karte angezeigt oder ein Ort gesucht wird |
 
 Den OwnSteps-Server betreibst du selbst oder die Personen, die dich
@@ -96,6 +104,12 @@ eingeladen haben; für dessen Datenschutz ist der jeweilige Betreiber
 verantwortlich. Wie bei jedem Webabruf wird dabei deine IP-Adresse übertragen.
 Für die Karten von Apple siehe die
 [Datenschutzrichtlinie von Apple](https://www.apple.com/de/legal/privacy/).
+
+Gibst du an, dass ihr einen Beitrag mit dem Auto, dem Fahrrad oder zu Fuß
+erreicht habt, kann der OwnSteps-Server – nicht die App – den Routendienst des
+deutschen OpenStreetMap-Vereins FOSSGIS nach der Straße zwischen den beiden
+Orten fragen. Er schickt deren Koordinaten, nichts über dich. Wer den Server
+betreibt, kann das ausschalten.
 
 ### Auf dem Gerät gespeicherte Daten
 - Server-Adressen und Kontonamen. Anmelde-Tokens liegen im Schlüsselbund von

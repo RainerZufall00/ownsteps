@@ -5,6 +5,8 @@ import { reverseGeocode } from "@/lib/geocode";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locales";
 import { withDate } from "@/lib/format";
 import { setPhotoCaption } from "@/lib/photos";
+import { refreshRoads, setLegs } from "@/lib/route";
+import type { TravelLeg } from "@/lib/route-geometry";
 import { parseInput, stepInput } from "@/lib/schemas";
 import {
   createStep,
@@ -13,6 +15,7 @@ import {
   getStepByClientUuid,
   updateStep,
 } from "@/lib/trips";
+import { roadsSoon } from "./route";
 import { requireTrip } from "./trips";
 
 export async function requireStep(stepId: number) {
@@ -50,6 +53,8 @@ export async function saveStep(stepId: number, raw: unknown) {
     published: true,
   });
 
+  if (input.legs) await saveLegs(stepId, input.legs);
+
   for (const photo of step.photos) {
     const caption = input.captions[String(photo.id)];
     if (caption === undefined) continue;
@@ -77,6 +82,7 @@ export async function createStepFromApp(
     lon?: number | null;
     occurredAt?: string;
     publish: boolean;
+    legs?: TravelLeg[];
   },
   /** Language of a place name looked up from the coordinates. */
   language: Locale = DEFAULT_LOCALE,
@@ -114,6 +120,10 @@ export async function createStepFromApp(
       lon: input.lon ?? null,
       occurredAt: input.occurredAt ? Date.parse(input.occurredAt) : undefined,
     });
+    if (input.legs?.length) {
+      await setLegs(step, input.legs);
+      void refreshRoads(tripId);
+    }
     return { step: (await getStep(step.id))!, created: true };
   } catch (error) {
     // A parallel retry with the same UUID got in first: its step is the
@@ -122,6 +132,13 @@ export async function createStepFromApp(
     if (!winner) throw error;
     return winner;
   }
+}
+
+/** How the travellers got to this step from the one before; empty = not said ([E22]). */
+export async function saveLegs(stepId: number, legs: TravelLeg[]) {
+  const step = await requireStep(stepId);
+  await setLegs(step, legs);
+  if (legs.length > 0) await roadsSoon(step.tripId);
 }
 
 /** Partial update: fields that aren't sent keep their value. */

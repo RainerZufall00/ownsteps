@@ -118,9 +118,11 @@ export function configProblems(env: Env, options: { dataDir?: string } = {}) {
     errors.push(`APP_STORE_ID="${appStoreId}" – the App Store ID is a number, like 6741234567.`);
   }
 
-  const geocoding = value(env, "GEOCODING").toLowerCase();
-  if (geocoding && geocoding !== "on" && geocoding !== "off") {
-    errors.push(`GEOCODING="${env.GEOCODING}" – use on or off.`);
+  for (const name of ["GEOCODING", "ROUTING"]) {
+    const setting = value(env, name).toLowerCase();
+    if (setting && setting !== "on" && setting !== "off") {
+      errors.push(`${name}="${env[name]}" – use on or off.`);
+    }
   }
 
   // OIDC: all three or none. The template ships an example issuer, so an

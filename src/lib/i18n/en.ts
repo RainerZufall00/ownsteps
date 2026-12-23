@@ -1,4 +1,5 @@
 import type { ErrorCode } from "@/lib/errors";
+import type { TravelMode } from "@/lib/route-geometry";
 
 /**
  * English UI texts – the default language and the reference: `de.ts` must
@@ -211,6 +212,16 @@ export const en = {
     locationDenied: "Access to the location was denied.",
     locationFailed: "The location could not be determined.",
     thisStep: "This step",
+    travelMode: "How did you get here?",
+    travelModeNone: "Not said",
+    travelModeHint: "From the step before – the map draws the way accordingly.",
+    addStop: "Add a change",
+    stop: "Change at",
+    stopPlaceholder: "e.g. Munich Airport",
+    stopUnset: "Choose a place",
+    stopDone: "Done",
+    removeStop: "Remove this change",
+    travelModeNext: "Then by",
   },
 
   tripSettings: {
@@ -249,6 +260,36 @@ export const en = {
     submit: "Save settings",
   },
 
+  routeSettings: {
+    heading: "The way on the map",
+    toggle: "Show the real way",
+    toggleHint:
+      "The map then follows your way instead of straight lines. Everyone who sees the trip sees it, also through the share link.",
+    tracksHeading: "Recorded tracks (GPX)",
+    tracksText:
+      "Import GPX files from a tracking app. Only the line is kept – no times and not the file itself. OwnSteps doesn't record anything.",
+    noDate: "without a date",
+    trimEnds: "Cut off the first and last 500 m of each file, so the map doesn't lead to your door",
+    import: "Import GPX files",
+    importing: "Importing …",
+    modesHeading: "Without a recording",
+    modesText: "Edit a step and choose how you got there, for example by car.",
+    routingOn:
+      "For car, bike and on foot the server asks OpenStreetMap's routing service for the road; it receives the coordinates of the two places.",
+    routingOff: "Looking up roads is turned off on this server, so the line stays straight.",
+  },
+  travelModes: {
+    car: "Car",
+    bike: "Bike",
+    foot: "On foot",
+    train: "Train",
+    ship: "Ship",
+    flight: "Plane",
+  } satisfies Record<TravelMode, string>,
+  routingCredit: {
+    contributors: "© OpenStreetMap contributors",
+    fixTheMap: "Fix the map",
+  },
   rotateShare: {
     action: "Create a new link",
     hint: "The current link stops working afterwards.",
@@ -370,6 +411,11 @@ export const en = {
     trip_not_found: "Trip not found.",
     step_not_found: "Step not found.",
     photo_not_found: "Photo not found.",
+    track_not_found: "Track not found.",
+    track_too_large: "The file is larger than {maxTrackMb} MB.",
+    track_invalid: "That isn't a GPX file with a recorded way.",
+    track_limit: "A trip can have {maxTracks} GPX files at most.",
+    travel_stop_missing: "Please choose the place where you changed, or remove that change.",
     share_link_invalid: "This link is no longer valid.",
     trip_not_shared: "This trip is not shared.",
     trip_title_required: "The trip needs a name.",

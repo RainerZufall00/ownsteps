@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { toDateInput } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { getMapStyle } from "@/lib/map";
+import { getLegs } from "@/lib/route";
 import { getStep, getTrip } from "@/lib/trips";
 import { toViewPhoto } from "@/lib/view-types";
 import StepEditor from "./StepEditor";
@@ -23,11 +24,13 @@ export default async function StepEditorPage({
 
   // The step must really belong to this trip.
   if (!step || step.tripId !== tripId) notFound();
-  if (!(await getTrip(tripId))) notFound();
+  const trip = await getTrip(tripId);
+  if (!trip) notFound();
 
   return (
     <StepEditor
       mapStyle={getMapStyle()}
+      legs={trip.showRoute ? await getLegs(step.id) : null}
       step={{
         id: step.id,
         tripId: step.tripId,

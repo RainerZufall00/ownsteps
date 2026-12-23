@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
 import { formChecked, formId, formString, formText } from "@/lib/form-data";
 import { removePhoto } from "@/lib/services/media";
+import { removeTrack, setShowRoute } from "@/lib/services/route";
 import { removeStep, saveStep, startStep } from "@/lib/services/steps";
 import { removeAllViewers, removeViewer } from "@/lib/services/viewers";
 import {
@@ -129,6 +130,8 @@ export async function saveStepAction(
       occurredDate: formText(formData, "occurredDate"),
       lat: formText(formData, "lat"),
       lon: formText(formData, "lon"),
+      // The field is only there while the trip shows its real way.
+      legs: formData.has("legs") ? JSON.parse(formString(formData, "legs")) : undefined,
       captions,
     });
     tripId = step.tripId;
@@ -200,6 +203,30 @@ export async function removeViewerAction(formData: FormData) {
 
   const device = await ignoringMissing(removeViewer(viewerId));
   if (device) revalidatePath(`/trips/${device.tripId}/settings`);
+}
+
+/** Draw the real way on the map, for everyone who sees the trip ([E22]). */
+export async function setShowRouteAction(tripId: number, showRoute: boolean): Promise<ActionState> {
+  await requireUser();
+  try {
+    await setShowRoute(tripId, showRoute === true);
+  } catch (error) {
+    return failure(error);
+  }
+  refreshTrip(tripId);
+  revalidatePath(`/trips/${tripId}/settings`);
+  return { ok: true };
+}
+
+export async function removeTrackAction(formData: FormData) {
+  await requireUser();
+  const trackId = formId(formData, "trackId");
+  if (trackId === null) return;
+
+  const track = await ignoringMissing(removeTrack(trackId));
+  if (!track) return;
+  refreshTrip(track.tripId);
+  revalidatePath(`/trips/${track.tripId}/settings`);
 }
 
 export async function removeAllViewersAction(formData: FormData) {

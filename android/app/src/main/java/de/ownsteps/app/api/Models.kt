@@ -121,9 +121,10 @@ data class Trip(
  * A trip with its steps, oldest first ([E13]). On the wire it's one flat
  * object; here the trip part is a plain [Trip], so lists, forms and the
  * trip screen share one type instead of copying fields between two.
+ * [route] comes from its own endpoint and is kept with the offline copy.
  */
 @Serializable(TripDetailSerializer::class)
-data class TripDetail(val trip: Trip, val steps: List<Step>) {
+data class TripDetail(val trip: Trip, val steps: List<Step>, val route: Route? = null) {
     val id get() = trip.id
 }
 
@@ -136,6 +137,7 @@ object TripDetailSerializer : KSerializer<TripDetail> {
         return TripDetail(
             trip = json.decodeFromJsonElement(Trip.serializer(), element),
             steps = element["steps"]?.let { json.decodeFromJsonElement(StepList, it) } ?: emptyList(),
+            route = element["route"]?.let { json.decodeFromJsonElement(Route.serializer(), it) },
         )
     }
 
@@ -145,6 +147,7 @@ object TripDetailSerializer : KSerializer<TripDetail> {
         encoder.encodeJsonElement(buildJsonObject {
             trip.forEach { (key, element) -> put(key, element) }
             put("steps", json.encodeToJsonElement(StepList, value.steps))
+            value.route?.let { put("route", json.encodeToJsonElement(Route.serializer(), it)) }
         })
     }
 
@@ -170,6 +173,62 @@ data class Step(
 ) {
     val hasPlace get() = lat != null && lon != null
 }
+
+/** How someone got to a step from the one before. */
+@Serializable
+enum class TravelMode {
+    @SerialName("car") CAR,
+    @SerialName("bike") BIKE,
+    @SerialName("foot") FOOT,
+    @SerialName("train") TRAIN,
+    @SerialName("ship") SHIP,
+    @SerialName("flight") FLIGHT,
+}
+
+/** Where the travellers changed, e.g. an airport – not a step of the trip. */
+@Serializable
+data class TravelStop(val name: String, val lat: Double, val lon: Double)
+
+/**
+ * A stretch of the way to a step with one means of travel; a mode this app
+ * doesn't know yet is null. The last one has no [to], it ends at the step.
+ */
+@Serializable
+data class TravelLeg(val mode: TravelMode? = null, val to: TravelStop? = null)
+
+/** The way between a trip's steps, worked out by the server ([E22]). */
+@Serializable
+data class Route(
+    val enabled: Boolean,
+    /** Drawn instead of straight lines from step to step; empty while switched off. */
+    val lines: List<Line> = emptyList(),
+    /** Some roads come from a routing service that must be credited. */
+    val creditRouting: Boolean = false,
+    /** Authors only. */
+    val tracks: List<Track> = emptyList(),
+    val legs: List<StepLegs> = emptyList(),
+) {
+    @Serializable
+    data class Line(
+        val style: Style = Style.SOLID,
+        /** `[longitude, latitude]` pairs. */
+        val points: List<List<Double>>,
+    )
+
+    @Serializable
+    enum class Style {
+        @SerialName("solid") SOLID,
+        @SerialName("dashed") DASHED,
+    }
+
+    /** How the travellers got to [stepId]. */
+    @Serializable
+    data class StepLegs(val stepId: Long, val legs: List<TravelLeg> = emptyList())
+}
+
+/** An imported GPX file. */
+@Serializable
+data class Track(val id: Long, val name: String, val startedAt: Timestamp? = null)
 
 @Serializable
 data class Comment(
@@ -254,6 +313,7 @@ data class TripFields(
     val startDate: String? = null,
     val endDate: String? = null,
     val shareEnabled: Boolean? = null,
+    val showRoute: Boolean? = null,
 )
 
 @Serializable
@@ -265,7 +325,12 @@ internal data class StepCreate(
     val lon: Double?,
     val occurredAt: Timestamp,
     val publish: Boolean,
+    val legs: List<TravelLeg>?,
 )
+
+/** Empty: not said. */
+@Serializable
+internal data class LegsUpdate(val legs: List<TravelLeg>)
 
 @Serializable
 data class StepPatch(

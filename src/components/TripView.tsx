@@ -6,7 +6,7 @@ import { formatWeekday, fromDateInput } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
 import { plural } from "@/lib/i18n/text";
 import type { MapStyleConfig } from "@/lib/map";
-import type { ViewStep, ViewTrip } from "@/lib/view-types";
+import type { ViewRoute, ViewStep, ViewTrip } from "@/lib/view-types";
 import CommentSection from "./CommentSection";
 import MapCanvas from "./MapCanvas";
 import MapTimelineStrip from "./MapTimelineStrip";
@@ -23,6 +23,7 @@ type Props = {
   trip: ViewTrip;
   steps: ViewStep[];
   mapStyle: MapStyleConfig;
+  route: ViewRoute;
   /** Shows edit links on the steps. */
   editable?: boolean;
   /**
@@ -53,6 +54,7 @@ export default function TripView({
   trip,
   steps,
   mapStyle,
+  route,
   editable = false,
   mediaBase = "/api/photos",
   shareToken,
@@ -156,6 +158,7 @@ export default function TripView({
           trip={trip}
           steps={steps}
           mapStyle={mapStyle}
+          route={route}
           editable={editable}
           shareToken={shareToken}
           viewCounts={viewCounts}
@@ -299,6 +302,7 @@ export default function TripView({
                 <MapCanvas
                   steps={mapSteps}
                   mapStyle={mapStyle}
+                  route={route}
                   activeStepId={activeStepId}
                   onSelect={setActiveStepId}
                   className="h-full w-full"

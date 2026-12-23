@@ -31,6 +31,7 @@ import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
 import de.ownsteps.app.ServerPhoto
+import de.ownsteps.app.api.Route
 import de.ownsteps.app.api.Step
 import de.ownsteps.app.api.Variant
 import de.ownsteps.app.data.Account
@@ -111,8 +112,9 @@ fun MapLibreView(modifier: Modifier = Modifier, ornamentsAtTop: Boolean = true, 
 data class CameraRequest(val stepId: Long? = null, val wholeTrip: Boolean = false, val version: Int = 0)
 
 /**
- * The route: a line through the steps in the order they happened, a round
- * photo marker per step. A tapped marker reports its step; [camera] moves
+ * The route: the real way if the trip shows it ([E22]), else a line through
+ * the steps in the order they happened, and a round photo marker per step.
+ * A tapped marker reports its step; [camera] moves
  * the map to a step or the route. [padding] keeps both clear of what
  * covers the map.
  */
@@ -120,6 +122,7 @@ data class CameraRequest(val stepId: Long? = null, val wholeTrip: Boolean = fals
 fun TripMap(
     account: Account,
     steps: List<Step>,
+    route: Route?,
     selectedStepId: Long?,
     camera: CameraRequest,
     padding: PaddingValues,
@@ -146,7 +149,12 @@ fun TripMap(
         style.addLayer(LineLayer(ROUTE, ROUTE).withProperties(
             PropertyFactory.lineColor("#ffffff"), PropertyFactory.lineWidth(3.5f),
             PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
-        ))
+        ).withFilter(Expression.not(Expression.get(DASHED))))
+        // Flights, trains and ships: the direction is known, not the way.
+        style.addLayer(LineLayer("$ROUTE-dashed", ROUTE).withProperties(
+            PropertyFactory.lineColor("#ffffff"), PropertyFactory.lineWidth(3.5f),
+            PropertyFactory.lineDasharray(arrayOf(2f, 1.5f)), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+        ).withFilter(Expression.get(DASHED)))
         style.addLayer(SymbolLayer(MARKERS, MARKERS).withProperties(
             PropertyFactory.iconImage(Expression.get("icon")),
             PropertyFactory.iconSize(Expression.switchCase(Expression.get("selected"), Expression.literal(1.35f), Expression.literal(1f))),
@@ -162,16 +170,17 @@ fun TripMap(
     }
 
     // Line and markers; marker images start as numbers, photos replace them once loaded.
-    LaunchedEffect(ready, located, selectedStepId) {
+    LaunchedEffect(ready, located, route, selectedStepId) {
         val (_, style) = ready ?: return@LaunchedEffect
         located.forEachIndexed { index, step ->
             if (style.getImage(icon(step)) == null) style.addImage(icon(step), numberMarker(index + 1, density.density))
         }
+        val lines = route?.lines.orEmpty().ifEmpty { listOf(Route.Line(points = located.map { listOf(it.lon!!, it.lat!!) })) }
         // A line needs two points.
-        val route = located.map { Point.fromLngLat(it.lon!!, it.lat!!) }
-        style.getSourceAs<GeoJsonSource>(ROUTE)?.setGeoJson(
-            if (route.size > 1) FeatureCollection.fromFeature(Feature.fromGeometry(LineString.fromLngLats(route))) else FeatureCollection.fromFeatures(emptyList()),
-        )
+        style.getSourceAs<GeoJsonSource>(ROUTE)?.setGeoJson(FeatureCollection.fromFeatures(lines.filter { it.points.size > 1 }.map { line ->
+            Feature.fromGeometry(LineString.fromLngLats(line.points.map { (lon, lat) -> Point.fromLngLat(lon, lat) }))
+                .apply { addBooleanProperty(DASHED, line.style == Route.Style.DASHED) }
+        }))
         style.getSourceAs<GeoJsonSource>(MARKERS)?.setGeoJson(FeatureCollection.fromFeatures(located.mapIndexed { index, step ->
             Feature.fromGeometry(Point.fromLngLat(step.lon!!, step.lat!!)).apply {
                 addNumberProperty("id", step.id)
@@ -222,6 +231,7 @@ private fun overview(steps: List<Step>): LatLngBounds? {
 }
 
 private const val ROUTE = "route"
+private const val DASHED = "dashed"
 private const val MARKERS = "markers"
 private const val MARKER_PX = 128
 

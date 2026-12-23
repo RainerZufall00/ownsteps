@@ -8,6 +8,7 @@ import {
   text,
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
+import type { Line, TravelLeg } from "../lib/route-geometry";
 
 const now = sql`(unixepoch() * 1000)`;
 
@@ -52,6 +53,8 @@ export const trips = sqliteTable("trips", {
     .notNull()
     .default(false),
   sharePasswordHash: text("share_password_hash"),
+  /** Draw the real way instead of straight lines, for everyone who sees the trip ([E22]). */
+  showRoute: integer("show_route", { mode: "boolean" }).notNull().default(false),
   createdBy: integer("created_by").references(() => users.id, {
     onDelete: "set null",
   }),
@@ -252,6 +255,46 @@ export const stepViews = sqliteTable(
   (t) => [primaryKey({ columns: [t.stepId, t.viewer] })],
 );
 
+/**
+ * An imported GPX file, thinned out. The file itself isn't kept, nor the
+ * times of its points ([E22]).
+ */
+export const tripTracks = sqliteTable(
+  "trip_tracks",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    tripId: integer("trip_id")
+      .notNull()
+      .references(() => trips.id, { onDelete: "cascade" }),
+    /** The file's name. */
+    name: text("name").notNull(),
+    /** Unix ms, null if the file has no times. Orders several tracks. */
+    startedAt: integer("started_at"),
+    endedAt: integer("ended_at"),
+    lines: text("lines", { mode: "json" }).$type<Line[]>().notNull(),
+    createdBy: integer("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => [index("trip_tracks_trip_idx").on(t.tripId)],
+);
+
+/** How the travellers got to a step from the one before; no row = not said. */
+export const stepLegs = sqliteTable("step_legs", {
+  stepId: integer("step_id")
+    .primaryKey()
+    .references(() => steps.id, { onDelete: "cascade" }),
+  /** One per means of travel, e.g. by car to the airport, then by plane. */
+  legs: text("legs", { mode: "json" }).$type<TravelLeg[]>().notNull(),
+  /**
+   * The roads for car, bike and foot, null where there is none. The key names
+   * the way – mode and both places – so a moved step gets another one.
+   */
+  roads: text("roads", { mode: "json" }).$type<Record<string, Line | null>>().notNull().default({}),
+});
+
+export type TripTrack = typeof tripTracks.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type ApiToken = typeof apiTokens.$inferSelect;
 export type ViewerDevice = typeof viewerDevices.$inferSelect;
