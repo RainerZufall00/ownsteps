@@ -10,6 +10,8 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+## [0.8.0] – 2026-12-23
+
 ### Added
 
 - The real way on the map, web and both apps (#68). Switched on per trip in its
@@ -26,6 +28,15 @@ where it isn't obvious.
 - API: `GET /trips/{id}/route`, `POST /trips/{id}/tracks`,
   `DELETE /tracks/{id}`, `PUT /steps/{id}/legs`, `showRoute` when changing a
   trip and `legs` when creating a step.
+
+### Changed
+
+- Server: updated Next.js (16.5.1) and MapLibre (6.22.0). Android and iOS:
+  updated libraries.
+
+### Fixed
+
+- Web: when saving a step fails, what you wrote stays in the form.
 
 ## [0.7.7] – 2026-12-22
 
@@ -438,7 +449,8 @@ The first public version.
 - Follow trips as a reader through an invitation link, with notifications
   about new steps; authors hear about new comments.
 
-[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.7...HEAD
+[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.7...v0.8.0
 [0.7.7]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.6...v0.7.7
 [0.7.6]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.4...v0.7.5
