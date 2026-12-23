@@ -20,6 +20,8 @@ struct TripView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
     @State private var trip: Components.Schemas.TripDetail?
+    /// The way between the steps ([E22]).
+    @State private var route: Components.Schemas.Route?
     @State private var staleSince: Date?
     @State private var error: String?
     /// The card in the pager – the map follows it.
@@ -102,6 +104,7 @@ struct TripView: View {
                 muted = Notifications.isMuted(account: account, tripID: tripID)
                 if trip == nil, let cached = try? model.cache.trip(tripID, for: account.id) {
                     trip = cached.value
+                    route = try? model.cache.route(tripID, for: account.id)
                 }
                 openFocusedStep()
                 await refresh()
@@ -117,7 +120,7 @@ struct TripView: View {
         ZStack(alignment: .bottom) {
             Group {
                 if let trip {
-                    TripMapView(account: account, trip: trip, selection: $mapSelection, position: $camera)
+                    TripMapView(account: account, trip: trip, route: route, selection: $mapSelection, position: $camera)
                 } else {
                     Map(interactionModes: []).mapStyle(.hybrid)
                 }
@@ -128,7 +131,7 @@ struct TripView: View {
             // Room for the overview bar, so the route isn't framed under it.
             // The markers stand on their coordinate: the northernmost one
             // needs its own height on top of that.
-            .safeAreaPadding(.top, trip?.steps.isEmpty == false ? 100 : 0)
+            .safeAreaPadding(.top, trip?.steps.isEmpty == false ? (route?.creditRouting == true ? 130 : 100) : 0)
             pager
         }
         // Keeps the status bar readable on bright terrain, without an edge.
@@ -140,8 +143,11 @@ struct TripView: View {
         }
         .overlay(alignment: .topLeading) {
             if let trip, !trip.steps.isEmpty {
-                TripOverviewBar(account: account, trip: trip, calendar: calendar, staleSince: staleSince) {
-                    showWholeTrip()
+                VStack(alignment: .leading, spacing: 6) {
+                    TripOverviewBar(account: account, trip: trip, calendar: calendar, staleSince: staleSince) {
+                        showWholeTrip()
+                    }
+                    if route?.creditRouting == true { RoutingCredit() }
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -406,7 +412,7 @@ struct TripView: View {
                 get: { composer.map(ComposerRequest.init) },
                 set: { composer = $0?.mode; if $0 == nil { composerAssets = [] } }
             ), active)) { request in
-                StepComposerView(account: account, mode: request.mode, assets: composerAssets)
+                StepComposerView(account: account, mode: request.mode, assets: composerAssets, showsRoute: route?.enabled == true)
             }
             .sheet(item: gate($commentsFor, active)) { request in
                 if let step = trip?.steps.first(where: { $0.id == request.stepID }) {
@@ -481,10 +487,10 @@ struct TripView: View {
                 Text("To suggest photos from this trip, OwnSteps needs to read your photo library.")
             }
             .sheet(item: gate($editing, active)) { step in
-                EditStepView(account: account, step: step) { Task { await refresh() } }
+                EditStepView(account: account, step: step, route: route) { Task { await refresh() } }
             }
             .sheet(isPresented: gate($showingTripSettings, active)) {
-                TripSettingsView(account: account, tripID: tripID)
+                TripSettingsView(account: account, tripID: tripID) { Task { await refreshRoute() } }
             }
             .sheet(isPresented: gate($editingTrip, active)) {
                 if let trip {
@@ -652,6 +658,10 @@ struct TripView: View {
         }
     }
 
+    private func refreshRoute() async {
+        route = await model.refreshRoute(of: tripID, for: account)
+    }
+
     private func refresh() async {
         do {
             let fresh = try await model.client(for: account).trip(id: tripID)
@@ -659,6 +669,7 @@ struct TripView: View {
             staleSince = nil
             error = nil
             model.keepTrip(fresh, for: account)
+            await refreshRoute()
             prefetch(fresh)
             await updateSuggestions()
         } catch let api as APIError where api.isUnauthorized {

@@ -1881,14 +1881,7 @@
         "type": "object",
         "properties": {
           "mode": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TravelMode"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "#/components/schemas/TravelMode"
           }
         }
       },

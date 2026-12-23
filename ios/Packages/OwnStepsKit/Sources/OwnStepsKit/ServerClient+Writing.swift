@@ -82,7 +82,8 @@ extension ServerClient {
         lat: Double?,
         lon: Double?,
         occurredAt: Date,
-        publish: Bool
+        publish: Bool,
+        travelMode: Components.Schemas.TravelMode? = nil
     ) async throws -> Components.Schemas.Step {
         let output = try await client.createStep(
             path: .init(tripId: String(tripID)),
@@ -93,7 +94,8 @@ extension ServerClient {
                 lat: lat,
                 lon: lon,
                 occurredAt: occurredAt,
-                publish: publish
+                publish: publish,
+                travelMode: travelMode
             ))
         )
         switch output {
@@ -146,7 +148,7 @@ extension ServerClient {
 
     // MARK: Helpers
 
-    private func uploadRequest(path: String, contentType: String) -> URLRequest {
+    func uploadRequest(path: String, contentType: String) -> URLRequest {
         var request = authorized(URLRequest(url: baseURL.appending(path: path)))
         request.httpMethod = "POST"
         request.setValue(contentType, forHTTPHeaderField: "Content-Type")

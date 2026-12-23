@@ -1,16 +1,18 @@
 import OwnStepsKit
 import SwiftUI
 
-/// A trip's own settings, for what's needed rarely – at the end of a trip,
-/// mostly: keeping it as an offline album or sending it to Immich. Both run
-/// on the server, which has the original files; the app downloads the album
-/// or follows the Immich progress.
+/// A trip's own settings, for what's needed rarely: the real way on the map,
+/// and – at the end of a trip, mostly – keeping it as an offline album or
+/// sending it to Immich. Both run on the server, which has the original
+/// files; the app downloads the album or follows the Immich progress.
 struct TripSettingsView: View {
     let account: Account
     let tripID: Int
+    let onRouteChange: () -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var route: Components.Schemas.Route?
     @State private var preparingAlbum = false
     @State private var albumError: String?
     @State private var connection: Components.Schemas.ImmichConnection?
@@ -22,6 +24,8 @@ struct TripSettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                RouteSettings(account: account, tripID: tripID, route: $route, onChange: onRouteChange)
+
                 Section {
                     Button {
                         Task { await exportAlbum() }
@@ -65,6 +69,7 @@ struct TripSettingsView: View {
                 }
             }
             .task { await load() }
+            .task { route = try? await client.route(tripID: tripID) }
             // Follows a running export – also one started in the web.
             .task(id: status?.state) {
                 guard status?.state == .running else { return }

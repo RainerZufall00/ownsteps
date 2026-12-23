@@ -401,6 +401,7 @@ final class AppModel {
     private func refreshTrip(_ tripID: Int, of account: Account, client: ServerClient, notify: Bool) async -> Bool {
         do {
             let news = keepTrip(try await client.trip(id: tripID), for: account)
+            await refreshRoute(of: tripID, for: account)
             guard notify, !Notifications.isMuted(account: account, tripID: tripID) else { return true }
             await Notifications.post(news, account: account)
             return true
@@ -423,6 +424,19 @@ final class AppModel {
         try? news.record(items, trip: fresh, for: account.id)
         reloadNews()
         return items
+    }
+
+    /// Fetches and keeps the way between a trip's steps ([E22]); offline it's
+    /// the copy from last time.
+    @discardableResult
+    func refreshRoute(of tripID: Int, for account: Account) async -> Components.Schemas.Route? {
+        do {
+            let fresh = try await client(for: account).route(tripID: tripID)
+            try? cache.saveRoute(fresh, tripID: tripID, for: account.id)
+            return fresh
+        } catch {
+            return try? cache.route(tripID, for: account.id)
+        }
     }
 
     /// Deleted on the server: its offline copy and its news go.

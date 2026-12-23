@@ -55,6 +55,26 @@ import Testing
         #expect(try cache.trips(for: alice)?.value.map(\.title) == ["Iceland"])
     }
 
+    @Test func keepsTheWayWithTheTrip() throws {
+        let cache = try TripCache.inMemory()
+        let alice = UUID()
+        let route = try JSONDecoder.api.decode(Components.Schemas.Route.self, from: Data(routeJSON.utf8))
+        try cache.saveRoute(route, tripID: 3, for: alice)
+        #expect(try cache.route(3, for: alice) == route)
+        #expect(try cache.route(3, for: UUID()) == nil)
+
+        try cache.saveRoute(nil, tripID: 3, for: alice)
+        #expect(try cache.route(3, for: alice) == nil)
+
+        try cache.saveRoute(route, tripID: 3, for: alice)
+        try cache.removeTrip(3, for: alice)
+        #expect(try cache.route(3, for: alice) == nil)
+
+        try cache.saveRoute(route, tripID: 3, for: alice)
+        try cache.removeAll(for: alice)
+        #expect(try cache.route(3, for: alice) == nil)
+    }
+
     @Test func forgetsEverythingOnSignOut() throws {
         let cache = try TripCache.inMemory()
         let alice = UUID()

@@ -68,6 +68,10 @@ enum ErrorText {
         case "media_unprocessable": String(localized: "The server couldn't process it.")
         case "trip_title_too_long": String(localized: "The trip's name is too long.")
         case "trip_summary_too_long": String(localized: "The description is too long.")
+        case "track_invalid": String(localized: "That isn't a GPX file with a recorded way.")
+        case "track_limit": String(localized: "This trip has as many GPX files as it can.")
+        case "track_too_large": String(localized: "The GPX file is too large.")
+        case "track_not_found": String(localized: "This track no longer exists.")
         // Set by the upload queue, not the server.
         case "file_missing": String(localized: "The file is gone from the device.")
         case "http_413": String(localized: "Too large for the server or its proxy.")

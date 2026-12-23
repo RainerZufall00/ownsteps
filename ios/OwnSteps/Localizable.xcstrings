@@ -417,6 +417,16 @@
         }
       }
     },
+    "Bike": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fahrrad"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "de": {
@@ -443,6 +453,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bildunterschrift (optional)"
+          }
+        }
+      }
+    },
+    "Car": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto"
           }
         }
       }
@@ -603,6 +623,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Legt in Immich ein Album an. Jedes Foto behält seine Beschreibung; Tag und Ort stehen an jedem Foto, der Tagestext am ersten des Tages."
+          }
+        }
+      }
+    },
+    "Cut off both ends": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enden abschneiden"
           }
         }
       }
@@ -837,6 +867,16 @@
         }
       }
     },
+    "Fix the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte verbessern"
+          }
+        }
+      }
+    },
     "Follow a trip": {
       "localizations": {
         "de": {
@@ -907,12 +947,32 @@
         }
       }
     },
+    "From a tracking app. Only the line is kept – no times and not the file itself. Cutting off both ends leaves out the first and last 500 m, so the map doesn't lead to your door. OwnSteps doesn't record anything.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus einer Tracking-App. Gespeichert wird nur die Linie – keine Uhrzeiten und nicht die Datei selbst. „Enden abschneiden“ lässt die ersten und letzten 500 m weg, damit die Karte nicht bis vor deine Haustür führt. OwnSteps zeichnet selbst nichts auf."
+          }
+        }
+      }
+    },
     "From photo": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Aus Foto"
+          }
+        }
+      }
+    },
+    "From the step before – the map draws the way accordingly.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vom Beitrag davor – die Karte zeichnet den Weg entsprechend."
           }
         }
       }
@@ -947,6 +1007,16 @@
         }
       }
     },
+    "How did you get here?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie seid ihr hierhergekommen?"
+          }
+        }
+      }
+    },
     "Immich": {
       "localizations": {
         "de": {
@@ -963,6 +1033,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Immich-Adresse und API-Schlüssel"
+          }
+        }
+      }
+    },
+    "Import GPX files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPX-Dateien importieren"
           }
         }
       }
@@ -1267,6 +1347,16 @@
         }
       }
     },
+    "Not said": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Angabe"
+          }
+        }
+      }
+    },
     "Nothing new yet": {
       "localizations": {
         "de": {
@@ -1333,6 +1423,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offline · Stand %@"
+          }
+        }
+      }
+    },
+    "On foot": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu Fuß"
           }
         }
       }
@@ -1536,6 +1636,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ort (optional)"
+          }
+        }
+      }
+    },
+    "Plane": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flugzeug"
           }
         }
       }
@@ -1970,6 +2080,16 @@
         }
       }
     },
+    "Ship": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schiff"
+          }
+        }
+      }
+    },
     "Short description (optional)": {
       "localizations": {
         "de": {
@@ -2016,6 +2136,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wiedergabesteuerung zeigen"
+          }
+        }
+      }
+    },
+    "Show the real way": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echten Weg zeigen"
           }
         }
       }
@@ -2240,6 +2370,16 @@
         }
       }
     },
+    "That isn't a GPX file with a recorded way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist keine GPX-Datei mit einem aufgezeichneten Weg."
+          }
+        }
+      }
+    },
     "That name is too long.": {
       "localizations": {
         "de": {
@@ -2320,12 +2460,32 @@
         }
       }
     },
+    "The GPX file is too large.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die GPX-Datei ist zu groß."
+          }
+        }
+      }
+    },
     "The key is stored encrypted on your OwnSteps server.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Der Schlüssel wird verschlüsselt auf deinem OwnSteps-Server gespeichert."
+          }
+        }
+      }
+    },
+    "The map then follows your way instead of straight lines. Everyone who sees the trip sees it, also through the share link.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Karte folgt dann eurem Weg statt geraden Linien. Alle, die die Reise sehen, sehen ihn auch, auch über den Teilen-Link."
           }
         }
       }
@@ -2440,6 +2600,16 @@
         }
       }
     },
+    "The way on the map": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Weg auf der Karte"
+          }
+        }
+      }
+    },
     "These photos were taken in different places. The step appears on the map at the one you pick; each photo keeps its own position.": {
       "localizations": {
         "de": {
@@ -2550,6 +2720,26 @@
         }
       }
     },
+    "This track no longer exists.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Track gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "This trip has as many GPX files as it can.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr GPX-Dateien kann diese Reise nicht haben."
+          }
+        }
+      }
+    },
     "This trip isn't shared at the moment.": {
       "localizations": {
         "de": {
@@ -2616,6 +2806,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zu viele Versuche. Bitte einen Moment warten."
+          }
+        }
+      }
+    },
+    "Train": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bahn"
           }
         }
       }
@@ -2916,6 +3116,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Was du hier geändert hast, geht verloren."
+          }
+        }
+      }
+    },
+    "without a date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ohne Datum"
+          }
+        }
+      }
+    },
+    "Without a recording: edit a step and choose how you got there. For car, bike and on foot the server asks OpenStreetMap's routing service for the road, unless that's turned off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Aufzeichnung: Bearbeite einen Beitrag und wähle, wie ihr dorthin gekommen seid. Für Auto, Fahrrad und zu Fuß fragt der Server den Routendienst von OpenStreetMap nach der Straße, wenn das nicht ausgeschaltet ist."
           }
         }
       }

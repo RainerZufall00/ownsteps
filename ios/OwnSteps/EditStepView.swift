@@ -6,6 +6,8 @@ import SwiftUI
 struct EditStepView: View {
     let account: Account
     let step: Components.Schemas.Step
+    /// `nil` unless the trip shows its real way ([E22]).
+    let route: Components.Schemas.Route?
     let onChange: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -14,15 +16,19 @@ struct EditStepView: View {
     @State private var placeName: String
     @State private var date: Date
     @State private var captions: [Int: String]
+    @State private var travelMode: Components.Schemas.TravelMode?
     @State private var removedPhotos: Set<Int> = []
     @State private var busy = false
     @State private var error: String?
     @State private var confirmDelete = false
 
-    init(account: Account, step: Components.Schemas.Step, onChange: @escaping () -> Void) {
+    init(account: Account, step: Components.Schemas.Step, route: Components.Schemas.Route?, onChange: @escaping () -> Void) {
         self.account = account
         self.step = step
+        let shown = route?.enabled == true ? route : nil
+        self.route = shown
         self.onChange = onChange
+        _travelMode = State(initialValue: Self.travelMode(to: step, in: shown))
         _bodyText = State(initialValue: step.body)
         _placeName = State(initialValue: step.placeName ?? "")
         _date = State(initialValue: step.occurredAt)
@@ -31,10 +37,17 @@ struct EditStepView: View {
 
     private var calendar: TripCalendar { model.calendar(for: account) }
 
+    private static func travelMode(to step: Components.Schemas.Step, in route: Components.Schemas.Route?) -> Components.Schemas.TravelMode? {
+        route?.legs?.first { $0.stepId == step.id }?.mode
+    }
+
+    private var travelModeChanged: Bool { travelMode != Self.travelMode(to: step, in: route) }
+
     private var hasChanges: Bool {
         bodyText != step.body
             || placeName != (step.placeName ?? "")
             || date != step.occurredAt
+            || travelModeChanged
             || !removedPhotos.isEmpty
             || step.photos.contains { (captions[$0.id] ?? "") != ($0.caption ?? "") }
     }
@@ -51,6 +64,8 @@ struct EditStepView: View {
                         .environment(\.timeZone, calendar.calendar.timeZone)
                     TextField("Place (optional)", text: $placeName)
                 }
+
+                if route != nil { TravelModePicker(mode: $travelMode) }
 
                 let photos = step.photos.filter { !removedPhotos.contains($0.id) }
                 if !photos.isEmpty {
@@ -112,6 +127,7 @@ struct EditStepView: View {
                 // swaps the date.
                 occurredDate: dayChanged ? calendar.calendarDay(of: date) : nil
             ))
+            if travelModeChanged { try await client.setTravelMode(stepID: step.id, travelMode) }
             for photo in step.photos where removedPhotos.contains(photo.id) {
                 try await client.deletePhoto(id: photo.id)
             }

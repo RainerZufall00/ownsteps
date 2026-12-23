@@ -416,7 +416,7 @@ export const mediaUploadSchema = z
 export const legSchema = z
   .object({
     /** Left out: not said. Generated clients can't send null. */
-    mode: travelModeSchema.nullish(),
+    mode: travelModeSchema.optional(),
   })
   .meta({ id: "LegUpdate" });
 

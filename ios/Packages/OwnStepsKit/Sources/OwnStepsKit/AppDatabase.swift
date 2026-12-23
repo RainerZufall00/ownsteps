@@ -126,6 +126,18 @@ public final class AppDatabase: Sendable {
             }
             try db.create(index: "news_trip", on: "news", columns: ["account_id", "trip_id"])
         }
+        migrator.registerMigration("v6_route") { db in
+            // The way between a trip's steps ([E22]), next to `trip_detail`.
+            try db.create(table: "trip_route") { t in
+                t.column("account_id", .text).notNull()
+                t.column("trip_id", .integer).notNull()
+                t.column("json", .blob).notNull()
+                t.primaryKey(["account_id", "trip_id"])
+            }
+            try db.alter(table: "pending_step") { t in
+                t.add(column: "travel_mode", .text)
+            }
+        }
         return migrator
     }
 }

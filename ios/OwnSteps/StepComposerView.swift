@@ -35,6 +35,8 @@ struct StepComposerView: View {
     let account: Account
     let mode: Mode
     var assets: [PHAsset] = []
+    /// The trip shows its real way, so how one got here matters ([E22]).
+    var showsRoute = false
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -58,6 +60,7 @@ struct StepComposerView: View {
     /// Typed by hand – then a newly chosen position doesn't overwrite it.
     @State private var placeTyped = false
     @State private var placeNames: [String: String] = [:]
+    @State private var travelMode: Components.Schemas.TravelMode?
     @State private var choosingOnMap = false
     @State private var locating = false
     @State private var error: String?
@@ -385,6 +388,7 @@ struct StepComposerView: View {
                         .font(.footnote.monospacedDigit())
                     }
                 }
+                if showsRoute { TravelModePicker(mode: $travelMode) }
                 if let error {
                     Section { Text(error).foregroundStyle(.red) }
                 }
@@ -577,7 +581,7 @@ struct StepComposerView: View {
     }
 
     private func enqueueNew(tripID: Int, media: [UploadQueue.NewMedia]) {
-        let (body, place, coordinate, date) = (bodyText, placeName, coordinate, date)
+        let (body, place, coordinate, date, travelMode) = (bodyText, placeName, coordinate, date, travelMode)
         let uploads = model.uploads
         let accountID = account.id
         Task {
@@ -591,6 +595,7 @@ struct StepComposerView: View {
                 lat: coordinate?.latitude,
                 lon: coordinate?.longitude,
                 occurredAt: date,
+                travelMode: travelMode,
                 media: media
             )
             model.resumeUploads()
