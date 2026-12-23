@@ -172,6 +172,7 @@ data class Step(
     val viewCount: Int? = null,
 ) {
     val hasPlace get() = lat != null && lon != null
+    val position get() = if (lat != null && lon != null) lat to lon else null
 }
 
 /** How someone got to a step from the one before. */

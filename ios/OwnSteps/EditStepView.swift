@@ -15,6 +15,10 @@ struct EditStepView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var bodyText: String
     @State private var placeName: String
+    /// Typed by hand – then a newly picked position doesn't overwrite it.
+    @State private var placeTyped = false
+    @State private var coordinate: CLLocationCoordinate2D?
+    @State private var choosingOnMap = false
     @State private var date: Date
     @State private var captions: [Int: String]
     @State private var legs: [Components.Schemas.TravelLeg]
@@ -32,15 +36,20 @@ struct EditStepView: View {
         _legs = State(initialValue: Self.legs(to: step, in: shown))
         _bodyText = State(initialValue: step.body)
         _placeName = State(initialValue: step.placeName ?? "")
+        _coordinate = State(initialValue: Self.coordinate(of: step))
         _date = State(initialValue: step.occurredAt)
         _captions = State(initialValue: Dictionary(uniqueKeysWithValues: step.photos.map { ($0.id, $0.caption ?? "") }))
     }
 
     private var calendar: TripCalendar { model.calendar(for: account) }
 
-    private var coordinate: CLLocationCoordinate2D? {
+    private static func coordinate(of step: Components.Schemas.Step) -> CLLocationCoordinate2D? {
         guard let lat = step.lat, let lon = step.lon else { return nil }
         return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+    }
+
+    private var moved: Bool {
+        coordinate?.latitude != step.lat || coordinate?.longitude != step.lon
     }
 
     private static func legs(to step: Components.Schemas.Step, in route: Components.Schemas.Route?) -> [Components.Schemas.TravelLeg] {
@@ -52,6 +61,7 @@ struct EditStepView: View {
     private var hasChanges: Bool {
         bodyText != step.body
             || placeName != (step.placeName ?? "")
+            || moved
             || date != step.occurredAt
             || legsChanged
             || !removedPhotos.isEmpty
@@ -68,7 +78,25 @@ struct EditStepView: View {
                 Section {
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                         .environment(\.timeZone, calendar.calendar.timeZone)
-                    TextField("Place (optional)", text: $placeName)
+                    TextField("Place (optional)", text: Binding(
+                        get: { placeName },
+                        set: { placeName = $0; placeTyped = !$0.isEmpty }
+                    ))
+                    Button { choosingOnMap = true } label: {
+                        HStack {
+                            Label("On the map", systemImage: "map")
+                                .foregroundStyle(.primary)
+                            Spacer()
+                            if let coordinate {
+                                Text(StepComposerView.coordinateText(coordinate))
+                                    .font(.footnote.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .sheet(isPresented: $choosingOnMap) {
+                        LocationPickerView(initial: coordinate) { move(to: $0, name: $1) }
+                    }
                 }
 
                 if route != nil { TravelLegsEditor(legs: $legs, near: coordinate) }
@@ -121,6 +149,21 @@ struct EditStepView: View {
         }
     }
 
+    /// Takes over a position picked on the map; its name too, unless one was
+    /// typed by hand.
+    private func move(to picked: CLLocationCoordinate2D, name: String?) {
+        coordinate = picked
+        guard !placeTyped else { return }
+        // The old name belongs to the old place.
+        placeName = name ?? ""
+        guard name == nil else { return }
+        Task {
+            let location = CLLocation(latitude: picked.latitude, longitude: picked.longitude)
+            let found = await CurrentLocation.placeName(for: location)
+            if !placeTyped, coordinate?.latitude == picked.latitude, let found { placeName = found }
+        }
+    }
+
     private func save() {
         run {
             let client = model.client(for: account)
@@ -129,6 +172,8 @@ struct EditStepView: View {
                 body: bodyText,
                 // An empty string clears the place.
                 placeName: placeName.trimmingCharacters(in: .whitespaces),
+                lat: moved ? coordinate?.latitude : nil,
+                lon: moved ? coordinate?.longitude : nil,
                 // The server keeps the time of day from the photos and only
                 // swaps the date.
                 occurredDate: dayChanged ? calendar.calendarDay(of: date) : nil

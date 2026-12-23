@@ -257,25 +257,23 @@ extension Components.Schemas.TravelMode {
     }
 }
 
-/// What the routing service asks for: who made the road, OpenStreetMap's
-/// credit with the licence – Apple's map doesn't give it – and a way to
-/// report mistakes.
+/// What the routing service asks for, in one small line: OpenStreetMap's
+/// credit with the licence – Apple's map doesn't give it – and who made the
+/// road. A tap offers the links, also the one to report mistakes.
 struct RoutingCredit: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 10) {
-                Link(String("Routing: OSRM / FOSSGIS"), destination: URL(string: "https://routing.openstreetmap.de/about.html")!)
-                Link("Fix the map", destination: URL(string: "https://www.openstreetmap.org/fixthemap")!)
-            }
-            HStack(spacing: 10) {
-                Link("© OpenStreetMap contributors", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
-                Link(String("ODbL"), destination: URL(string: "https://opendatacommons.org/licenses/odbl/")!)
-            }
+        Menu {
+            Link("Fix the map", destination: URL(string: "https://www.openstreetmap.org/fixthemap")!)
+            Link("© OpenStreetMap contributors", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
+            Link(String("ODbL"), destination: URL(string: "https://opendatacommons.org/licenses/odbl/")!)
+            Link(String("Routing: OSRM / FOSSGIS"), destination: URL(string: "https://routing.openstreetmap.de/about.html")!)
+        } label: {
+            Text("© OpenStreetMap contributors (ODbL) · FOSSGIS")
+                .font(.system(size: 9))
+                .foregroundStyle(.white.opacity(0.85))
+                .shadow(color: .black.opacity(0.7), radius: 2)
+                .lineLimit(1)
+                .contentShape(.rect)
         }
-        .font(.caption2)
-        .foregroundStyle(.primary)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 14))
     }
 }

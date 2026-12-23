@@ -10,6 +10,7 @@ struct LocationPickerView: View {
     @State private var position: MapCameraPosition
     @State private var center: CLLocationCoordinate2D?
     @State private var query = ""
+    @State private var searching = false
     @State private var results: [MKMapItem] = []
     /// The search result jumped to – its name is used while the pin stays there.
     @State private var chosen: MKMapItem?
@@ -47,7 +48,7 @@ struct LocationPickerView: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            .searchable(text: $query, prompt: Text("Search for a place"))
+            .searchable(text: $query, isPresented: $searching, prompt: Text("Search for a place"))
             .searchSuggestions {
                 ForEach(results, id: \.self) { item in
                     Button { go(to: item) } label: {
@@ -80,7 +81,11 @@ struct LocationPickerView: View {
 
     private func go(to item: MKMapItem) {
         chosen = item
+        // Confirmed before the map has arrived, it's this place all the same.
+        center = item.location.coordinate
         query = ""
+        // An open search hides the button to confirm.
+        searching = false
         withAnimation {
             position = .camera(MapCamera(centerCoordinate: item.location.coordinate, distance: 20_000))
         }

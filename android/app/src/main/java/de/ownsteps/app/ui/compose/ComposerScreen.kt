@@ -219,7 +219,7 @@ private fun PlaceSection(vm: ComposerViewModel, onMap: () -> Unit) {
     }
 }
 
-private fun coordinates(lat: Double, lon: Double) = "%.5f, %.5f".format(lat, lon)
+internal fun coordinates(lat: Double, lon: Double) = "%.5f, %.5f".format(lat, lon)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

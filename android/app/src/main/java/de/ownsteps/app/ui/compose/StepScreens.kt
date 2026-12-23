@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.RestoreFromTrash
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
@@ -29,6 +30,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +49,7 @@ import de.ownsteps.app.api.Variant
 import de.ownsteps.app.data.Account
 import de.ownsteps.app.media.Library
 import de.ownsteps.app.media.LibraryItem
+import de.ownsteps.app.media.Places
 import de.ownsteps.app.model
 import de.ownsteps.app.ui.ConfirmDialog
 import de.ownsteps.app.ui.DateField
@@ -62,10 +65,16 @@ import java.time.LocalDate
 /** Changing a step the server has. Needs a connection – offline, only new steps can be written ([D19]). */
 @Composable
 fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> Unit) {
-    val model = LocalContext.current.model
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val model = context.model
     var step by remember { mutableStateOf<Step?>(null) }
     var body by remember { mutableStateOf("") }
     var place by remember { mutableStateOf("") }
+    /** Typed by hand – then a newly picked position doesn't overwrite it. */
+    var placeTyped by remember { mutableStateOf(false) }
+    var position by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var choosingOnMap by remember { mutableStateOf(false) }
     var day by remember { mutableStateOf(LocalDate.now()) }
     /** Null while the trip doesn't show its real way ([E22]). */
     var savedLegs by remember { mutableStateOf<List<TravelLeg>?>(null) }
@@ -86,6 +95,7 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
             step = it
             body = it.body
             place = it.placeName.orEmpty()
+            position = it.position
             day = calendar.localDate(it.occurredAt)
             it.photos.forEach { photo -> captions[photo.id] = photo.caption.orEmpty() }
         }
@@ -106,6 +116,8 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
                         body = body,
                         // An empty string clears the place.
                         placeName = place.trim(),
+                        lat = position?.first.takeIf { position != current!!.position },
+                        lon = position?.second.takeIf { position != current!!.position },
                         // The server keeps the time of day from the photos and only swaps the date.
                         occurredDate = day.toString().takeIf { day != calendar.localDate(current!!.occurredAt) },
                     ))
@@ -124,8 +136,18 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
         if (current == null) return@FormScreen
         OutlinedTextField(body, { body = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.what_happened)) }, minLines = 4, maxLines = 12)
         DateField(stringResource(R.string.date), day, { day = it })
-        OutlinedTextField(place, { place = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.place_optional)) }, singleLine = true)
-        if (savedLegs != null) TravelLegsField(legs, if (current.hasPlace) current.lat!! to current.lon!! else null, { legs = it })
+        OutlinedTextField(
+            place, { place = it; placeTyped = it.isNotEmpty() }, Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.place_optional)) }, singleLine = true,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = { choosingOnMap = true }) {
+                Icon(Icons.Outlined.Map, null, Modifier.padding(end = 8.dp))
+                Text(stringResource(R.string.on_the_map))
+            }
+            position?.let { (lat, lon) -> Hint(coordinates(lat, lon)) }
+        }
+        if (savedLegs != null) TravelLegsField(legs, position, { legs = it })
         if (current.photos.isNotEmpty()) SectionTitle(stringResource(R.string.photos))
         for (photo in current.photos) {
             val gone = photo.id in removed
@@ -143,6 +165,17 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
         OutlinedButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete_step), color = MaterialTheme.colorScheme.error) }
     }
 
+    if (choosingOnMap) LocationPickerDialog(position, onDismiss = { choosingOnMap = false }) { lat, lon, name ->
+        position = lat to lon
+        if (!placeTyped) {
+            // The old name belongs to the old place.
+            place = name.orEmpty()
+            if (name == null) scope.launch {
+                val found = Places.name(context, lat, lon)
+                if (!placeTyped && position == lat to lon && found != null) place = found
+            }
+        }
+    }
     if (confirmDelete) {
         ConfirmDialog(
             stringResource(R.string.delete_step_title), null, stringResource(R.string.delete_step),
