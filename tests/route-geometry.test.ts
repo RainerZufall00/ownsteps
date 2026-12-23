@@ -103,6 +103,16 @@ describe("the way through a trip", () => {
     expect(lines.filter((line) => line.style === "dashed")).toHaveLength(1);
   });
 
+  it("accepts a track from the outskirts if the places are far apart, not between neighbours", () => {
+    // Steps sit in the middle of town, recordings start at a hotel 8 km out.
+    const hotel: Point = [11.69, 48.14];
+    expect(buildRoute([at(MUNICH), at(NUREMBERG)], [recorded(hotel, NUREMBERG)])).toHaveLength(1);
+    // Two posts in the same town don't make Munich a place of neighbours.
+    expect(buildRoute([at(MUNICH), at([11.581, 48.14]), at(NUREMBERG)], [recorded(hotel, NUREMBERG)])).toHaveLength(1);
+    const dachau: Point = [11.43, 48.26];
+    expect(buildRoute([at(MUNICH), at(dachau)], [recorded(hotel, dachau)])).toHaveLength(2);
+  });
+
   it("joins one file per day", () => {
     const lines = buildRoute([at(MUNICH), at(BERLIN)], [recorded(MUNICH, NUREMBERG), recorded(NUREMBERG, BERLIN)]);
     expect(lines).toHaveLength(1);

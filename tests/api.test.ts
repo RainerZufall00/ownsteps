@@ -773,6 +773,14 @@ describe("the way on the map", () => {
       body: { body: "By boat", travelMode: "ship" },
     });
 
+    const leg = (body: unknown, by = token) =>
+      call("PUT", "/api/v1/steps/{id}/leg", { token: by, params: { id: step.json.id }, body });
+    expect((await leg({ mode: "rocket" })).status).toBe(400);
+    expect((await leg({ mode: "car" }, viewer.token)).status).toBe(403);
+    expect((await leg({})).status).toBe(204);
+    expect((await call("GET", "/api/v1/trips/{id}/route", { token, params })).json.legs).toEqual([]);
+    expect((await leg({ mode: "ship" })).status).toBe(204);
+
     const off = await call("GET", "/api/v1/trips/{id}/route", { token, params });
     expect(off.json).toMatchObject({
       enabled: false,

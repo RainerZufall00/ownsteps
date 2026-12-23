@@ -53,10 +53,7 @@ export async function saveStep(stepId: number, raw: unknown) {
     published: true,
   });
 
-  if (input.travelMode !== undefined) {
-    await setTravelMode(step, input.travelMode);
-    if (input.travelMode) await roadsSoon(step.tripId);
-  }
+  if (input.travelMode !== undefined) await setLeg(stepId, input.travelMode);
 
   for (const photo of step.photos) {
     const caption = input.captions[String(photo.id)];
@@ -85,7 +82,7 @@ export async function createStepFromApp(
     lon?: number | null;
     occurredAt?: string;
     publish: boolean;
-    travelMode?: TravelMode | null;
+    travelMode?: TravelMode;
   },
   /** Language of a place name looked up from the coordinates. */
   language: Locale = DEFAULT_LOCALE,
@@ -137,6 +134,13 @@ export async function createStepFromApp(
   }
 }
 
+/** How the travellers got to this step from the one before; null = not said ([E22]). */
+export async function setLeg(stepId: number, mode: TravelMode | null) {
+  const step = await requireStep(stepId);
+  await setTravelMode(step, mode);
+  if (mode) await roadsSoon(step.tripId);
+}
+
 /** Partial update: fields that aren't sent keep their value. */
 export async function patchStep(
   stepId: number,
@@ -146,7 +150,6 @@ export async function patchStep(
     lat?: number | null;
     lon?: number | null;
     occurredDate?: string;
-    travelMode?: TravelMode | null;
   },
 ) {
   const step = await requireStep(stepId);
@@ -156,7 +159,6 @@ export async function patchStep(
     lat: patch.lat === undefined ? step.lat : patch.lat,
     lon: patch.lon === undefined ? step.lon : patch.lon,
     occurredDate: patch.occurredDate ?? null,
-    travelMode: patch.travelMode,
   });
   return (await getStep(stepId))!;
 }

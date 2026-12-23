@@ -318,7 +318,8 @@ export const stepCreateSchema = z
     occurredAt: isoDateTime.optional(),
     /** False keeps the step a draft until its first photo arrives. */
     publish: z.boolean().default(true),
-    travelMode: travelModeSchema.nullish(),
+    /** How they got here from the step before (feature `route`). */
+    travelMode: travelModeSchema.optional(),
   })
   .meta({ id: "StepCreate" });
 
@@ -330,8 +331,6 @@ export const stepPatchSchema = z
     lon: longitude.nullish(),
     /** Changes the date only; the time of day from the photos is kept. */
     occurredDate: isoDate.optional(),
-    /** How they got here from the step before; null clears it (feature `route`). */
-    travelMode: travelModeSchema.nullish(),
   })
   .meta({ id: "StepPatch" });
 
@@ -413,6 +412,13 @@ export const mediaUploadSchema = z
     caption: z.string().meta({ description: "Shown below the photo or video." }).optional(),
   })
   .meta({ id: "MediaUpload" });
+
+export const legSchema = z
+  .object({
+    /** Left out: not said. Generated clients can't send null. */
+    mode: travelModeSchema.nullish(),
+  })
+  .meta({ id: "LegUpdate" });
 
 export const trackUploadSchema = z
   .object({

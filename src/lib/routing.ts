@@ -63,7 +63,8 @@ export async function fetchRoad(mode: TravelMode, from: Point, to: Point): Promi
     // The road starts at the nearest street; the line should start at the marker.
     const [line] = simplifyTo([simplify([from, ...road, to], TOLERANCE_M)], MAX_POINTS, TOLERANCE_M * 2);
     return line.map(rounded);
-  } catch {
+  } catch (error) {
+    console.warn("[route] the routing service didn't answer:", error instanceof Error ? error.message : error);
     return undefined;
   }
 }

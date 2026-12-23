@@ -8,7 +8,7 @@ import { en } from "@/lib/i18n/en";
 import type { TravelMode } from "@/lib/route-geometry";
 import { addTrack, getRoute, listLegs, refreshRoads } from "@/lib/route";
 import { setShowRoute } from "@/lib/services/route";
-import { createStepFromApp, patchStep, removeStep, saveStep } from "@/lib/services/steps";
+import { createStepFromApp, patchStep, removeStep, saveStep, setLeg } from "@/lib/services/steps";
 import { createTripFor } from "@/lib/services/trips";
 import { getTrip } from "@/lib/trips";
 import { resetDatabase } from "./helpers/db";
@@ -56,7 +56,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function step([lat, lon]: Place, day: number, travelMode: TravelMode | null = null) {
+async function step([lat, lon]: Place, day: number, travelMode?: TravelMode) {
   const { step: created } = await createStepFromApp(tripId, userId, {
     body: "x",
     placeName: "Somewhere",
@@ -92,8 +92,9 @@ describe("the way through a trip", () => {
     await setShowRoute(tripId, true);
     await step(MUNICH, 1);
     const nuremberg = await step(NUREMBERG, 2);
-    await patchStep(nuremberg.id, { travelMode: "bike" });
-    await patchStep(nuremberg.id, { body: "Edited", travelMode: "bike" });
+    await setLeg(nuremberg.id, "bike");
+    await setLeg(nuremberg.id, "bike");
+    await patchStep(nuremberg.id, { body: "Edited" });
     await refreshRoads(tripId);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -158,9 +159,9 @@ describe("the way through a trip", () => {
     const there = await step(BERLIN, 1, "train");
     await saveStep(there.id, { body: "From the web", placeName: "Berlin", lat: "52.52", lon: "13.4" });
     expect(await listLegs(tripId)).toEqual([{ stepId: there.id, mode: "train" }]);
-    await patchStep(there.id, { travelMode: null });
+    await saveStep(there.id, { body: "x", travelMode: null });
     expect(await listLegs(tripId)).toEqual([]);
-    await expect(patchStep(there.id, { travelMode: "rocket" as TravelMode })).rejects.toMatchObject({
+    await expect(saveStep(there.id, { body: "x", travelMode: "rocket" as TravelMode })).rejects.toMatchObject({
       code: "invalid_request",
     });
   });

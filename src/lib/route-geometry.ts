@@ -16,8 +16,14 @@ export type RouteLine = { style: "solid" | "dashed"; points: Line };
 
 const RAD = Math.PI / 180;
 const EARTH_M = 6_371_000;
-/** A track passing a step this closely was there. */
+/** A track passing a step this closely was there … */
 const NEAR_M = 2_000;
+/**
+ * … or closer than this share of the way to the next place: a step sits in
+ * the middle of its town, a recording starts at the hotel on the outskirts.
+ */
+const NEAR_SHARE = 0.1;
+const NEAR_MAX_M = 25_000;
 /** Points on the map for one trip, all tracks together. */
 const MAX_POINTS = 5_000;
 
@@ -128,15 +134,22 @@ export function greatCircle(from: Point, to: Point): Line[] {
 }
 
 /** Where along `line` it passes `place`: first and last piece within reach, or null. */
-function passes(line: Line, place: Point): { first: number; last: number } | null {
+function passes(line: Line, place: Point, reach: number): { first: number; last: number } | null {
   let first = -1;
   let last = -1;
   for (let i = 0; i < line.length - 1; i++) {
-    if (metersToPiece(place, line[i], line[i + 1]) > NEAR_M) continue;
+    if (metersToPiece(place, line[i], line[i + 1]) > reach) continue;
     if (first === -1) first = i;
     last = i;
   }
   return first === -1 ? null : { first, last };
+}
+
+/** How closely a track must pass `place` to have been there. */
+function reachOf(place: Point, steps: RouteStep[]) {
+  // Several steps in the same town are one place.
+  const others = steps.map((step) => meters(place, step.place)).filter((distance) => distance > NEAR_M);
+  return Math.min(Math.max(NEAR_M, NEAR_SHARE * Math.min(...others)), NEAR_MAX_M);
 }
 
 /** Joins what ends where the next one begins, e.g. one file per day. */
@@ -175,7 +188,8 @@ export function buildRoute(steps: RouteStep[], tracks: Line[]): RouteLine[] {
     } else lines.push({ style, points: [...points] });
   };
   chains.forEach((points) => draw("solid", points));
-  const passing = chains.map((line) => steps.map((step) => passes(line, step.place)));
+  const reaches = chains.length > 0 ? steps.map((step) => reachOf(step.place, steps)) : [];
+  const passing = chains.map((line) => steps.map((step, i) => passes(line, step.place, reaches[i])));
 
   for (let i = 1; i < steps.length; i++) {
     const recorded = passing.some((at) => at[i - 1] && at[i] && at[i - 1]!.first <= at[i]!.last);
