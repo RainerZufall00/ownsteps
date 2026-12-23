@@ -127,11 +127,11 @@ struct TripView: View {
             }
             // Frames the route in what the cards leave free, and keeps the
             // map's controls above them.
-            .safeAreaPadding(.bottom, StepPager.height + DayTrack.height + 18)
+            .safeAreaPadding(.bottom, StepPager.height + DayTrack.height + (route?.creditRouting == true ? 38 : 18))
             // Room for the overview bar, so the route isn't framed under it.
             // The markers stand on their coordinate: the northernmost one
             // needs its own height on top of that.
-            .safeAreaPadding(.top, trip?.steps.isEmpty == false ? (route?.creditRouting == true ? 130 : 100) : 0)
+            .safeAreaPadding(.top, trip?.steps.isEmpty == false ? 100 : 0)
             pager
         }
         // Keeps the status bar readable on bright terrain, without an edge.
@@ -143,11 +143,8 @@ struct TripView: View {
         }
         .overlay(alignment: .topLeading) {
             if let trip, !trip.steps.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    TripOverviewBar(account: account, trip: trip, calendar: calendar, staleSince: staleSince) {
-                        showWholeTrip()
-                    }
-                    if route?.creditRouting == true { RoutingCredit() }
+                TripOverviewBar(account: account, trip: trip, calendar: calendar, staleSince: staleSince) {
+                    showWholeTrip()
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
@@ -188,6 +185,11 @@ struct TripView: View {
                 }
                 let items = TimelineItem.items(of: trip, queue: queue, calendar: calendar)
                 if !items.isEmpty {
+                    if route?.creditRouting == true {
+                        RoutingCredit()
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                            .padding(.horizontal, 24)
+                    }
                     DayTrack(
                         items: items,
                         start: calendar.tripStart(startDate: trip.startDate, firstStepAt: items.first?.date),

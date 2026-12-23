@@ -3305,6 +3305,16 @@
           }
         }
       }
+    },
+    "© OpenStreetMap contributors (ODbL) · FOSSGIS": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "© OpenStreetMap-Mitwirkende (ODbL) · FOSSGIS"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

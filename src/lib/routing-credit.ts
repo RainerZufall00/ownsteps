@@ -9,7 +9,7 @@ import type { Dictionary } from "@/lib/i18n/en";
 export function routingCredit(t: Dictionary) {
   const link = (href: string, text: string) => `<a href="${href}" target="_blank" rel="noreferrer">${text}</a>`;
   return (
-    `${link("https://routing.openstreetmap.de/about.html", "Routing: OSRM / FOSSGIS")} · ` +
+    `${link("https://routing.openstreetmap.de/about.html", "Routing: FOSSGIS")} · ` +
     `${link("https://www.openstreetmap.org/copyright", t.routingCredit.contributors)} ` +
     `(${link("https://opendatacommons.org/licenses/odbl/", "ODbL")}) · ` +
     link("https://www.openstreetmap.org/fixthemap", t.routingCredit.fixTheMap)

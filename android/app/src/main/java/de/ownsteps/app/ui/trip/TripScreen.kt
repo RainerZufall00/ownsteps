@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,13 +39,13 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,11 +60,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -162,21 +164,19 @@ fun TripScreen(account: Account, tripId: Long, focusStepId: Long?, navController
             },
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+                val credit = trip?.route?.creditRouting == true
                 // Frames the route in what the cards leave free.
-                val mapPadding = PaddingValues(top = 56.dp, bottom = PagerHeight + TrackHeight + padding.calculateBottomPadding() + 24.dp)
+                val mapPadding = PaddingValues(top = 56.dp, bottom = PagerHeight + TrackHeight + padding.calculateBottomPadding() + if (credit) 44.dp else 24.dp)
                 TripMap(
                     account, trip?.steps.orEmpty(), trip?.route, focusedStep?.id, camera, mapPadding,
                     onSelect = { stepId -> trip?.steps?.firstOrNull { it.id == stepId }?.let { vm.focusedId = TimelineItem.key(it) } },
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (trip != null && trip.steps.isNotEmpty()) {
-                    Column(Modifier.padding(16.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OverviewBar(account, trip, vm, Modifier) {
-                            // The whole trip – and from there back to its main part.
-                            vm.focusedId = null
-                            camera = CameraRequest(null, wholeTrip = !camera.wholeTrip, camera.version + 1)
-                        }
-                        if (trip.route?.creditRouting == true) RoutingCredit()
+                    OverviewBar(account, trip, vm, Modifier.padding(16.dp, 8.dp)) {
+                        // The whole trip – and from there back to its main part.
+                        vm.focusedId = null
+                        camera = CameraRequest(null, wholeTrip = !camera.wholeTrip, camera.version + 1)
                     }
                 }
                 Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -188,6 +188,7 @@ fun TripScreen(account: Account, tripId: Long, focusStepId: Long?, navController
                         trip == null -> Box(Modifier.fillMaxWidth().padding(PagerHeight / 3), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                         items.isEmpty() -> TripCoverCard(account, trip, vm.staleSince)
                         else -> {
+                            if (credit) RoutingCredit(Modifier.align(Alignment.End).padding(horizontal = 24.dp))
                             DayTrack(
                                 items,
                                 start = vm.calendar.tripStart(trip.trip.startDate, items.first().date),
@@ -319,21 +320,30 @@ private fun OverviewBar(account: Account, trip: TripDetail, vm: TripViewModel, m
 }
 
 /**
- * What the routing service asks for ([E22]): who made the road, OpenStreetMap's
- * credit with the licence, and a way to report mistakes.
+ * What the routing service asks for ([E22]), in one small line: OpenStreetMap's
+ * credit with the licence and who made the road. A tap offers the links, also
+ * the one to report mistakes.
  */
 @Composable
-private fun RoutingCredit() {
+internal fun RoutingCredit(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    @Composable
-    fun Link(text: String, url: String) =
-        Text(text, Modifier.clickable { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }, style = MaterialTheme.typography.labelSmall)
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f)) {
-        FlowRow(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Link("Routing: OSRM / FOSSGIS", "https://routing.openstreetmap.de/about.html")
-            Link(stringResource(R.string.osm_contributors), "https://www.openstreetmap.org/copyright")
-            Link("ODbL", "https://opendatacommons.org/licenses/odbl/")
-            Link(stringResource(R.string.fix_the_map), "https://www.openstreetmap.org/fixthemap")
+    var open by remember { mutableStateOf(false) }
+    val contributors = stringResource(R.string.osm_contributors)
+    Box(modifier) {
+        // The map is light in the dark theme too, hence no theme colors.
+        Text(
+            "$contributors (ODbL) · FOSSGIS", Modifier.clickable { open = true }, color = Color.Black.copy(alpha = 0.65f), maxLines = 1,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 12.sp, shadow = Shadow(Color.White, blurRadius = 6f)),
+        )
+        DropdownMenu(open, { open = false }) {
+            for ((text, url) in listOf(
+                stringResource(R.string.fix_the_map) to "https://www.openstreetmap.org/fixthemap",
+                contributors to "https://www.openstreetmap.org/copyright",
+                "ODbL" to "https://opendatacommons.org/licenses/odbl/",
+                "Routing: OSRM / FOSSGIS" to "https://routing.openstreetmap.de/about.html",
+            )) {
+                DropdownMenuItem({ Text(text) }, { open = false; context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) })
+            }
         }
     }
 }
