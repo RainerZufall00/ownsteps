@@ -10,7 +10,8 @@ say where the idea came from; the store listing doesn't.
 Keywords: comma-separated without spaces, and no word that's already in the
 name or subtitle – those count anyway, repeating them only costs characters.
 Nothing that promises what the app doesn't do (no "tracker" or "gps": OwnSteps
-takes places from photos and the current location, it doesn't record a track).
+takes places from photos and the current location; it can import a recorded
+GPX file, but doesn't record a track itself).
 
 ## Shared
 

@@ -79,6 +79,7 @@ src/
 | `POST /api/upload` | Receive photos, process them, update the step |
 | `DELETE /api/upload?photoId=` | Delete a single photo |
 | `POST /api/trips/[id]/cover` | Upload a trip's optional cover image |
+| `POST /api/trips/[id]/tracks` | Import a GPX file ([E22]) |
 | `GET /api/photos/[id]/[variant]` | Serve media to signed-in users, **with access check** |
 | `GET /api/share-media/[token]/[id]/[variant]` | Serve media to share-link guests, the token is the credential |
 | `GET /api/map/[...path]` | Proxy to MapTiler, appends the key on the server |
@@ -129,6 +130,8 @@ erDiagram
     trips ||--o{ photos : owns
     steps ||--o{ photos : shows
     steps ||--o{ step_views : "seen by"
+    steps ||--o| step_legs : "reached by"
+    trips ||--o{ trip_tracks : "imported ways"
     trips ||--o{ immich_albums : "sent to"
 
     users {
@@ -149,6 +152,7 @@ erDiagram
         text share_token UK "24 random bytes"
         int share_enabled
         text share_password_hash "optional extra protection"
+        int show_route "0 = straight lines between the steps"
     }
     steps {
         int id PK
@@ -191,6 +195,20 @@ erDiagram
         int step_id PK
         text viewer PK "device:<id> or web:<hash>"
         int created_at
+    }
+    trip_tracks {
+        int id PK
+        int trip_id FK
+        text name "the GPX file's name"
+        int started_at "authors only, NULL without times"
+        int ended_at
+        text lines "JSON, thinned out, without times"
+    }
+    step_legs {
+        int step_id PK
+        text mode "car, bike, foot, train, ship, flight"
+        text road "JSON from the routing service"
+        text road_key "the two places and mode it belongs to"
     }
     immich_albums {
         int trip_id PK
@@ -1607,6 +1625,50 @@ the trip. As few as possible are left out, jumps under 200 km never count.
 - **The offline album keeps the whole route:** its map is a still image, day
   1 would be missing from it.
 
+### [E22] The real way on the map
+
+Asked for in issue #68. Straight lines between the steps say little about a
+road trip. A trip can now show the way that was really taken, from two
+sources: imported GPX files, and the means of travel chosen for a step.
+`getRoute()` in `src/lib/route.ts` puts both together, for every client.
+
+- **Off by default, switched on per trip** (`trips.show_route`). A track says
+  more than the steps do – where someone slept, when they left. Switched on,
+  it holds for everyone who may see the trip, the share link included.
+- **Import, no recording.** Recording in the background needs the "always"
+  location permission, drains the battery and has gaps when the system ends
+  the app; dedicated apps do it better and export GPX.
+- **Little is kept of a GPX file** (`src/lib/gpx.ts`): the thinned-out lines,
+  the name and the time of the first and last point. Not the file, no times
+  per point. The first and last 500 m are cut off unless the author unticks
+  it, so the map doesn't lead to a front door. Start and end time go to
+  authors only.
+- **A track beats the means of travel**, which fills the gaps
+  (`buildRoute()` in `src/lib/route-geometry.ts`). A track belongs to the leg
+  between two steps if it passes both. "Passes" depends on the distance to
+  the nearest other place: 2 km, or a tenth of that distance, at most 25 km –
+  people upload the photo at the hotel, not where the recording began.
+- **Car, bike and on foot follow the road**, from FOSSGIS's OSRM servers
+  (`routing.openstreetmap.de`): free, no key, at most one request per second
+  (`throttled`), identifying User-Agent, credit and a "Fix the map" link
+  wherever a road from there is shown – their terms ask for all of it. Asked
+  only when a mode, a place or the order of steps changes, never while
+  viewing: the answer is stored, `road_key` says which places it belongs to.
+  Saving waits at most four seconds for it. Unreachable, the leg stays
+  dashed until the next change. `ROUTING=off` – or `GEOCODING=off`, which
+  promises that no coordinates leave – switches it off.
+- **Trains, ships and flights are dashed**: the direction is known, not the
+  way. Flights bend along the great circle. The service has no rail routing.
+- **Its own endpoint** (`GET /trips/{id}/route`), not a field of the trip:
+  the generated Swift client refuses objects with fields it doesn't know, so
+  a new field would have locked out installed apps. For the same reason the
+  means of travel is set through `PUT /steps/{id}/leg`, where a missing mode
+  means "not said" – generated clients can't send `null`. Creating a step
+  takes `travelMode` directly, for steps written offline.
+- **The apps keep the route with their offline copy** and draw straight lines
+  with a server that doesn't know the endpoint.
+- **Not built:** times or speeds from tracks, drawing a way by hand, elevation.
+
 ---
 
 ## 12. Pitfalls
@@ -1924,6 +1986,10 @@ Not verified – be careful when building on these:
   switched-off token answers 404, a password-protected link unlocks in a
   fresh cookie jar and the page then shows the trip. On an iPhone
   (2026-10-10) the icon opened the trip.
+- **The real way in the apps** ([E22]) was built and unit-tested, but never
+  seen on a device: the lines on MapKit and MapLibre, picking GPX files, the
+  credit under the overview bar. The web was checked in Chromium (2026-12-23)
+  with a real road from FOSSGIS, on a blank base map.
 - **The Immich export never ran against a real Immich** – only against a
   fake in the tests and Immich's published API descriptions ([E18]).
 - Automated tests (`npm test`) cover access control, the image pipeline, sign-in basics, the `/api/v1` routes and the exports – not the web UI.

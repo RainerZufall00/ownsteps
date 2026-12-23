@@ -51,6 +51,15 @@ shows up in shared links.
 `GEOCODING=off` keeps every place lookup on your server; place names are then
 typed by hand.
 
+- **Roads between the steps:** a trip that shows its real way can follow the
+  road between two places. The road comes from the
+  [routing service](https://routing.openstreetmap.de/about.html) of the
+  German OpenStreetMap association FOSSGIS – free, without a key, under its
+  [terms of use](https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/).
+  Your server asks it only when an author chose car, bike or on foot for a
+  step, and sends the coordinates of the two places. `ROUTING=off` (or
+  `GEOCODING=off`) switches it off; the map then draws dashed lines there.
+
 ## Sign-in via OIDC (e.g. Pocket ID)
 
 Create an OIDC client with your provider using the callback URL:
@@ -191,3 +200,6 @@ when to move on, pin a version there instead – `:1` takes every 1.x release,
   on the iPhone. The iOS app converts by itself.
 - **Place names come from OpenStreetMap or MapTiler:** coordinates from your
   photos are sent to one of them to name the place, unless `GEOCODING=off`.
+- **Behind your own reverse proxy**, GPX files up to 25 MB must get through
+  `/api/trips/…/tracks` and `/api/v1/trips/…/tracks`, like photos and videos
+  through the other upload paths.

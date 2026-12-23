@@ -73,6 +73,18 @@ Once the video is handed to the browser's own view via the fullscreen button,
 the browser only shows the video – caption and arrows are back only after
 leaving it.
 
+**The real way instead of straight lines** is switched on per trip, in the
+trip's settings ("Show the real way") – on the web and in both apps. Everyone
+who sees the trip then sees it, also through the share link. It comes from two
+places:
+
+- **GPX files** from a tracking app, imported in the trip's settings. OwnSteps
+  keeps only the line, cuts off the first and last 500 m unless you untick
+  that, and records nothing itself.
+- **How you got to a step:** choose it when writing or editing the step. By
+  car, bike or on foot the line follows the road from the step before; train,
+  ship and plane are dashed. Where there's a GPX file, it wins.
+
 The **map view** has a strip at the bottom for paging through the steps – the
 map follows along. A second tap jumps to the step. It keeps its distance from
 the bottom edge of the screen, because that's where the system's swipe area
