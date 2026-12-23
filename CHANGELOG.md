@@ -10,6 +10,8 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+## [0.8.1] – 2026-12-23
+
 ### Added
 
 - Apps: when editing a step, its place can be picked on the map. Before, only
@@ -464,7 +466,8 @@ The first public version.
 - Follow trips as a reader through an invitation link, with notifications
   about new steps; authors hear about new comments.
 
-[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.7...v0.8.0
 [0.7.7]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.6...v0.7.7
 [0.7.6]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.5...v0.7.6
