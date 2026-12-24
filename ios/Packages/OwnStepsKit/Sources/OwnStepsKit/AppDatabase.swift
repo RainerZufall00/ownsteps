@@ -138,6 +138,15 @@ public final class AppDatabase: Sendable {
                 t.add(column: "legs", .text)
             }
         }
+        migrator.registerMigration("v7_reactions") { db in
+            // The reactions to a trip's steps ([E23]), next to `trip_detail`.
+            try db.create(table: "trip_reactions") { t in
+                t.column("account_id", .text).notNull()
+                t.column("trip_id", .integer).notNull()
+                t.column("json", .blob).notNull()
+                t.primaryKey(["account_id", "trip_id"])
+            }
+        }
         return migrator
     }
 }

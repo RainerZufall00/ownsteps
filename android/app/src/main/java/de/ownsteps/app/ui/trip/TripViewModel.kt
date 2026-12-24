@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.ownsteps.app.api.ApiError
 import de.ownsteps.app.api.Comment
+import de.ownsteps.app.api.Reaction
 import de.ownsteps.app.api.Step
 import de.ownsteps.app.api.TripDetail
 import de.ownsteps.app.api.TripFields
@@ -205,6 +206,22 @@ class TripViewModel(private val app: Application, val account: Account, val trip
     suspend fun comment(step: Step, text: String, replyTo: Comment?) {
         model.withClient(account) { it.comment(step.id, text.trim(), replyTo?.id) }
         load()
+    }
+
+    /** Tapping the reaction one already has takes it back ([E23]). Shown at once, then as the server has it. */
+    fun react(stepId: Long, reaction: Reaction) {
+        val before = trip?.reactions ?: return
+        val mine = reaction.takeIf { it != before.of(stepId)?.mine }
+        trip = trip?.copy(reactions = before.with(stepId, mine))
+        act {
+            try {
+                model.withClient(account) { it.react(stepId, mine) }
+            } finally {
+                // Also after a failure: back to what the server has, or had.
+                val now = runCatching { model.client(account).reactions(tripId) }.getOrNull() ?: before
+                trip = trip?.copy(reactions = now)
+            }
+        }
     }
 
     /** Needs a connection, like every change to what the server has ([D19]). */

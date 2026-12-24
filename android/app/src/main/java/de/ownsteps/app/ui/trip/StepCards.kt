@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import de.ownsteps.app.R
 import de.ownsteps.app.api.Step
+import de.ownsteps.app.api.TripReactions
 import de.ownsteps.app.api.Variant
 import de.ownsteps.app.data.Account
 import de.ownsteps.app.data.PendingUpload
@@ -101,6 +102,7 @@ fun StepPager(
     queue: UploadSnapshot,
     progress: Map<String, Float>,
     showViews: Boolean,
+    reactions: TripReactions?,
     focusedId: String?,
     onFocus: (String) -> Unit,
     onOpen: (Step) -> Unit,
@@ -150,6 +152,7 @@ fun StepPager(
                     account, item.step, item.day, calendar,
                     pendingCount = queue.uploadsByStepId[item.step.id]?.size ?: 0,
                     views = if (showViews) item.step.viewCount else null,
+                    reactions = reactions?.of(item.step.id),
                     onClick = { onOpen(item.step) },
                 )
                 is TimelineItem.Local -> LocalStepCard(item.local, item.day, calendar, progress)
@@ -160,7 +163,7 @@ fun StepPager(
 
 /** A step in the pager: its first photo, day and place, the start of the text. */
 @Composable
-private fun StepPreviewCard(account: Account, step: Step, day: Int?, calendar: TripCalendar, pendingCount: Int, views: Int?, onClick: () -> Unit) {
+private fun StepPreviewCard(account: Account, step: Step, day: Int?, calendar: TripCalendar, pendingCount: Int, views: Int?, reactions: TripReactions.OfStep?, onClick: () -> Unit) {
     ElevatedCard(onClick = onClick, shape = CardShape, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.padding(8.dp).fillMaxSize()) {
             step.photos.firstOrNull()?.let { photo ->
@@ -183,7 +186,7 @@ private fun StepPreviewCard(account: Account, step: Step, day: Int?, calendar: T
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                StepCounts(step.photos.size + pendingCount, step.comments.size, views)
+                StepCounts(step.photos.size + pendingCount, step.comments.size, views, reactions)
             }
         }
     }

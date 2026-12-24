@@ -58,6 +58,7 @@ enum ErrorText {
         case "comment_name_too_long": String(localized: "That name is too long.")
         case "comment_empty": String(localized: "Please write something first.")
         case "comment_too_long": String(localized: "The comment is too long.")
+        case "reactions_off": String(localized: "Reactions are switched off for this trip.")
         case "comment_rate_limited": String(localized: "That was a lot of comments. Please wait a moment.")
         case "comment_not_found": String(localized: "This comment no longer exists.")
         case "viewer_not_found": String(localized: "This reader no longer exists.")

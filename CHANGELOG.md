@@ -12,7 +12,7 @@ where it isn't obvious.
 
 ### Added
 
-- Web: react to a step with ❤️ 👍 😂 or 😮 – one tap, no name needed, also
+- Web and apps: react to a step with ❤️ 👍 😂 or 😮 – one tap, no name needed, also
   through the share link. Everyone sees the numbers, authors also who it was.
   Reactions are on for every trip; switch them off in the trip's settings.
 - API: `GET /api/v1/trips/{id}/reactions` and

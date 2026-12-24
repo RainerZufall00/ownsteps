@@ -117,6 +117,13 @@
     <string name="remove_all_readers_text">Mit dem Link können sie wieder folgen, außer du erzeugst im Web einen neuen.</string>
     <string name="reader_seen">zuletzt %1$s</string>
     <string name="reader_since">seit %1$s</string>
+    <string name="reactions">Reaktionen</string>
+    <string name="allow_reactions">Reaktionen erlauben</string>
+    <string name="allow_reactions_hint">Alle, die die Reise sehen, können mit einem Tipp auf eine Station reagieren, auch über den Teilen-Link. Ausschalten blendet die Reaktionen nur aus.</string>
+    <string name="reaction_heart">Herz</string>
+    <string name="reaction_thumbs_up">Daumen hoch</string>
+    <string name="reaction_laugh">Lachend</string>
+    <string name="reaction_wow">Staunend</string>
     <string name="route">Der Weg auf der Karte</string>
     <string name="show_route">Echten Weg zeigen</string>
     <string name="show_route_hint">Die Karte folgt dann eurem Weg statt geraden Linien. Alle, die die Reise sehen, sehen ihn auch, auch über den Teilen-Link.</string>
@@ -254,6 +261,7 @@
     <string name="problem_comment_name_too_long">Der Name ist zu lang.</string>
     <string name="problem_comment_empty">Bitte schreib zuerst etwas.</string>
     <string name="problem_comment_too_long">Der Kommentar ist zu lang.</string>
+    <string name="problem_reactions_off">Reaktionen sind für diese Reise ausgeschaltet.</string>
     <string name="problem_comment_rate_limited">Das waren viele Kommentare. Bitte warte einen Moment.</string>
     <string name="problem_comment_not_found">Den Kommentar gibt es nicht mehr.</string>
     <string name="problem_viewer_not_found">Diesen Leser gibt es nicht mehr.</string>
@@ -284,6 +292,10 @@
     <plurals name="news_unread">
         <item quantity="one">Neuigkeiten, %1$d ungelesen</item>
         <item quantity="other">Neuigkeiten, %1$d ungelesen</item>
+    </plurals>
+    <plurals name="visitors">
+        <item quantity="one">%1$d Besucher</item>
+        <item quantity="other">%1$d Besucher</item>
     </plurals>
     <plurals name="comments">
         <item quantity="one">%1$d Kommentar</item>

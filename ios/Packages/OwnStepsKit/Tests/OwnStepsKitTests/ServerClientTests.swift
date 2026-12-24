@@ -44,6 +44,13 @@ let routeJSON = """
  "legs":[{"stepId":5,"legs":[{"mode":"car","to":{"name":"Airport","lat":48.35,"lon":11.79}},{"mode":"flight"}]}]}
 """
 
+/// "party" is a reaction only a newer server knows.
+let reactionsJSON = """
+{"enabled":true,"steps":[{"stepId":5,"mine":"heart",
+ "counts":[{"reaction":"heart","count":2},{"reaction":"party","count":1}],
+ "people":[{"reaction":"heart","name":"Grandma"},{"reaction":"heart"}]}]}
+"""
+
 @Suite struct ServerClientTests {
     let base = URL(string: "https://trips.example.com")!
 
@@ -134,6 +141,46 @@ let routeJSON = """
         // Empty means "not said".
         try await client.setLegs(stepID: 5, [])
         #expect(transport.bodies["setLegs"]?.contains("mode") == false)
+    }
+
+    @Test func readsReactions() async throws {
+        let transport = StubTransport()
+        transport.responses["getReactions"] = (200, "application/json", reactionsJSON)
+        let client = ServerClient(baseURL: base, transport: transport)
+        let reactions = try #require(try await client.reactions(tripID: 3))
+        #expect(transport.requests.first?.path == "/api/v1/trips/3/reactions")
+        let step = try #require(reactions.of(stepID: 5))
+        #expect(step.own == .heart)
+        #expect(step.count(.heart) == 2)
+        #expect(step.people?.map(\.name) == ["Grandma", nil])
+        // Nobody reacted yet.
+        #expect(reactions.of(stepID: 6)?.count(.wow) == 0)
+
+        // Servers before 1.2 answer with a web page.
+        #expect(try await ServerClient(baseURL: base, transport: StubTransport()).reactions(tripID: 3) == nil)
+    }
+
+    @Test func showsAnOwnReactionBeforeTheServerAnswers() throws {
+        let before = try JSONDecoder().decode(Components.Schemas.TripReactions.self, from: Data(reactionsJSON.utf8))
+        let replaced = try #require(before.with(stepID: 5, own: .wow).of(stepID: 5))
+        #expect(replaced.count(.heart) == 1)
+        #expect(replaced.count(.wow) == 1)
+        #expect(replaced.own == .wow)
+        #expect(before.with(stepID: 5, own: nil).of(stepID: 5)?.count(.heart) == 1)
+        #expect(before.with(stepID: 6, own: .laugh).of(stepID: 6)?.count(.laugh) == 1)
+        #expect(Components.Schemas.TripReactions(enabled: false, steps: []).of(stepID: 5) == nil)
+    }
+
+    @Test func reactsAndTakesItBack() async throws {
+        let transport = StubTransport()
+        transport.responses["react"] = (204, "application/json", "")
+        transport.responses["removeReaction"] = (204, "application/json", "")
+        let client = ServerClient(baseURL: base, transport: transport)
+        try await client.react(stepID: 5, .thumbsUp)
+        try await client.react(stepID: 5, nil)
+        #expect(transport.requests.map(\.path) == ["/api/v1/steps/5/reaction", "/api/v1/steps/5/reaction"])
+        #expect(transport.requests.map(\.method) == [.put, .delete])
+        #expect(transport.bodies["react"]?.contains("thumbs_up") == true)
     }
 
     @Test func buildsTheOIDCStartURL() throws {

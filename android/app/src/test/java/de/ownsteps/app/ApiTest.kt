@@ -12,6 +12,8 @@ import de.ownsteps.app.api.Invite
 import de.ownsteps.app.api.OidcCallback
 import de.ownsteps.app.api.Photo
 import de.ownsteps.app.api.Pkce
+import de.ownsteps.app.api.Reaction
+import de.ownsteps.app.api.ReactionSet
 import de.ownsteps.app.api.Route
 import de.ownsteps.app.api.ServerAddress
 import de.ownsteps.app.api.ServerClient
@@ -27,6 +29,7 @@ import de.ownsteps.app.api.StepCreate
 import de.ownsteps.app.api.Trip
 import de.ownsteps.app.api.TripDetail
 import de.ownsteps.app.api.TripFields
+import de.ownsteps.app.api.TripReactions
 import de.ownsteps.app.api.Viewer
 import de.ownsteps.app.api.ViewerToken
 import kotlinx.coroutines.test.runTest
@@ -164,6 +167,11 @@ class ContractTest {
         check(StepCreate.serializer(), "StepCreate")
         check(LegsUpdate.serializer(), "LegsUpdate")
         check(Track.serializer(), "Track")
+        check(TripReactions.serializer(), "TripReactions")
+        check(TripReactions.OfStep.serializer(), "StepReactions")
+        check(TripReactions.Count.serializer(), "ReactionCount")
+        check(TripReactions.Person.serializer(), "ReactionPerson")
+        check(ReactionSet.serializer(), "ReactionSet")
         check(TripFields.serializer(), "TripPatch")
         check(StepPatch.serializer(), "StepPatch")
     }
@@ -224,6 +232,11 @@ class ServerClientTest {
                     "tracks":[{"id":1,"tripId":3,"name":"a.gpx","startedAt":null,"endedAt":null}],
                     "legs":[{"stepId":5,"legs":[{"mode":"car","to":{"name":"Airport","lat":48.35,"lon":11.79}},{"mode":"flight"}]},{"stepId":6,"legs":[{"mode":"teleport"}]}]}""",
             ).build())
+            // "party" is a reaction only a newer server knows.
+            server.enqueue(MockResponse.Builder().body(
+                """{"enabled":true,"steps":[{"stepId":5,"mine":"heart","counts":[{"reaction":"heart","count":2},{"reaction":"party","count":1}],
+                    "people":[{"reaction":"heart","name":"Grandma"},{"reaction":"heart"}]}]}""",
+            ).build())
             server.start()
             val trip = ServerClient(server.url("/"), "osa_secret", OkHttpClient()).trip(3)
             val route = trip.route!!
@@ -231,6 +244,10 @@ class ServerClientTest {
             assertEquals(listOf(listOf(TravelMode.CAR, TravelMode.FLIGHT), listOf(null)), route.legs.map { it.legs.map(TravelLeg::mode) })
             assertEquals(TravelStop("Airport", 48.35, 11.79), route.legs[0].legs[0].to)
             assertEquals("a.gpx", route.tracks.single().name)
+            val reactions = trip.reactions!!.of(5)!!
+            assertEquals(Reaction.HEART, reactions.mine)
+            assertEquals(2, reactions.count(Reaction.HEART))
+            assertEquals(listOf("Grandma", null), reactions.people.map { it.name })
             assertEquals(trip, ApiJson.decodeFromString(TripDetail.serializer(), ApiJson.encodeToString(TripDetail.serializer(), trip)))
         }
     }
@@ -238,12 +255,36 @@ class ServerClientTest {
     @Test fun `an older server has no way to show`() = runTest {
         MockWebServer().use { server ->
             server.enqueue(detail())
-            server.enqueue(MockResponse.Builder().code(404).body("<html>404</html>").build())
+            repeat(2) { server.enqueue(MockResponse.Builder().code(404).body("<html>404</html>").build()) }
             server.start()
             val trip = ServerClient(server.url("/"), "osa_secret", OkHttpClient()).trip(3)
             assertEquals("Norway", trip.trip.title)
             assertNull(trip.route)
+            assertNull(trip.reactions)
         }
+    }
+
+    @Test fun `reacts to a step and takes it back`() = runTest {
+        MockWebServer().use { server ->
+            repeat(2) { server.enqueue(MockResponse.Builder().code(204).build()) }
+            server.start()
+            val client = ServerClient(server.url("/"), "osv_secret", OkHttpClient())
+            client.react(5, Reaction.THUMBS_UP)
+            client.react(5, null)
+            val put = server.takeRequest()
+            assertEquals("PUT /api/v1/steps/5/reaction", "${put.method} ${put.url.encodedPath}")
+            assertEquals("""{"reaction":"thumbs_up"}""", put.body!!.utf8())
+            assertEquals("DELETE", server.takeRequest().method)
+        }
+    }
+
+    @Test fun `shows an own reaction before the server answers`() {
+        val before = TripReactions(true, listOf(TripReactions.OfStep(5, listOf(TripReactions.Count(Reaction.HEART, 2)), Reaction.HEART)))
+        val replaced = before.with(5, Reaction.WOW).of(5)!!
+        assertEquals(listOf(1, 1), listOf(replaced.count(Reaction.HEART), replaced.count(Reaction.WOW)))
+        assertEquals(1, before.with(5, null).of(5)!!.count(Reaction.HEART))
+        assertEquals(1, before.with(6, Reaction.LAUGH).of(6)!!.count(Reaction.LAUGH))
+        assertNull(TripReactions(false).of(5))
     }
 
     @Test fun `sends GPX files and the means of travel`() = runTest {
