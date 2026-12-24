@@ -13,13 +13,16 @@ import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.lang.reflect.Proxy
 import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 class UploadQueueRetryTest {
     @get:Rule val folder = TemporaryFolder()
@@ -41,15 +44,21 @@ class UploadQueueRetryTest {
     }
 
     /** A queue holding [steps] and [uploads], with nothing waiting out a backoff. */
-    private fun queue(steps: List<PendingStep>, uploads: List<PendingUpload> = emptyList(), client: (String) -> ServerClient): UploadQueue {
+    private fun queue(
+        steps: List<PendingStep>,
+        uploads: List<PendingUpload> = emptyList(),
+        updates: MutableList<PendingUpload> = mutableListOf(),
+        client: (String) -> ServerClient,
+    ): UploadQueue {
         val due = uploads.toMutableList()
         val dao = Proxy.newProxyInstance(QueueDao::class.java.classLoader, arrayOf(QueueDao::class.java)) { _, method, arguments ->
             when (method.name) {
                 "stepsToCreate" -> steps
                 "dueUploads" -> due.toList()
                 // Failed or put off: no longer due.
-                "update" -> (arguments[0] as? PendingUpload)?.takeIf { it.state != PendingUpload.State.UPLOADING }
+                "update" -> (arguments[0] as? PendingUpload)?.also(updates::add)?.takeIf { it.state != PendingUpload.State.UPLOADING }
                     ?.let { changed -> due.removeAll { it.clientUuid == changed.clientUuid } }
+                "deleteUpload" -> due.removeAll { it.clientUuid == arguments[0] }.let {}
                 "nextRetry" -> null
                 else -> Unit
             }
@@ -80,6 +89,57 @@ class UploadQueueRetryTest {
             assertEquals(now + 30_000, queue(listOf(step("a", age = 1_000))) { client }.process())
             assertEquals(now + 600_000, queue(listOf(step("a", age = 600_000))) { client }.process())
             assertEquals(now + 3_600_000, queue(listOf(step("a", age = 9_000_000))) { client }.process())
+        }
+    }
+
+    @Test fun `goes on where a large upload broke off`() = runTest {
+        val part = 8 * 1024 * 1024
+        val bytes = Random(1).nextBytes(part * 2 + 1000)
+        val video = upload("a").copy(fileName = "a.mp4", mime = "video/mp4", durationMs = 5000, attempts = 4)
+        folder.root.resolve("a.mp4").writeBytes(bytes)
+        fun json(text: String) = MockResponse.Builder().code(200).body(text).build()
+        val ok = MockResponse.Builder().code(204).build()
+        MockWebServer().use { server ->
+            server.start()
+            val client = ServerClient(server.url("/"), "osa_secret", OkHttpClient())
+            server.enqueue(json("""{"partBytes":$part,"parts":[],"done":false}"""))
+            server.enqueue(ok)
+            server.enqueue(MockResponse.Builder().code(503).build())
+            val updates = mutableListOf<PendingUpload>()
+            queue(emptyList(), listOf(video), updates) { client }.process()
+            assertEquals("GET /api/v1/uploads/upload-a", server.takeRequest().let { "${it.method} ${it.url.encodedPath}" })
+            assertArrayEquals(bytes.copyOf(part), server.takeRequest().body!!.toByteArray())
+            assertEquals("PUT /api/v1/uploads/upload-a/1", server.takeRequest().let { "${it.method} ${it.url.encodedPath}" })
+            // It got further, so the wait starts small again.
+            assertEquals(1 to now + 30_000, updates.last().let { it.attempts to it.notBefore })
+
+            server.enqueue(json("""{"partBytes":$part,"parts":[0],"done":false}"""))
+            repeat(2) { server.enqueue(ok) }
+            server.enqueue(json("""{"photo":{"id":7}}"""))
+            queue(emptyList(), listOf(video)) { client }.process()
+            server.takeRequest()
+            assertArrayEquals(bytes.copyOfRange(part, 2 * part), server.takeRequest().body!!.toByteArray())
+            assertArrayEquals(bytes.copyOfRange(2 * part, bytes.size), server.takeRequest().body!!.toByteArray())
+            val last = server.takeRequest()
+            assertEquals("/api/v1/steps/9/media", last.url.encodedPath)
+            val form = last.body!!.utf8()
+            for (field in listOf("uploadId" to "upload-a", "size" to "${bytes.size}", "mimeType" to "video/mp4", "durationMs" to "5000")) {
+                assertTrue(field.first, Regex("name=\"${field.first}\"[^-]*?\r\n\r\n${field.second}\r\n").containsMatchIn(form))
+            }
+            assertFalse(form.contains("name=\"file\""))
+        }
+    }
+
+    @Test fun `sends a large file whole to an older server`() = runTest {
+        val video = upload("a").copy(fileName = "a.mp4", mime = "video/mp4")
+        folder.root.resolve("a.mp4").writeBytes(ByteArray(9 * 1024 * 1024))
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse.Builder().code(404).body("<html></html>").build())
+            server.enqueue(MockResponse.Builder().code(201).body("""{"photo":{"id":7}}""").build())
+            queue(emptyList(), listOf(video)) { ServerClient(server.url("/"), "osa_secret", OkHttpClient()) }.process()
+            server.takeRequest()
+            assertTrue(server.takeRequest().bodySize > 9 * 1024 * 1024)
         }
     }
 

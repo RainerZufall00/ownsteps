@@ -192,6 +192,8 @@ export const de: Dictionary = {
     preparingVideo: "Video wird vorbereitet …",
     tooLarge: "{name}: {size} MB – erlaubt sind {limit} MB.",
     connectionLost: "Verbindung unterbrochen",
+    reconnecting: "Verbindung unterbrochen – es geht weiter, sobald sie wieder da ist …",
+    continueLater: "Verbindung unterbrochen. Wähle dieselbe Datei noch einmal, dann geht es dort weiter, wo es aufgehört hat.",
     uploadFailed: "Upload fehlgeschlagen",
     bodyLabel: "Was ist passiert?",
     bodyPlaceholder: "Erzähl von diesem Tag …",
@@ -458,6 +460,7 @@ export const de: Dictionary = {
     poster_missing: "Vorschaubild fehlt – Video konnte nicht gelesen werden.",
     media_unprocessable:
       "Bild konnte nicht verarbeitet werden (bei iPhone-Fotos hilft das Format „Maximale Kompatibilität“).",
+    upload_incomplete: "Es fehlen Teile der Datei. Bitte noch einmal hochladen.",
     invalid_request: "Ungültige Anfrage.",
     author_only: "Nur für angemeldete Autoren.",
     auth_code_invalid: "Die Anmeldung ist abgelaufen. Bitte erneut versuchen.",

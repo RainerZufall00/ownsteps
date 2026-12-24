@@ -132,8 +132,8 @@ final class FakeTransport: UploadTransport, @unchecked Sendable {
 
     var started: [(request: URLRequest, body: URL, id: String)] { lock.withLock { _started } }
 
-    func start(request: URLRequest, bodyFile: URL, uploadID: String) async {
-        lock.withLock { _started.append((request, bodyFile, uploadID)) }
+    func start(_ jobs: [UploadJob]) async {
+        lock.withLock { _started += jobs.map { ($0.request, $0.bodyFile, $0.id) } }
     }
 
     func activeUploadIDs() async -> Set<String> { active }
@@ -191,11 +191,14 @@ let stepJSON = """
                      durationMs: video ? 5000 : nil, assetID: "asset-\(name)", caption: caption)
     }
 
-    func makeQueue(server: StubTransport, transport: FakeTransport, clock: TestClock) throws -> UploadQueue {
+    func makeQueue(
+        server: StubTransport, transport: FakeTransport, clock: TestClock, partsFrom: Int64 = 1 << 20
+    ) throws -> UploadQueue {
         UploadQueue(
             database: try AppDatabase.inMemory(),
             directory: directory,
             transport: transport,
+            partsFrom: partsFrom,
             now: { clock.now },
             clientFor: { _ in
                 ServerClient(baseURL: URL(string: "https://trips.example.com")!, token: "osa_t", transport: server)
@@ -396,6 +399,115 @@ let stepJSON = """
         let step = try #require(try queue.snapshot(accountID: account, tripID: 1).localSteps.first?.step)
         #expect(step.publish == false)
         #expect(step.placeName == nil)
+    }
+
+    /// "bytes of clip" in parts of five: "bytes", " of c", "lip".
+    @Test func goesOnWhereALargeUploadBrokeOff() async throws {
+        let server = StubTransport()
+        server.responses["getInfo"] = (200, "application/json", infoJSON.replacing("\"changes\"]", with: "\"upload-parts\"]"))
+        func has(_ parts: String) {
+            server.responses["getUploadStatus"] = (200, "application/json", #"{"partBytes":5,"parts":[\#(parts)],"done":false}"#)
+        }
+        let transport = FakeTransport()
+        let clock = TestClock()
+        let queue = try makeQueue(server: server, transport: transport, clock: clock, partsFrom: 5)
+        has("")
+        try await queue.enqueueMedia(accountID: account, tripID: 1, stepID: 42, media: [try media("clip", video: true)])
+        await queue.process()
+
+        let id = try #require(try queue.snapshot(accountID: account, tripID: 1).uploadsByStepID[42]?.first?.id)
+        #expect(transport.started.map(\.id) == ["\(id)/0/0/3", "\(id)/1/0/3", "\(id)/2/0/3"])
+        #expect(transport.started[1].request.url?.path() == "/api/v1/uploads/\(id)/1")
+        #expect(transport.started[1].request.httpMethod == "PUT")
+        #expect(try transport.started.map { try String(contentsOf: $0.body, encoding: .utf8) } == ["bytes", " of c", "lip"])
+
+        // The last part running decides: the first got through …
+        transport.active = ["\(id)/1/0/3"]
+        await queue.handleCompletion(uploadID: "\(id)/0/0/3", statusCode: 204, body: nil, error: nil)
+        #expect(transport.started.count == 3)
+        await queue.reconcile()
+        #expect(try queue.snapshot(accountID: account, tripID: 1).uploadsByStepID[42]?.first?.state == .uploading)
+        // … the second didn't, so it waits.
+        transport.active = []
+        has("0,2")
+        await queue.handleCompletion(uploadID: "\(id)/1/0/3", statusCode: nil, body: nil, error: URLError(.networkConnectionLost))
+        let waiting = try #require(try queue.snapshot(accountID: account, tripID: 1).uploadsByStepID[42]?.first)
+        #expect(waiting.state == .queued)
+        #expect(waiting.attempts == 1)
+
+        clock.now += 31
+        await queue.process()
+        #expect(transport.started.dropFirst(3).map(\.id) == ["\(id)/1/2/3"])
+        #expect(try String(contentsOf: transport.started[3].body, encoding: .utf8) == " of c")
+
+        // Everything there: the request that puts it together.
+        has("0,1,2")
+        await queue.handleCompletion(uploadID: "\(id)/1/2/3", statusCode: 204, body: nil, error: nil)
+        let last = try #require(transport.started.last)
+        #expect(last.id == id)
+        #expect(last.request.url?.path() == "/api/v1/steps/42/media")
+        let form = try String(contentsOf: last.body, encoding: .utf8)
+        #expect(form.contains("name=\"uploadId\"\r\n\r\n\(id)"))
+        #expect(form.contains("name=\"size\"\r\n\r\n13"))
+        #expect(form.contains("name=\"poster\""))
+        #expect(!form.contains("name=\"file\""))
+
+        // The server lost them: sent again, not given up.
+        await queue.handleCompletion(uploadID: id, statusCode: 409, body: Data(#"{"code":"upload_incomplete"}"#.utf8), error: nil)
+        #expect(try queue.snapshot(accountID: account, tripID: 1).uploadsByStepID[42]?.first?.state == .queued)
+        await queue.handleCompletion(uploadID: id, statusCode: 201, body: Data(#"{"photo":{"id":7}}"#.utf8), error: nil)
+        #expect(try queue.hasPending(accountID: account) == false)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false)).isEmpty)
+    }
+
+    @Test func sendsALargeFileWholeToAnOlderServer() async throws {
+        let server = StubTransport()
+        server.responses["getInfo"] = (200, "application/json", infoJSON.replacing("\"changes\"]", with: "\"upload-parts\"]"))
+        server.responses["getUploadStatus"] = (200, "application/json", #"{"partBytes":5,"parts":[],"done":false}"#)
+        let transport = FakeTransport()
+        let clock = TestClock()
+        let queue = try makeQueue(server: server, transport: transport, clock: clock, partsFrom: 5)
+        try await queue.enqueueMedia(accountID: account, tripID: 1, stepID: 42, media: [try media("clip", video: true)])
+        await queue.process()
+        await queue.handleCompletion(uploadID: transport.started[0].id, statusCode: 503, body: nil, error: nil)
+
+        // Back on an older version: the parts are one file again.
+        server.responses["getInfo"] = (200, "application/json", infoJSON)
+        clock.now += 31
+        await queue.process()
+        #expect(transport.started.count == 4)
+        let body = try String(contentsOf: transport.started[3].body, encoding: .utf8)
+        #expect(body.contains("\r\n\r\nbytes of clip\r\n"))
+    }
+
+    @Test func splitsWithAnotherSizeAndAfterAnInterruption() async throws {
+        let files = QueueFiles(directory: directory)
+        let upload = try files.adopt(
+            media("clip"), accountID: account, tripID: 1, index: 0, stepClientUUID: nil, now: Date()
+        )
+        func parts(_ size: Int) throws -> [String] {
+            try (0..<files.split(upload, partBytes: size)).map {
+                try String(contentsOf: files.partURL(upload, $0, partBytes: size), encoding: .utf8)
+            }
+        }
+        #expect(try parts(5) == ["bytes", " of c", "lip"])
+        #expect(try parts(5) == ["bytes", " of c", "lip"])
+        #expect(try parts(4) == ["byte", "s of", " cli", "p"])
+        // Stopped after the last two parts: the rest is still in the file.
+        for part in [0, 1] { try FileManager.default.removeItem(at: files.partURL(upload, part, partBytes: 4)) }
+        try Data("bytes of".utf8).write(to: files.url(upload.fileName))
+        #expect(try parts(4) == ["byte", "s of", " cli", "p"])
+        #expect(try parts(13) == ["bytes of clip"])
+    }
+
+    @Test func addsUpTheProgressOfParts() {
+        var progress = PartProgress()
+        let first = UploadPartID(uploadID: "a", part: 1, stored: 2, count: 4)
+        #expect(UploadPartID(first.description) == first)
+        #expect(UploadPartID("a") == nil)
+        #expect(progress.report(first, 0.5) == 0.625)
+        #expect(progress.report(UploadPartID(uploadID: "a", part: 3, stored: 2, count: 4), 0.5) == 0.75)
+        #expect(progress.report(UploadPartID(uploadID: "a", part: 3, stored: 3, count: 4), 0) == 0.75)
     }
 
     @Test func requeuesUploadsTheSystemForgot() async throws {

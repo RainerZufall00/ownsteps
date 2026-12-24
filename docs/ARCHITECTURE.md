@@ -925,7 +925,8 @@ In front of that sit two limits OwnSteps doesn't know about and that show up
 differently: the **reverse proxy** (nginx `client_max_body_size`, with
 Pangolin the tunnel's setting) aborts with `413`, and its **timeout** cuts
 long uploads over a thin connection. An upload that fails without an app log
-line almost always got stuck there.
+line almost always got stuck there. Files over 8 MB therefore go in parts,
+each a small request of its own ([E25]).
 
 ---
 
@@ -1745,6 +1746,34 @@ and the map.
   until they're dropped, so the pointer never loses its element. The arrow
   keys do the same.
 - The change log gets one entry for the step, not one per photo.
+
+### [E25] Large files in parts
+
+Decided on 2026-12-24. A video of 400 MB on hotel Wi-Fi used to start over
+whenever the connection broke. Files over 8 MB (`UPLOAD_PART_BYTES`) now go in
+parts, and only what's missing is sent again (feature `upload-parts`).
+
+- **Three requests, own endpoints:** `GET /api/v1/uploads/{uploadId}` says which
+  parts are there, `PUT …/{part}` brings one as the raw body, and the usual
+  media upload with `uploadId` instead of `file` puts them together. The web
+  editor has the same under `/api/uploads`. The old way stays: installed apps
+  send files whole, and so does the Share Extension of the iOS app.
+- **The client picks the ID**, and it becomes the photo's `clientUuid`. When only
+  the last answer gets lost, `done` says so and nothing is stored twice.
+- **Parts wait in `DATA_DIR/partial/<user>-<id>/`**, not in `tmp/`, which every
+  start empties. A part is written under another name and renamed when it's
+  whole, so a stored part is a complete one. The folder is named after the
+  account: nobody continues or reads another author's upload. Uploads nobody
+  went on with for seven days are deleted (at startup and daily).
+- **Never twice on the disk:** putting together appends each part to the first
+  and deletes it. The iOS app cuts its file the same way, from the end –
+  background sessions only send whole files.
+- **No offset within a part, no tus:** at most 8 MB are sent again. The protocol
+  would bring a library to three clients for that.
+- **In the browser** the ID is remembered per step and file (name, size, date) in
+  `localStorage`. After a broken connection the page tries again for about three
+  minutes; later, or after closing it, picking the same file goes on. The page
+  can't read the file by itself, so it can't do more.
 
 ---
 

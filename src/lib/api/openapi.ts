@@ -38,6 +38,7 @@ import {
   tripPatchSchema,
   tripReactionsSchema,
   tripSchema,
+  uploadStatusSchema,
   userSchema,
   viewerListSchema,
   viewerTokenSchema,
@@ -434,6 +435,28 @@ export function buildOpenApiDocument() {
           responses: {
             "201": ok(z.object({ photo: photoSchema, step: stepSchema }), "Created"),
           },
+        }),
+      },
+      "/api/v1/uploads/{uploadId}": {
+        get: op({
+          operationId: "getUploadStatus",
+          summary: "Which parts of a large file have arrived (authors)",
+          security: secured,
+          requestParams: { path: z.object({ uploadId: z.string() }) },
+          responses: { "200": ok(uploadStatusSchema) },
+        }),
+      },
+      "/api/v1/uploads/{uploadId}/{part}": {
+        put: op({
+          operationId: "uploadPart",
+          summary: "One part of a large file; `uploadMedia` with its `uploadId` finishes it (authors)",
+          security: secured,
+          requestParams: { path: z.object({ uploadId: z.string(), part: z.string() }) },
+          requestBody: {
+            required: true,
+            content: { "application/octet-stream": { schema: z.string().meta({ format: "binary" }) } },
+          },
+          responses: { "204": noContent },
         }),
       },
       "/api/v1/steps/{stepId}/comments": {

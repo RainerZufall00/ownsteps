@@ -125,6 +125,23 @@ extension ServerClient {
         uploadRequest(path: "api/v1/steps/\(stepID)/media", contentType: contentType)
     }
 
+    /// What the server has of a file sent in parts, or `nil` from one before
+    /// 1.2 – that wants it whole.
+    func uploadStatus(uploadID: String) async throws -> Components.Schemas.UploadStatus? {
+        guard case .ok(let info) = try await client.getInfo() else { throw APIError.notOwnSteps }
+        guard try info.body.json.features.contains("upload-parts") else { return nil }
+        switch try await client.getUploadStatus(path: .init(uploadId: uploadID)) {
+        case .ok(let response): return try response.body.json
+        case .default(let status, let response): throw problem(response.body, status: status)
+        }
+    }
+
+    func partUploadRequest(uploadID: String, part: Int) -> URLRequest {
+        var request = uploadRequest(path: "api/v1/uploads/\(uploadID)/\(part)", contentType: "application/octet-stream")
+        request.httpMethod = "PUT"
+        return request
+    }
+
     // MARK: Photos
 
     /// The first photo is the step's preview. Servers before 1.2 can't.

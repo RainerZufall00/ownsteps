@@ -37,6 +37,11 @@ Besides photos, **videos** can be uploaded too (up to 400 MB). The poster
 frame is created in the browser; the file itself is stored unchanged, nothing
 is transcoded.
 
+A large video goes in parts: if the connection breaks, it goes on where it
+stopped. The apps do that by themselves. The browser waits about three minutes
+for the connection; after that, or when you closed the page, pick the same file
+again – within a week – and only the rest is sent.
+
 Uploads are streamed to disk, so even a 400 MB video doesn't need much RAM
 on the server. The editor rejects larger files right when they're picked
 instead of uploading them first. If a reverse proxy sits in front, it

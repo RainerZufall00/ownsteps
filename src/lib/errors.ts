@@ -46,6 +46,7 @@ export const ERROR_STATUS = {
   unsupported_format: 415,
   poster_missing: 400,
   media_unprocessable: 422,
+  upload_incomplete: 409,
   invalid_request: 400,
   author_only: 403,
   auth_code_invalid: 400,

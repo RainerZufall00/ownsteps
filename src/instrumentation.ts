@@ -14,6 +14,7 @@ export async function register() {
   const { cleanupStaleDrafts } = await import("./lib/trips");
   const { cleanupOrphanedCovers } = await import("./lib/photos");
   const { clearTmp } = await import("./lib/multipart");
+  const { cleanupPartialUploads } = await import("./lib/partial-uploads");
 
   try {
     await seedAdminFromEnv();
@@ -21,13 +22,16 @@ export async function register() {
     await cleanupOrphanedCovers();
     // Uploads cut off by a restart; no request runs yet.
     await clearTmp();
+    await cleanupPartialUploads();
   } catch (error) {
     console.error("[start] Initialization failed", error);
   }
 
-  // A server runs for months; drafts left in the editor shouldn't wait for
+  // A server runs for months; drafts left in the editor and uploads left
+  // half-way shouldn't wait for
   // the next restart to go.
   setInterval(() => {
     cleanupStaleDrafts().catch((error) => console.error("[cleanup] Drafts failed", error));
+    cleanupPartialUploads().catch((error) => console.error("[cleanup] Uploads failed", error));
   }, 24 * 60 * 60 * 1000).unref();
 }

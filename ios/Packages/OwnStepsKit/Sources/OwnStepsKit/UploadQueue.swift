@@ -4,9 +4,18 @@ import GRDB
 /// Hands files to whatever actually uploads them – the background
 /// `URLSession` in the app, a fake in tests.
 public protocol UploadTransport: Sendable {
-    func start(request: URLRequest, bodyFile: URL, uploadID: String) async
-    /// Uploads the transport is still working on, e.g. after a relaunch.
+    /// Starts them together: none finishes before all are known.
+    func start(_ jobs: [UploadJob]) async
+    /// Jobs the transport is still working on, e.g. after a relaunch.
     func activeUploadIDs() async -> Set<String>
+}
+
+/// One request with its body on disk.
+public struct UploadJob: Sendable {
+    public var request: URLRequest
+    public var bodyFile: URL
+    /// The upload's client UUID, or one of its parts (`UploadPartID`).
+    public var id: String
 }
 
 /// The way steps and photos written on the road reach the server ([D19]).
@@ -15,7 +24,9 @@ public protocol UploadTransport: Sendable {
 /// the app is closed or the connection drops. `process()` then works through
 /// it: create the steps the server doesn't have yet (idempotent through the
 /// client UUID), then hand every file to the transport as a multipart body
-/// on disk. The transport reports back through `handleCompletion`.
+/// on disk. A large file goes in parts ([E25]): the parts first, then a short
+/// request that puts them together. The transport reports back through
+/// `handleCompletion`.
 public actor UploadQueue {
     public struct NewMedia: Sendable {
         /// Prepared file (JPEG, or the exported video); moved into the queue.
@@ -54,18 +65,24 @@ public actor UploadQueue {
     private let transport: any UploadTransport
     private let clientFor: @Sendable (UUID) -> ServerClient?
     private let now: @Sendable () -> Date
+    private let partsFrom: Int64
     private var processing = false
+    /// Uploads in parts being looked at right now, see `startParts`.
+    private var starting: Set<String> = []
 
     public init(
         database: AppDatabase,
         directory: URL,
         transport: any UploadTransport,
+        /// Up to here a file goes in one request: starting over costs little.
+        partsFrom: Int64 = 8 << 20,
         now: @escaping @Sendable () -> Date = Date.init,
         clientFor: @escaping @Sendable (UUID) -> ServerClient?
     ) {
         self.database = database.queue
         self.files = QueueFiles(directory: directory)
         self.transport = transport
+        self.partsFrom = partsFrom
         self.now = now
         self.clientFor = clientFor
     }
@@ -158,7 +175,7 @@ public actor UploadQueue {
     /// After a relaunch: uploads the transport no longer knows about go back
     /// to the queue.
     public func reconcile() async {
-        let active = await transport.activeUploadIDs()
+        let active = Set(await transport.activeUploadIDs().map(UploadPartID.uploadID(of:)))
         try? await database.write { db in
             let uploading = try PendingUpload.filter(Column("state") == PendingUpload.State.uploading.rawValue).fetchAll(db)
             for var upload in uploading where !active.contains(upload.clientUUID) {
@@ -224,16 +241,17 @@ public actor UploadQueue {
 
         for var upload in due {
             guard let stepID = upload.stepID, let client = clientFor(upload.accountID) else { continue }
+            if upload.byteCount > partsFrom, files.canSplit(upload), await startParts(of: upload) { continue }
             do {
                 let body = try files.bodyFile(for: upload)
                 upload.state = .uploading
                 upload.sessionID = nil
                 try await database.write { [upload] db in try upload.update(db) }
-                await transport.start(
+                await transport.start([UploadJob(
                     request: client.mediaUploadRequest(stepID: stepID, contentType: body.contentType),
                     bodyFile: body.url,
-                    uploadID: upload.clientUUID
-                )
+                    id: upload.clientUUID
+                )])
             } catch {
                 upload.state = .failed
                 upload.lastError = "file_missing"
@@ -242,11 +260,93 @@ public actor UploadQueue {
         }
     }
 
+    /// Starts whatever a large file needs next: the parts the server doesn't
+    /// have, or with all of them there the request that puts them together.
+    /// False when this server takes files only whole.
+    private func startParts(of upload: PendingUpload) async -> Bool {
+        guard starting.insert(upload.clientUUID).inserted else { return true }
+        let jobs = await prepareParts(of: upload)
+        // Before they start: a part that's through at once may ask for more.
+        starting.remove(upload.clientUUID)
+        guard let jobs else { return false }
+        await transport.start(jobs)
+        return true
+    }
+
+    /// The jobs for `startParts` – none if it can't go on now, which is noted
+    /// on the upload – or `nil` when this server takes files only whole.
+    private func prepareParts(of original: PendingUpload) async -> [UploadJob]? {
+        var upload = original
+        let id = upload.clientUUID
+        guard let stepID = upload.stepID, let client = clientFor(upload.accountID) else { return [] }
+
+        let status: Components.Schemas.UploadStatus
+        do {
+            guard let answer = try await client.uploadStatus(uploadID: id) else { return nil }
+            status = answer
+        } catch let error as APIError {
+            switch error {
+            case let .problem(code, statusCode): await settle(upload, statusCode: statusCode, code: code)
+            default: await settle(upload, statusCode: nil, code: nil)
+            }
+            return []
+        } catch {
+            await settle(upload, statusCode: nil, code: nil)
+            return []
+        }
+
+        var jobs: [UploadJob] = []
+        do {
+            if !status.done {
+                let count = try files.split(upload, partBytes: status.partBytes)
+                let missing = Set(0..<count).subtracting(status.parts).sorted()
+                jobs = missing.map { part in
+                    UploadJob(
+                        request: client.partUploadRequest(uploadID: id, part: part),
+                        bodyFile: files.partURL(upload, part, partBytes: status.partBytes),
+                        id: UploadPartID(uploadID: id, part: part, stored: count - missing.count, count: count).description
+                    )
+                }
+                // `uploadTask(with:fromFile:)` crashes on a missing file.
+                guard jobs.allSatisfy({ FileManager.default.fileExists(atPath: $0.bodyFile.path(percentEncoded: false)) })
+                else { throw CocoaError(.fileNoSuchFile) }
+            }
+            if jobs.isEmpty {
+                let body = try files.finishBody(for: upload)
+                jobs = [UploadJob(
+                    request: client.mediaUploadRequest(stepID: stepID, contentType: body.contentType),
+                    bodyFile: body.url,
+                    id: id
+                )]
+            }
+        } catch {
+            upload.state = .failed
+            upload.lastError = "file_missing"
+            try? await database.write { [upload] db in try upload.update(db) }
+            return []
+        }
+
+        upload.state = .uploading
+        upload.sessionID = nil
+        do {
+            try await database.write { [upload] db in try upload.update(db) }
+        } catch {
+            // Removed in the meantime.
+            return []
+        }
+        return jobs
+    }
+
     // MARK: Results
 
-    /// Called by the transport when an upload finished, one way or another.
-    public func handleCompletion(uploadID: String, statusCode: Int?, body: Data?, error: (any Error)?) async {
-        guard var upload = try? await database.read({ db in try PendingUpload.fetchOne(db, key: uploadID) }) else {
+    /// Called by the transport when a job finished, one way or another.
+    public func handleCompletion(uploadID jobID: String, statusCode: Int?, body: Data?, error: (any Error)?) async {
+        let uploadID = UploadPartID.uploadID(of: jobID)
+        guard let upload = try? await database.read({ db in try PendingUpload.fetchOne(db, key: uploadID) }) else {
+            return
+        }
+        if jobID != uploadID {
+            await handlePart(of: upload, statusCode: statusCode, code: body.flatMap(APIError.problemCode(in:)))
             return
         }
 
@@ -270,8 +370,43 @@ public actor UploadQueue {
             return
         }
 
-        let code = body.flatMap(APIError.problemCode(in:))
-        if let statusCode, (400..<500).contains(statusCode), !Self.retryableStatuses.contains(statusCode) {
+        await settle(upload, statusCode: statusCode, code: body.flatMap(APIError.problemCode(in:)))
+    }
+
+    /// One part is through or failed. The last one running decides how it
+    /// goes on: right away as long as something gets through, else later.
+    private func handlePart(of original: PendingUpload, statusCode: Int?, code: String?) async {
+        var upload = original
+        guard upload.state == .uploading else { return }
+        let succeeded = statusCode.map { (200..<300).contains($0) } ?? false
+        if !succeeded, Self.isFinal(statusCode, code) {
+            await settle(upload, statusCode: statusCode, code: code)
+            return
+        }
+        if succeeded, upload.attempts > 0 {
+            upload.attempts = 0
+            try? await database.write { [upload] db in try upload.update(db) }
+        }
+        let active = await transport.activeUploadIDs()
+        guard !active.contains(where: { UploadPartID.uploadID(of: $0) == upload.clientUUID }) else { return }
+        if succeeded {
+            // Suddenly an older server: the queue starts over with it.
+            if await !startParts(of: upload) { await settle(upload, statusCode: nil, code: nil) }
+        } else if !starting.contains(upload.clientUUID) {
+            await settle(upload, statusCode: statusCode, code: code)
+        }
+    }
+
+    private static func isFinal(_ statusCode: Int?, _ code: String?) -> Bool {
+        guard let statusCode, (400..<500).contains(statusCode) else { return false }
+        // Parts went missing on the server: they're sent again.
+        return !retryableStatuses.contains(statusCode) && code != "upload_incomplete"
+    }
+
+    /// Puts an upload that didn't get through off, or gives up on it.
+    private func settle(_ original: PendingUpload, statusCode: Int?, code: String?) async {
+        var upload = original
+        if let statusCode, Self.isFinal(statusCode, code) {
             // A retry won't change "too large" or "unsupported format".
             upload.state = .failed
             upload.lastError = code ?? "http_\(statusCode)"

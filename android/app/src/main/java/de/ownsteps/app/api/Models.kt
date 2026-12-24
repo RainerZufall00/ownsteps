@@ -423,6 +423,16 @@ internal data class ImmichConnect(val url: String, val apiKey: String)
 @Serializable
 internal data class MePatch(val name: String)
 
+/** What the server already has of a file sent in parts. */
+@Serializable
+data class UploadParts(
+    /** Size of every part but the last. */
+    val partBytes: Long,
+    val parts: Set<Int> = emptySet(),
+    /** The photo or video exists already; only the answer got lost. */
+    val done: Boolean = false,
+)
+
 @Serializable
 internal data class CreatedMedia(val photo: Created)
 

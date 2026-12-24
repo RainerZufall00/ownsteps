@@ -141,7 +141,9 @@ Cloudflare in front of Caddy: `2`. Reachable directly without a proxy: `0`.
 
 The proxy must let large uploads through: 25 MB is enough for photos, videos
 can be up to 400 MB (nginx: `client_max_body_size 400m;`). Its timeout should
-be generous too – a video over a mobile connection takes a while.
+be generous too – a video over a mobile connection takes a while. The browser
+and current apps send videos in parts of 8 MB; app versions before 1.2 and
+sharing from other iOS apps still send them whole.
 
 ## API
 
@@ -160,7 +162,8 @@ Everything important lives in the `data/` folder:
 data/
 ├── ownsteps.db      # trips, steps, accounts
 ├── .secret          # signing secret for share links
-└── uploads/         # photos in all sizes
+├── uploads/         # photos in all sizes
+└── partial/         # unfinished video uploads, gone after a week
 ```
 
 A backup is a copy of this folder – ideally with the container stopped, so the

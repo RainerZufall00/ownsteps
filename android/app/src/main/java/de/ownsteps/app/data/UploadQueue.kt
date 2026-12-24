@@ -14,11 +14,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okio.Buffer
 import okio.BufferedSink
+import okio.FileSystem
 import okio.ForwardingSink
+import okio.Path.Companion.toOkioPath
 import okio.buffer
 import java.io.File
 import java.time.Instant
@@ -218,8 +221,12 @@ class UploadQueue(
             return true
         }
         dao.update(upload.copy(state = PendingUpload.State.UPLOADING))
+        // Starts over with every part that got through: a long video on a bad
+        // line isn't put off longer and longer while it's moving.
+        var attempts = upload.attempts
         return try {
-            val photoId = client.uploadMedia(upload.stepId!!, body(upload, file))
+            val inParts = file.length() > IN_PARTS_FROM && sendParts(client, upload, file) { attempts = 0 }
+            val photoId = client.uploadMedia(upload.stepId!!, body(upload, file, inParts))
             upload.assetId?.let { dao.markUploaded(UploadedAsset(upload.accountId, it, photoId, now())) }
             dao.deleteUpload(upload.clientUuid)
             removeFiles(upload)
@@ -227,36 +234,65 @@ class UploadQueue(
             true
         } catch (error: ApiError) {
             val status = (error as? ApiError.Problem)?.status ?: (error as? ApiError.Unexpected)?.status ?: 0
-            if (status in 400..499 && status !in retryableStatuses) {
+            if (status in 400..499 && status !in retryableStatuses && error.code != "upload_incomplete") {
                 // A retry won't change "too large" or "unsupported format".
                 dao.update(upload.copy(state = PendingUpload.State.FAILED, lastError = error.code ?: "http_$status"))
             } else {
-                retryLater(upload, if (status == 401) "not_signed_in" else error.code ?: "network")
+                retryLater(upload, attempts + 1, if (status == 401) "not_signed_in" else error.code ?: "network")
             }
             true
         } catch (error: CancellationException) {
             // Stopped by the system: the row goes back to the queue on the next run.
             throw error
         } catch (_: Exception) {
-            retryLater(upload, "network")
+            retryLater(upload, attempts + 1, "network")
             false
         } finally {
             progressState.update { it - upload.clientUuid }
         }
     }
 
-    private suspend fun retryLater(upload: PendingUpload, reason: String) {
-        val attempts = upload.attempts + 1
+    /**
+     * Sends what the server doesn't have yet of a large file ([E25]), so one
+     * that broke off goes on where it stopped. False when the server takes
+     * files only whole.
+     */
+    private suspend fun sendParts(client: ServerClient, upload: PendingUpload, file: File, onPart: () -> Unit): Boolean {
+        val stored = client.uploadParts(upload.clientUuid) ?: return false
+        if (stored.done) return true
+        val size = file.length()
+        for (part in 0..((size - 1) / stored.partBytes).toInt()) {
+            if (part in stored.parts) continue
+            val offset = part * stored.partBytes
+            val length = min(stored.partBytes, size - offset)
+            client.uploadPart(upload.clientUuid, part, ProgressBody(FileSlice(file, offset, length)) { fraction ->
+                progressState.update { it + (upload.clientUuid to (offset + fraction * length) / size) }
+            })
+            onPart()
+        }
+        return true
+    }
+
+    private suspend fun retryLater(upload: PendingUpload, attempts: Int, reason: String) {
         dao.update(upload.copy(state = PendingUpload.State.QUEUED, attempts = attempts, lastError = reason, notBefore = now() + backoff(attempts)))
     }
 
-    private fun body(upload: PendingUpload, file: File): RequestBody {
+    private fun body(upload: PendingUpload, file: File, inParts: Boolean): RequestBody {
         val multipart = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("clientUuid", upload.clientUuid)
-            .addFile("file", file, upload.mime)
+        if (inParts) {
+            multipart.addFormDataPart("uploadId", upload.clientUuid)
+                .addFormDataPart("fileName", file.name)
+                .addFormDataPart("mimeType", upload.mime)
+                .addFormDataPart("size", file.length().toString())
+        } else {
+            multipart.addFile("file", file, upload.mime)
+        }
         upload.posterName?.let { multipart.addFile("poster", File(directory, it), "image/jpeg") }
         upload.durationMs?.let { multipart.addFormDataPart("durationMs", it.toString()) }
         upload.caption?.let { multipart.addFormDataPart("caption", it) }
+        // After the parts there's only the poster left – the bar stays full.
+        if (inParts) return multipart.build()
         return ProgressBody(multipart.build()) { fraction ->
             progressState.update { it + (upload.clientUuid to fraction) }
         }
@@ -343,7 +379,22 @@ class UploadQueue(
             )
         }
 
+        /** Up to here a file goes in one request: starting over costs little. */
+        private const val IN_PARTS_FROM = 8L * 1024 * 1024
+
         private fun newId() = UUID.randomUUID().toString()
+    }
+}
+
+/** A stretch of a file, streamed from disk. */
+private class FileSlice(private val file: File, private val offset: Long, private val length: Long) : RequestBody() {
+    override fun contentType() = "application/octet-stream".toMediaType()
+    override fun contentLength() = length
+
+    override fun writeTo(sink: BufferedSink) {
+        FileSystem.SYSTEM.openReadOnly(file.toOkioPath()).use { handle ->
+            handle.source(offset).buffer().use { sink.write(it, length) }
+        }
     }
 }
 

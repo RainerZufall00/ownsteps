@@ -434,7 +434,17 @@ export const immichConnectSchema = z
 
 export const mediaUploadSchema = z
   .object({
-    file: z.string().meta({ format: "binary", description: "Photo or video, one per request." }),
+    file: z
+      .string()
+      .meta({ format: "binary", description: "Photo or video, one per request; left out with `uploadId`." })
+      .optional(),
+    uploadId: z
+      .string()
+      .meta({ description: "Instead of `file`: a file sent in parts before. Needs `fileName`, `mimeType` and `size`." })
+      .optional(),
+    fileName: z.string().optional(),
+    mimeType: z.string().optional(),
+    size: z.string().meta({ description: "The whole file in bytes." }).optional(),
     poster: z
       .string()
       .meta({ format: "binary", description: "Videos only: JPEG poster frame." })
@@ -444,6 +454,14 @@ export const mediaUploadSchema = z
     caption: z.string().meta({ description: "Shown below the photo or video." }).optional(),
   })
   .meta({ id: "MediaUpload" });
+
+export const uploadStatusSchema = z
+  .object({
+    partBytes: z.number().int().meta({ description: "Size of every part but the last." }),
+    parts: z.array(z.number().int()).meta({ description: "Numbers of the parts already stored, from 0." }),
+    done: z.boolean().meta({ description: "The photo or video exists already." }),
+  })
+  .meta({ id: "UploadStatus" });
 
 export const legsSchema = z
   .object({

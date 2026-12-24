@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n/text";
-import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from "@/lib/limits";
+import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, UPLOAD_PART_BYTES } from "@/lib/limits";
+import { ConnectionLost, uploadFile } from "@/lib/part-upload";
 import type { UploadResult } from "@/lib/view-types";
 import { extractPoster } from "@/lib/video-poster";
 
@@ -15,35 +16,6 @@ type Progress = {
   /** Shown instead of the counter, e.g. while a video is prepared. */
   hint?: string;
 };
-
-/** The upload failed on the way, not at the server. */
-class ConnectionLost extends Error {}
-
-/** One file to `/api/upload`, with progress – `fetch` can't report that. */
-function send(body: FormData, onProgress: (fraction: number) => void) {
-  return new Promise<UploadResult>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/upload");
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(event.loaded / event.total);
-    };
-    xhr.onload = () => {
-      let answer: (UploadResult & { error?: never }) | { error?: string } | null = null;
-      try {
-        answer = JSON.parse(xhr.responseText);
-      } catch {
-        // E.g. a proxy's error page.
-      }
-      if (xhr.status >= 200 && xhr.status < 300 && answer && "photos" in answer) {
-        resolve(answer);
-      } else {
-        reject(new Error(answer?.error || `HTTP ${xhr.status}`));
-      }
-    };
-    xhr.onerror = () => reject(new ConnectionLost());
-    xhr.send(body);
-  });
-}
 
 /**
  * The editor's uploads. Files go out one by one: that keeps memory use on
@@ -79,26 +51,33 @@ export function useMediaUpload(stepId: number, onUploaded: (result: UploadResult
           continue;
         }
 
-        const body = new FormData();
-        body.append("stepId", String(stepId));
-        body.append("files", file);
-
+        const fields: Record<string, string | Blob> = {};
         if (isVideo) {
           // The poster frame takes a moment – without a hint this looks like a
           // hang, because the progress bar is still at zero.
           setProgress({ done: index, total, current: 0, hint: t.stepEditor.preparingVideo });
           const { poster, durationMs } = await extractPoster(file);
-          body.append("poster0", poster);
-          body.append("duration0", String(durationMs));
+          fields.poster0 = poster;
+          fields.duration0 = String(durationMs);
         }
 
-        const result = await send(body, (current) => setProgress({ done: index, total, current }));
+        const result = await uploadFile<UploadResult>(
+          stepId,
+          file,
+          fields,
+          UPLOAD_PART_BYTES,
+          (current) => setProgress({ done: index, total, current }),
+          (waiting) =>
+            setProgress((now) => now && { ...now, hint: waiting ? t.stepEditor.reconnecting : undefined }),
+        );
         report(...result.failed.map((f) => `${f.name}: ${f.reason}`));
         onUploaded(result);
       } catch (error) {
         const reason =
           error instanceof ConnectionLost
-            ? t.stepEditor.connectionLost
+            ? file.size > UPLOAD_PART_BYTES
+              ? t.stepEditor.continueLater
+              : t.stepEditor.connectionLost
             : error instanceof Error
               ? error.message
               : t.stepEditor.uploadFailed;
