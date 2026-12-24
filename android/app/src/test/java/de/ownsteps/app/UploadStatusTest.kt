@@ -4,10 +4,13 @@ import de.ownsteps.app.data.PendingStep
 import de.ownsteps.app.data.PendingUpload
 import de.ownsteps.app.data.PendingUpload.State
 import de.ownsteps.app.data.UploadOverview
+import de.ownsteps.app.data.UploadQueue
 import de.ownsteps.app.data.UploadStatus.Phase
 import de.ownsteps.app.data.UploadStatusTracker
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UploadStatusTest {
@@ -21,6 +24,18 @@ class UploadStatusTest {
         clientUuid = id, accountId = "acc", tripId = trip, body = "Hi", placeName = null, lat = null, lon = null,
         occurredAt = 0, publish = true, lastError = error, createdAt = 0,
     )
+
+    @Test fun `finds failed uploads of deleted steps`() {
+        // Both belong to step 1; the queued one is never dropped, whatever the trip says.
+        val waiting = UploadQueue.snapshot(emptyList(), listOf(upload("a")))
+        assertEquals(emptyList<PendingUpload>(), waiting.orphans(emptySet()))
+        assertFalse(waiting.missesStep)
+
+        val refused = UploadQueue.snapshot(emptyList(), listOf(upload("a"), upload("b", State.FAILED, "step_not_found")))
+        assertTrue(refused.missesStep)
+        assertEquals(emptyList<PendingUpload>(), refused.orphans(setOf(1L)))
+        assertEquals(listOf("b"), refused.orphans(setOf(7L)).map { it.clientUuid })
+    }
 
     @Test fun `shows nothing for an empty queue`() {
         assertNull(UploadStatusTracker().status(UploadOverview(), emptyMap(), now = 0))

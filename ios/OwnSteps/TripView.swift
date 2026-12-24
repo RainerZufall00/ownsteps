@@ -612,7 +612,7 @@ struct TripView: View {
                     queue = snapshot
                 } else {
                     queue = snapshot
-                    if uploaded { scheduleRefresh() }
+                    if uploaded || snapshot.missesStep { scheduleRefresh() }
                 }
             }
         } catch {
@@ -660,17 +660,26 @@ struct TripView: View {
         }
     }
 
+    /// Failed uploads of steps deleted in the meantime ([D19]).
+    private func removeOrphans(of queued: UploadSnapshot?, stepIDs: Set<Int>) async {
+        for upload in queued?.orphans(stepIDs: stepIDs) ?? [] {
+            await model.uploads.remove(uploadID: upload.id)
+        }
+    }
+
     private func refreshRoute() async {
         route = await model.refreshRoute(of: tripID, for: account)
     }
 
     private func refresh() async {
+        let queued = try? model.uploads.snapshot(accountID: account.id, tripID: tripID)
         do {
             let fresh = try await model.client(for: account).trip(id: tripID)
             trip = fresh
             staleSince = nil
             error = nil
             model.keepTrip(fresh, for: account)
+            await removeOrphans(of: queued, stepIDs: Set(fresh.steps.map(\.id)))
             await refreshRoute()
             prefetch(fresh)
             await updateSuggestions()
@@ -681,6 +690,7 @@ struct TripView: View {
             model.forgetTrip(tripID, for: account)
             trip = nil
             error = ErrorText.message(for: api)
+            await removeOrphans(of: queued, stepIDs: [])
         } catch {
             if trip == nil {
                 self.error = ErrorText.message(for: error)

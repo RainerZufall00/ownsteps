@@ -196,7 +196,7 @@ when to move on, pin a version there instead – `:1` takes every 1.x release,
 ## Known quirks
 
 - **HEIC from iPhones:** Safari usually converts photos to JPEG on upload. If
-  that doesn't happen, set *Settings → Camera → Formats* to "Most Compatible"
+  that doesn't happen, the web editor turns the photo down: set *Settings → Camera → Formats* to "Most Compatible"
   on the iPhone. The iOS app converts by itself.
 - **Place names come from OpenStreetMap or MapTiler:** coordinates from your
   photos are sent to one of them to name the place, unless `GEOCODING=off`.

@@ -10,6 +10,16 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Fixed
+
+- Web: a failed upload's message in the step editor can be closed; it used to
+  stay until the next upload or a reload.
+- Web: HEIC photos are turned down as soon as they're picked, with a hint what
+  to do instead. The server can't read them, but only said so after the whole
+  upload. The cover picker no longer offers them.
+- Apps: failed uploads for a step deleted in the meantime are cleared away.
+  They kept the "failed" notice up with nothing left to retry or remove.
+
 ## [0.8.2] – 2026-12-24
 
 **Update your server soon:** this version closes a hole through which private

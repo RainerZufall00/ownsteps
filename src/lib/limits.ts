@@ -24,13 +24,15 @@ export const TRACK_NAME_MAX_LENGTH = 100;
 export const MAX_LEGS = 10;
 export const STOP_NAME_MAX_LENGTH = 200;
 
-/** Image formats the server decodes; also the cover picker's `accept`. */
+/**
+ * Image formats the server decodes; also the cover picker's `accept`. Without
+ * HEIC, see `isHevcImage`.
+ */
 export const ACCEPTED_IMAGE_TYPES = [
   "image/jpeg",
   "image/png",
   "image/webp",
   "image/avif",
-  "image/heic",
   "image/heif",
   "image/tiff",
 ] as const;

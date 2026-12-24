@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isHevcFile } from "@/lib/heic";
 import { useI18n } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n/text";
 import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from "@/lib/limits";
@@ -78,6 +79,10 @@ export function useMediaUpload(stepId: number, onUploaded: (result: UploadResult
           );
           continue;
         }
+        if (!isVideo && (await isHevcFile(file))) {
+          report(fill(t.common.heicUnsupported, { name: file.name }));
+          continue;
+        }
 
         const body = new FormData();
         body.append("stepId", String(stepId));
@@ -115,5 +120,5 @@ export function useMediaUpload(stepId: number, onUploaded: (result: UploadResult
     ? Math.round(((progress.done + progress.current) / progress.total) * 100)
     : 0;
 
-  return { upload, progress, percent, problems };
+  return { upload, progress, percent, problems, dismissProblems: () => setProblems([]) };
 }

@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -103,12 +104,14 @@ class TripViewModel(private val app: Application, val account: Account, val trip
     fun refresh() = viewModelScope.launch { load() }
 
     private suspend fun load() {
+        val queued = model.uploads.observe(account.id, tripId).first()
         try {
             val fresh = model.withClient(account) { it.trip(tripId) }
             trip = fresh
             staleSince = null
             error = null
             model.store(account, fresh)
+            removeOrphans(queued, fresh.steps.map { it.id }.toSet())
             applyPendingFocus()
             prefetch(fresh)
             updateSuggestions()
@@ -117,11 +120,16 @@ class TripViewModel(private val app: Application, val account: Account, val trip
                 // Deleted on the server: don't keep showing a ghost.
                 model.forgetTrip(account, tripId)
                 trip = null
+                removeOrphans(queued, emptySet())
             }
             if (trip == null) error = ErrorText.message(app, failure)
             else staleSince = model.cache.trip(account.id, tripId)?.fetchedAt
         }
     }
+
+    /** Failed uploads of steps deleted in the meantime ([D19]). */
+    private suspend fun removeOrphans(queued: UploadSnapshot, stepIds: Set<Long>) =
+        queued.orphans(stepIds).forEach { model.uploads.remove(it.clientUuid) }
 
     /** Opened from a notification: its step's card once the trip is there. */
     private fun applyPendingFocus() {
@@ -149,7 +157,7 @@ class TripViewModel(private val app: Application, val account: Account, val trip
                 // A step reached the server: fetch it right away, so its card doesn't vanish and come back.
                 queuedRefresh?.cancel()
                 load()
-            } else if (finished) {
+            } else if (finished || snapshot.missesStep) {
                 queuedRefresh?.cancel()
                 queuedRefresh = viewModelScope.launch { delay(1_000); load() }
             }

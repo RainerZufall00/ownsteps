@@ -58,6 +58,18 @@ data class UploadSnapshot(
     val uploadsByStepId: Map<Long, List<PendingUpload>> = emptyMap(),
 ) {
     data class LocalStep(val step: PendingStep, val uploads: List<PendingUpload>)
+
+    /**
+     * Failed uploads for steps that aren't among the server's [stepIds] any
+     * more. No card is left to retry or remove them on, so they would count
+     * as failed forever. Compare with a trip fetched after this snapshot – an
+     * older one may lack a step that has just been created.
+     */
+    fun orphans(stepIds: Set<Long>) =
+        uploadsByStepId.filterKeys { it !in stepIds }.values.flatten().filter { it.state == PendingUpload.State.FAILED }
+
+    /** The server turned an upload down because its step is gone. */
+    val missesStep get() = uploadsByStepId.values.flatten().any { it.lastError == "step_not_found" }
 }
 
 /**

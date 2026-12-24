@@ -4,7 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useRef, useState } from "react";
 import BackLink from "@/components/BackLink";
 import FormFeedback from "@/components/FormFeedback";
-import { PlusIcon } from "@/components/icons";
+import { CloseIcon, PlusIcon } from "@/components/icons";
 import SubmitButton from "@/components/SubmitButton";
 import { useI18n } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n/text";
@@ -48,7 +48,7 @@ export default function StepEditor({
   const [coverSetFor, setCoverSetFor] = useState<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const { upload, progress, percent, problems } = useMediaUpload(step.id, (result: UploadResult) => {
+  const { upload, progress, percent, problems, dismissProblems } = useMediaUpload(step.id, (result: UploadResult) => {
     setPhotos((current) => [...current, ...result.photos]);
     // The first hit with GPS determines the step's place.
     const { derived } = result;
@@ -164,11 +164,21 @@ export default function StepEditor({
           )}
 
           {problems.length > 0 && (
-            <ul className="mt-3 space-y-1 rounded-2xl bg-accent-soft px-4 py-3 text-[13px] text-accent">
-              {problems.map((problem) => (
-                <li key={problem}>{problem}</li>
-              ))}
-            </ul>
+            <div className="mt-3 flex items-start gap-3 rounded-2xl bg-accent-soft px-4 py-3 text-[13px] text-accent">
+              <ul className="min-w-0 flex-1 space-y-1 break-words">
+                {problems.map((problem) => (
+                  <li key={problem}>{problem}</li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={dismissProblems}
+                aria-label={t.common.close}
+                className="-m-2 shrink-0 p-2"
+              >
+                <CloseIcon />
+              </button>
+            </div>
           )}
         </section>
 

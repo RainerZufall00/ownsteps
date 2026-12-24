@@ -140,7 +140,7 @@ function startsLikePhoto(buffer: Buffer) {
     at(0, 2) === "\xff\xd8" || // JPEG
     at(0, 8) === "\x89PNG\r\n\x1a\n" ||
     (at(0, 4) === "RIFF" && at(8, 12) === "WEBP") ||
-    at(4, 8) === "ftyp" || // AVIF, HEIC, HEIF
+    at(4, 8) === "ftyp" || // AVIF, HEIF
     ["II*\0", "MM\0*", "II+\0", "MM\0+"].includes(at(0, 4)) // TIFF, BigTIFF
   );
 }
