@@ -1,14 +1,9 @@
-import { cookies } from "next/headers";
 import { stepViewsSchema } from "@/lib/api/schemas";
-import { cookieOptions } from "@/lib/cookies";
-import { randomToken } from "@/lib/crypto";
 import { getTripByShareToken, resolveTripAccess } from "@/lib/share";
 import { recordStepViews, webViewer } from "@/lib/views";
+import { ensureVisitor } from "@/lib/visitor";
 
 export const dynamic = "force-dynamic";
-
-const VISITOR_COOKIE = "ownsteps_visitor";
-const VISITOR_TTL_S = 60 * 60 * 24 * 365;
 
 /**
  * The share page reports the steps a visitor has read (`useStepViews`). Like
@@ -36,12 +31,6 @@ export async function POST(request: Request, context: RouteContext<"/api/share-v
   const parsed = stepViewsSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return new Response("Bad Request", { status: 400 });
 
-  const store = await cookies();
-  let visitor = store.get(VISITOR_COOKIE)?.value;
-  if (!visitor || !/^[\w-]{20,64}$/.test(visitor)) {
-    visitor = randomToken(18);
-    store.set(VISITOR_COOKIE, visitor, cookieOptions(VISITOR_TTL_S));
-  }
-  await recordStepViews(trip.id, parsed.data.stepIds, webViewer(visitor));
+  await recordStepViews(trip.id, parsed.data.stepIds, webViewer(await ensureVisitor()));
   return new Response(null, { status: 204 });
 }

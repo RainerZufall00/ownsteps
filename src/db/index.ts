@@ -227,6 +227,20 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       );
     `,
   },
+  {
+    // Reactions on steps ([E23]), switched off per trip.
+    name: "0010_reactions",
+    sql: `
+      ALTER TABLE trips ADD COLUMN show_reactions INTEGER NOT NULL DEFAULT 1;
+      CREATE TABLE IF NOT EXISTS step_reactions (
+        step_id INTEGER NOT NULL REFERENCES steps(id) ON DELETE CASCADE,
+        reactor TEXT NOT NULL,
+        reaction TEXT NOT NULL,
+        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+        PRIMARY KEY (step_id, reactor)
+      );
+    `,
+  },
 ];
 
 function isBusyError(error: unknown) {

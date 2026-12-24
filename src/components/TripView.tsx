@@ -6,7 +6,7 @@ import { formatWeekday, fromDateInput } from "@/lib/format";
 import { useI18n } from "@/lib/i18n/client";
 import { plural } from "@/lib/i18n/text";
 import type { MapStyleConfig } from "@/lib/map";
-import type { ViewRoute, ViewStep, ViewTrip } from "@/lib/view-types";
+import type { ViewReactions, ViewRoute, ViewStep, ViewTrip } from "@/lib/view-types";
 import CommentSection from "./CommentSection";
 import MapCanvas from "./MapCanvas";
 import MapTimelineStrip from "./MapTimelineStrip";
@@ -14,6 +14,8 @@ import { MediaBaseProvider } from "./media-context";
 import { ChevronRightIcon, EyeIcon, PinIcon } from "./icons";
 import MobileTripView from "./MobileTripView";
 import PhotoGrid from "./PhotoGrid";
+import ReactionBar, { ReactionPeople } from "./ReactionBar";
+import { ReactionsProvider } from "./reactions-context";
 import { useDayLabel } from "./trip-day";
 import { useMapSteps } from "./use-map-steps";
 import { DESKTOP_QUERY, useMediaQuery } from "./use-media-query";
@@ -39,6 +41,8 @@ type Props = {
   shareToken?: string;
   /** Readers per step – only on the authors' page. */
   viewCounts?: Record<number, number>;
+  /** Reactions by step; undefined while they're switched off for the trip. */
+  reactions?: Record<number, ViewReactions>;
   /** The signed-in account's name; only guests type one to comment. */
   accountName?: string;
   /**
@@ -59,6 +63,7 @@ export default function TripView({
   mediaBase = "/api/photos",
   shareToken,
   viewCounts,
+  reactions,
   accountName,
   header,
   mobileActions,
@@ -147,186 +152,191 @@ export default function TripView({
 
   return (
     <MediaBaseProvider value={mediaBase}>
-      {/*
-        Phones and tablets: map with step cards and stories, like the apps.
-        Both layouts are rendered and CSS picks one, so the server needn't
-        know the screen; only the visible one runs its map.
-      */}
-      <div className="w-full xl:hidden">
-        <MobileTripView
-          accountName={accountName}
-          trip={trip}
-          steps={steps}
-          mapStyle={mapStyle}
-          route={route}
-          editable={editable}
-          shareToken={shareToken}
-          viewCounts={viewCounts}
-          firstDay={firstDay}
-          header={header}
-          actions={mobileActions}
-          active={isDesktop === false}
-        />
-      </div>
-
-      <div
-        /*
-         * `w-full` is mandatory: `<body>` is a flex container, and a flex child
-         * with `margin: auto` on the cross axis no longer stretches but shrinks
-         * to its content. The map has no width of its own – without this line
-         * it collapsed to a hundred-odd pixels.
-         */
-        className="mx-auto hidden w-full max-w-7xl px-4 pb-10 pt-5 xl:block"
-      >
-        {/* An only child: next to a sibling, React's dev build warned about
-            a missing key on the server-made header. */}
-        <div>{header}</div>
-
+      <ReactionsProvider tripId={trip.id} shareToken={shareToken} initial={reactions}>
         {/*
-          Side by side only from `xl`. On a tablet in landscape (around 1194 px)
-          the timeline got 628 px and the map 460 px – both too little, both
-          felt cramped. Below that, phones and tablets get the app's layout.
+          Phones and tablets: map with step cards and stories, like the apps.
+          Both layouts are rendered and CSS picks one, so the server needn't
+          know the screen; only the visible one runs its map.
         */}
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,520px)] items-start gap-8">
-          <div>
-            {steps.length === 0 ? (
-              <div className="card px-6 py-14 text-center">
-                <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-2xl">
-                  📍
+        <div className="w-full xl:hidden">
+          <MobileTripView
+            accountName={accountName}
+            trip={trip}
+            steps={steps}
+            mapStyle={mapStyle}
+            route={route}
+            editable={editable}
+            shareToken={shareToken}
+            viewCounts={viewCounts}
+            firstDay={firstDay}
+            header={header}
+            actions={mobileActions}
+            active={isDesktop === false}
+          />
+        </div>
+
+        <div
+          /*
+           * `w-full` is mandatory: `<body>` is a flex container, and a flex child
+           * with `margin: auto` on the cross axis no longer stretches but shrinks
+           * to its content. The map has no width of its own – without this line
+           * it collapsed to a hundred-odd pixels.
+           */
+          className="mx-auto hidden w-full max-w-7xl px-4 pb-10 pt-5 xl:block"
+        >
+          {/* An only child: next to a sibling, React's dev build warned about
+              a missing key on the server-made header. */}
+          <div>{header}</div>
+
+          {/*
+            Side by side only from `xl`. On a tablet in landscape (around 1194 px)
+            the timeline got 628 px and the map 460 px – both too little, both
+            felt cramped. Below that, phones and tablets get the app's layout.
+          */}
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,520px)] items-start gap-8">
+            <div>
+              {steps.length === 0 ? (
+                <div className="card px-6 py-14 text-center">
+                  <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-2xl">
+                    📍
+                  </div>
+                  <h2 className="mt-4 text-lg font-semibold">
+                    {t.timeline.emptyTitle}
+                  </h2>
+                  <p className="mx-auto mt-2 max-w-xs text-[15px] text-ink-soft">
+                    {editable
+                      ? t.timeline.emptyAuthor
+                      : t.timeline.emptyReader}
+                  </p>
                 </div>
-                <h2 className="mt-4 text-lg font-semibold">
-                  {t.timeline.emptyTitle}
-                </h2>
-                <p className="mx-auto mt-2 max-w-xs text-[15px] text-ink-soft">
-                  {editable
-                    ? t.timeline.emptyAuthor
-                    : t.timeline.emptyReader}
-                </p>
-              </div>
-            ) : (
-              <ol className="relative">
-                {/* Continuous line behind the dots. */}
-                <span
-                  aria-hidden="true"
-                  className="absolute bottom-6 left-[7px] top-3 w-0.5 bg-line"
-                />
+              ) : (
+                <ol className="relative">
+                  {/* Continuous line behind the dots. */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-6 left-[7px] top-3 w-0.5 bg-line"
+                  />
 
-                {timelineSteps.map((step, index) => {
-                  const isActive = step.id === activeStepId;
-                  return (
-                    <li key={step.id} className="relative pb-9 pl-8">
-                      <span
-                        aria-hidden="true"
-                        className={`absolute left-0 top-2.5 h-4 w-4 rounded-full border-[3px] border-paper transition ${
-                          isActive
-                            ? "scale-125 bg-accent"
-                            : "bg-ink-faint/60"
-                        }`}
-                      />
-
-                      <article
-                        id={`step-${step.id}`}
-                        data-step-id={step.id}
-                        ref={(element) => {
-                          if (element) articleRefs.current.set(step.id, element);
-                          else articleRefs.current.delete(step.id);
-                        }}
-                        className="scroll-mt-20"
-                      >
-                        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] font-medium text-ink-soft">
-                          {firstDay && (
-                            <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-semibold text-accent">
-                              {dayLabel(step.occurredAt)}
-                            </span>
-                          )}
-                          <span>{formatWeekday(step.occurredAt, locale)}</span>
-                          {viewCounts && (
-                            <span
-                              title={t.timeline.viewsHint}
-                              className="ml-auto inline-flex items-center gap-1 text-ink-faint"
-                            >
-                              <EyeIcon className="h-3.5 w-3.5" />
-                              {plural(t.timeline.views, viewCounts[step.id] ?? 0)}
-                            </span>
-                          )}
-                        </div>
-
-                        {step.placeName && (
-                          <h2 className="mt-1.5 flex items-start gap-1.5 text-xl font-bold leading-snug tracking-tight">
-                            <PinIcon className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-                            {step.placeName}
-                          </h2>
-                        )}
-
-                        {step.photos.length > 0 && (
-                          <div className="mt-3">
-                            <PhotoGrid photos={step.photos} priority={index === 0} />
-                          </div>
-                        )}
-
-                        {step.body && (
-                          <p className="mt-3 whitespace-pre-wrap text-[16px] leading-relaxed text-ink/90">
-                            {step.body}
-                          </p>
-                        )}
-
-                        <CommentSection
-                          tripId={trip.id}
-                          stepId={step.id}
-                          shareToken={shareToken}
-                          comments={step.comments}
-                          canDelete={editable}
-                          accountName={accountName}
+                  {timelineSteps.map((step, index) => {
+                    const isActive = step.id === activeStepId;
+                    return (
+                      <li key={step.id} className="relative pb-9 pl-8">
+                        <span
+                          aria-hidden="true"
+                          className={`absolute left-0 top-2.5 h-4 w-4 rounded-full border-[3px] border-paper transition ${
+                            isActive
+                              ? "scale-125 bg-accent"
+                              : "bg-ink-faint/60"
+                          }`}
                         />
 
-                        {editable && (
-                          <Link
-                            href={`/trips/${trip.id}/steps/${step.id}`}
-                            className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-accent"
-                          >
-                            {t.timeline.edit}
-                            <ChevronRightIcon />
-                          </Link>
-                        )}
-                      </article>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-          </div>
+                        <article
+                          id={`step-${step.id}`}
+                          data-step-id={step.id}
+                          ref={(element) => {
+                            if (element) articleRefs.current.set(step.id, element);
+                            else articleRefs.current.delete(step.id);
+                          }}
+                          className="scroll-mt-20"
+                        >
+                          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[13px] font-medium text-ink-soft">
+                            {firstDay && (
+                              <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-semibold text-accent">
+                                {dayLabel(step.occurredAt)}
+                              </span>
+                            )}
+                            <span>{formatWeekday(step.occurredAt, locale)}</span>
+                            {viewCounts && (
+                              <span
+                                title={t.timeline.viewsHint}
+                                className="ml-auto inline-flex items-center gap-1 text-ink-faint"
+                              >
+                                <EyeIcon className="h-3.5 w-3.5" />
+                                {plural(t.timeline.views, viewCounts[step.id] ?? 0)}
+                              </span>
+                            )}
+                          </div>
 
-          <div className="sticky top-20">
-            <div className="relative h-[calc(100dvh-7rem)] overflow-hidden rounded-3xl border border-line shadow-card">
-              {isDesktop && (
-                <MapCanvas
-                  steps={mapSteps}
-                  mapStyle={mapStyle}
-                  route={route}
+                          {step.placeName && (
+                            <h2 className="mt-1.5 flex items-start gap-1.5 text-xl font-bold leading-snug tracking-tight">
+                              <PinIcon className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+                              {step.placeName}
+                            </h2>
+                          )}
+
+                          {step.photos.length > 0 && (
+                            <div className="mt-3">
+                              <PhotoGrid photos={step.photos} priority={index === 0} />
+                            </div>
+                          )}
+
+                          {step.body && (
+                            <p className="mt-3 whitespace-pre-wrap text-[16px] leading-relaxed text-ink/90">
+                              {step.body}
+                            </p>
+                          )}
+
+                          <ReactionBar stepId={step.id} className="mt-3" />
+                          <ReactionPeople stepId={step.id} />
+
+                          <CommentSection
+                            tripId={trip.id}
+                            stepId={step.id}
+                            shareToken={shareToken}
+                            comments={step.comments}
+                            canDelete={editable}
+                            accountName={accountName}
+                          />
+
+                          {editable && (
+                            <Link
+                              href={`/trips/${trip.id}/steps/${step.id}`}
+                              className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-accent"
+                            >
+                              {t.timeline.edit}
+                              <ChevronRightIcon />
+                            </Link>
+                          )}
+                        </article>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </div>
+
+            <div className="sticky top-20">
+              <div className="relative h-[calc(100dvh-7rem)] overflow-hidden rounded-3xl border border-line shadow-card">
+                {isDesktop && (
+                  <MapCanvas
+                    steps={mapSteps}
+                    mapStyle={mapStyle}
+                    route={route}
+                    activeStepId={activeStepId}
+                    onSelect={setActiveStepId}
+                    className="h-full w-full"
+                  />
+                )}
+
+                {/* Page through steps over the map without having to hit the markers. */}
+                <MapTimelineStrip
+                  steps={located}
+                  firstDay={firstDay}
                   activeStepId={activeStepId}
-                  onSelect={setActiveStepId}
-                  className="h-full w-full"
+                  onFocus={setActiveStepId}
+                  onOpen={openStep}
                 />
-              )}
 
-              {/* Page through steps over the map without having to hit the markers. */}
-              <MapTimelineStrip
-                steps={located}
-                firstDay={firstDay}
-                activeStepId={activeStepId}
-                onFocus={setActiveStepId}
-                onOpen={openStep}
-              />
-
-              {mapSteps.length === 0 && (
-                <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-2xl bg-surface/90 px-4 py-3 text-center text-sm text-ink-soft backdrop-blur">
-                  {t.timeline.noPlaces}
-                </div>
-              )}
+                {mapSteps.length === 0 && (
+                  <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-2xl bg-surface/90 px-4 py-3 text-center text-sm text-ink-soft backdrop-blur">
+                    {t.timeline.noPlaces}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </ReactionsProvider>
     </MediaBaseProvider>
   );
 }

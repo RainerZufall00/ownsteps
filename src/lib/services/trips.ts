@@ -8,6 +8,7 @@ import { parseInput, shareInput, tripInput } from "@/lib/schemas";
 import { newShareToken } from "@/lib/share";
 import { removeAllViewerDevices } from "@/lib/tokens";
 import { createTrip, deleteTrip, getTrip, updateTrip } from "@/lib/trips";
+import { setShowReactions } from "./reactions";
 import { setShowRoute } from "./route";
 
 /**
@@ -103,6 +104,7 @@ export async function patchTrip(
     endDate?: string | null;
     shareEnabled?: boolean;
     showRoute?: boolean;
+    showReactions?: boolean;
   },
 ) {
   const trip = await requireTrip(tripId);
@@ -116,6 +118,7 @@ export async function patchTrip(
     await updateTrip(tripId, { shareEnabled: patch.shareEnabled });
   }
   if (patch.showRoute !== undefined) await setShowRoute(tripId, patch.showRoute);
+  if (patch.showReactions !== undefined) await setShowReactions(tripId, patch.showReactions);
   return requireTrip(tripId);
 }
 

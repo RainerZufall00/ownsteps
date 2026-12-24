@@ -17,6 +17,7 @@ import { getTrip } from "@/lib/trips";
 import { removeAllViewersAction, removeViewerAction } from "../../../actions";
 import DeleteTripForm from "./DeleteTripForm";
 import ImmichExport from "./ImmichExport";
+import ReactionSettings from "./ReactionSettings";
 import RotateShareForm from "./RotateShareForm";
 import RouteSettings from "./RouteSettings";
 import ShareSettings from "./ShareSettings";
@@ -129,6 +130,11 @@ export default async function TripSettingsPage({
             </form>
           </>
         )}
+      </section>
+
+      <section className="card mt-5 p-6">
+        <h2 className="mb-4 text-lg font-semibold">{t.reactions.heading}</h2>
+        <ReactionSettings tripId={trip.id} showReactions={trip.showReactions} />
       </section>
 
       <section className="card mt-5 p-6">

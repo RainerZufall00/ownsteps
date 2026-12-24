@@ -10,6 +10,7 @@ import DayTrack from "./DayTrack";
 import { CommentIcon, EyeIcon, InfoIcon, PinIcon } from "./icons";
 import MapCanvas from "./MapCanvas";
 import PhotoImg from "./PhotoImg";
+import { ReactionCount } from "./ReactionBar";
 import Sheet from "./Sheet";
 import StepStory from "./StepStory";
 import { useDayLabel } from "./trip-day";
@@ -493,6 +494,7 @@ function StepCard({
               <span aria-hidden="true">{step.comments.length}</span>
             </span>
           )}
+          <ReactionCount stepId={step.id} />
           {viewCount !== undefined && (
             <span className="inline-flex items-center gap-1">
               <EyeIcon className="h-3.5 w-3.5" />

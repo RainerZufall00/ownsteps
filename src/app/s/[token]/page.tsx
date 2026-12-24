@@ -11,10 +11,13 @@ import { APP_STORE_ID, SITE_NAME } from "@/lib/env";
 import { getI18n } from "@/lib/i18n/server";
 import { plural } from "@/lib/i18n/text";
 import { getMapStyle } from "@/lib/map";
+import { getReactions, userReactor } from "@/lib/reactions";
 import { getRoute } from "@/lib/route";
 import { getTripByShareToken, pageOrigin, resolveTripAccess, shareUrl } from "@/lib/share";
 import { getSteps, summarizeSteps } from "@/lib/trips";
 import { toViewStep, toViewTrip } from "@/lib/view-types";
+import { webViewer } from "@/lib/views";
+import { currentVisitor } from "@/lib/visitor";
 import UnlockForm from "./UnlockForm";
 
 export const dynamic = "force-dynamic";
@@ -100,6 +103,11 @@ export default async function SharedTripPage({
   const steps = await getSteps(trip.id);
   const link = shareUrl(await pageOrigin(), token);
   const user = await getCurrentUser();
+  const visitor = user ? null : await currentVisitor();
+  const reactor = user ? userReactor(user.id) : visitor && webViewer(visitor);
+  const reactions = trip.showReactions
+    ? await getReactions(trip.id, reactor, { withPeople: false })
+    : null;
 
   const header = (
     <header className="mb-5">
@@ -134,6 +142,7 @@ export default async function SharedTripPage({
       route={await getRoute(trip)}
       mediaBase={`/api/share-media/${token}`}
       shareToken={token}
+      reactions={reactions ? Object.fromEntries(reactions) : undefined}
       accountName={user?.name}
       header={header}
     />

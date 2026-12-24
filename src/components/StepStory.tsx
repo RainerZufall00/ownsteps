@@ -20,6 +20,7 @@ import {
 } from "./icons";
 import Lightbox from "./Lightbox";
 import { useMediaBase } from "./media-context";
+import ReactionBar, { ReactionPeople } from "./ReactionBar";
 import Sheet from "./Sheet";
 import StoryVideo from "./StoryVideo";
 import { useDayLabel } from "./trip-day";
@@ -269,6 +270,7 @@ export default function StepStory({
         {sheetStep && (
           // The sheet's heading already separates; no rule above the list.
           <div className="pb-4 [&>section]:mt-1 [&>section]:border-t-0">
+            <ReactionPeople stepId={sheetStep.id} />
             {sheetStep.comments.length === 0 && (
               <p className="pt-2 text-[15px] text-ink-soft">{t.story.noComments}</p>
             )}
@@ -546,6 +548,7 @@ function StoryPage({
               className="text-[16px] leading-relaxed text-white/90"
             />
           )}
+          <ReactionBar stepId={step.id} onPhoto className="mt-3" />
           <div className="mt-3 flex items-center gap-2">
             <button
               type="button"

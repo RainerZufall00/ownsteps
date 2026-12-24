@@ -10,6 +10,14 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Added
+
+- Web: react to a step with ❤️ 👍 😂 or 😮 – one tap, no name needed, also
+  through the share link. Everyone sees the numbers, authors also who it was.
+  Reactions are on for every trip; switch them off in the trip's settings.
+- API: `GET /api/v1/trips/{id}/reactions` and
+  `PUT`/`DELETE /api/v1/steps/{id}/reaction` (feature `reactions`).
+
 ### Changed
 
 - Server and apps now share one version number, starting at 1.2.0; until now

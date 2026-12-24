@@ -8,6 +8,7 @@ import TripView from "@/components/TripView";
 import { getCurrentUser } from "@/lib/auth";
 import { getI18n } from "@/lib/i18n/server";
 import { getMapStyle } from "@/lib/map";
+import { getReactions, userReactor } from "@/lib/reactions";
 import { getRoute } from "@/lib/route";
 import { getSteps, getTrip, summarizeSteps } from "@/lib/trips";
 import { toViewStep, toViewTrip } from "@/lib/view-types";
@@ -40,6 +41,9 @@ export default async function TripPage({ params }: PageProps<"/trips/[id]">) {
   const steps = await getSteps(tripId);
   const { t } = await getI18n();
   const views = await countStepViews(steps.map((step) => step.id));
+  const reactions = trip.showReactions
+    ? await getReactions(tripId, userReactor(user.id), { withPeople: true })
+    : null;
 
   const header = (
     <header className="mb-5">
@@ -93,6 +97,7 @@ export default async function TripPage({ params }: PageProps<"/trips/[id]">) {
       editable
       // A private trip that never had readers would only say "0 views".
       viewCounts={trip.shareEnabled || views.size > 0 ? Object.fromEntries(views) : undefined}
+      reactions={reactions ? Object.fromEntries(reactions) : undefined}
       accountName={user?.name}
       header={header}
       mobileActions={newStep}

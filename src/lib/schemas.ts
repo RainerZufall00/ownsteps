@@ -13,6 +13,7 @@ import {
   TRIP_TITLE_MAX_LENGTH,
 } from "./limits";
 import { TRAVEL_MODES } from "./route-geometry";
+import { REACTIONS } from "./view-types";
 
 /**
  * Input schemas shared by Server Actions and the REST API. Each issue carries
@@ -176,6 +177,8 @@ export const passwordChangeInput = z.object({
   currentPassword: z.string().default(""),
   newPassword,
 });
+
+export const reactionInput = z.object({ reaction: z.enum(REACTIONS) });
 
 export const credentialsInput = z.object({
   email: z.string().min(1, { error: "credentials_missing" }),
