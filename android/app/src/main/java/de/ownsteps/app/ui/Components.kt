@@ -73,6 +73,7 @@ import de.ownsteps.app.ServerPhoto
 import de.ownsteps.app.api.Photo
 import de.ownsteps.app.api.Share
 import de.ownsteps.app.api.Trip
+import de.ownsteps.app.api.TripReactions
 import de.ownsteps.app.api.Variant
 import de.ownsteps.app.data.Account
 import de.ownsteps.app.data.TripCalendar
@@ -171,12 +172,18 @@ fun StepTitle(day: Int?, date: Instant, calendar: TripCalendar, place: String?) 
     }
 }
 
-/** Photos, comments and – for authors – readers, as small symbols. */
+/** Photos, comments, reactions and – for authors – readers, as small symbols. */
 @Composable
-fun StepCounts(photos: Int, comments: Int, views: Int?) {
+fun StepCounts(photos: Int, comments: Int, views: Int?, reactions: TripReactions.OfStep?) {
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         if (photos > 0) IconLabel(Icons.Outlined.Photo, "$photos")
         if (comments > 0) IconLabel(Icons.Outlined.ChatBubbleOutline, "$comments")
+        reactions?.counts?.filter { it.reaction != null }?.takeIf { it.isNotEmpty() }?.let { counts ->
+            Text(
+                counts.joinToString("") { it.reaction!!.emoji } + " ${counts.sumOf { it.count }}",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+            )
+        }
         if (views != null) IconLabel(Icons.Outlined.Visibility, "$views")
     }
 }

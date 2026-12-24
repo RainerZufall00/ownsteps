@@ -141,6 +141,7 @@ fun TripScreen(account: Account, tripId: Long, focusStepId: Long?, navController
         },
         comment = vm::comment,
         deleteComment = { vm.deleteComment(it) },
+        react = { step, reaction -> vm.react(step.id, reaction) },
     )
 
     Box(Modifier.fillMaxSize()) {
@@ -198,7 +199,7 @@ fun TripScreen(account: Account, tripId: Long, focusStepId: Long?, navController
                                 modifier = Modifier.padding(horizontal = 24.dp),
                             )
                             StepPager(
-                                account, items, vm.calendar, queue, progress, showViews = vm.isAuthor, focusedId = vm.focusedId,
+                                account, items, vm.calendar, queue, progress, showViews = vm.isAuthor, reactions = trip.reactions, focusedId = vm.focusedId,
                                 onFocus = { vm.focusedId = it }, onOpen = { vm.openStepId = it.id },
                             )
                         }

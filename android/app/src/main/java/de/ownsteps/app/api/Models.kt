@@ -121,10 +121,11 @@ data class Trip(
  * A trip with its steps, oldest first ([E13]). On the wire it's one flat
  * object; here the trip part is a plain [Trip], so lists, forms and the
  * trip screen share one type instead of copying fields between two.
- * [route] comes from its own endpoint and is kept with the offline copy.
+ * [route] and [reactions] come from their own endpoints and are kept with
+ * the offline copy.
  */
 @Serializable(TripDetailSerializer::class)
-data class TripDetail(val trip: Trip, val steps: List<Step>, val route: Route? = null) {
+data class TripDetail(val trip: Trip, val steps: List<Step>, val route: Route? = null, val reactions: TripReactions? = null) {
     val id get() = trip.id
 }
 
@@ -138,6 +139,7 @@ object TripDetailSerializer : KSerializer<TripDetail> {
             trip = json.decodeFromJsonElement(Trip.serializer(), element),
             steps = element["steps"]?.let { json.decodeFromJsonElement(StepList, it) } ?: emptyList(),
             route = element["route"]?.let { json.decodeFromJsonElement(Route.serializer(), it) },
+            reactions = element["reactions"]?.let { json.decodeFromJsonElement(TripReactions.serializer(), it) },
         )
     }
 
@@ -148,6 +150,7 @@ object TripDetailSerializer : KSerializer<TripDetail> {
             trip.forEach { (key, element) -> put(key, element) }
             put("steps", json.encodeToJsonElement(StepList, value.steps))
             value.route?.let { put("route", json.encodeToJsonElement(Route.serializer(), it)) }
+            value.reactions?.let { put("reactions", json.encodeToJsonElement(TripReactions.serializer(), it)) }
         })
     }
 
@@ -173,6 +176,58 @@ data class Step(
 ) {
     val hasPlace get() = lat != null && lon != null
     val position get() = if (lat != null && lon != null) lat to lon else null
+}
+
+/** What a step can be reacted to with, in the order shown ([E23]). */
+@Serializable
+enum class Reaction(val emoji: String) {
+    @SerialName("heart") HEART("❤️"),
+    @SerialName("thumbs_up") THUMBS_UP("👍"),
+    @SerialName("laugh") LAUGH("😂"),
+    @SerialName("wow") WOW("😮"),
+}
+
+/**
+ * How people reacted to a trip's steps ([E23]). A kind this app doesn't know
+ * yet is null and isn't shown.
+ */
+@Serializable
+data class TripReactions(
+    val enabled: Boolean,
+    /** Only steps somebody reacted to. */
+    val steps: List<OfStep> = emptyList(),
+) {
+    @Serializable
+    data class OfStep(
+        val stepId: Long,
+        val counts: List<Count> = emptyList(),
+        /** This account's or reader's own. */
+        val mine: Reaction? = null,
+        /** Authors only. */
+        val people: List<Person> = emptyList(),
+    ) {
+        fun count(reaction: Reaction) = counts.firstOrNull { it.reaction == reaction }?.count ?: 0
+    }
+
+    @Serializable
+    data class Count(val reaction: Reaction? = null, val count: Int)
+
+    /** No name: someone who opened the share link. */
+    @Serializable
+    data class Person(val reaction: Reaction? = null, val name: String? = null)
+
+    /** Null while switched off. */
+    fun of(stepId: Long): OfStep? = if (enabled) steps.firstOrNull { it.stepId == stepId } ?: OfStep(stepId) else null
+
+    /** With one's own reaction to a step changed, until the server's numbers arrive. */
+    fun with(stepId: Long, mine: Reaction?): TripReactions {
+        val old = of(stepId) ?: return this
+        val counts = Reaction.entries.mapNotNull { reaction ->
+            val count = old.count(reaction) + (if (reaction == mine) 1 else 0) - (if (reaction == old.mine) 1 else 0)
+            if (count > 0) Count(reaction, count) else null
+        }
+        return copy(steps = steps.filterNot { it.stepId == stepId } + old.copy(counts = counts, mine = mine))
+    }
 }
 
 /** How someone got to a step from the one before. */
@@ -315,6 +370,7 @@ data class TripFields(
     val endDate: String? = null,
     val shareEnabled: Boolean? = null,
     val showRoute: Boolean? = null,
+    val showReactions: Boolean? = null,
 )
 
 @Serializable
@@ -345,6 +401,9 @@ data class StepPatch(
 
 @Serializable
 internal data class CommentCreate(val body: String, val parentId: Long? = null)
+
+@Serializable
+internal data class ReactionSet(val reaction: Reaction)
 
 @Serializable
 internal data class PhotoPatch(val caption: String)

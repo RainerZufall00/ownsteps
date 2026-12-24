@@ -173,6 +173,7 @@ fun TripSettingsScreen(account: Account, tripId: Long, onClose: () -> Unit, onIm
     }
 
     FormScreen(stringResource(R.string.trip_settings), onClose, back = true) {
+        ReactionSettings(account, tripId)
         RouteSettings(account, tripId)
 
         SectionTitle(stringResource(R.string.offline_album))

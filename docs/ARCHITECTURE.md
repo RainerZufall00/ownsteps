@@ -1720,6 +1720,10 @@ tap again takes it back, another one replaces it.
   fields on the step: the generated iOS client rejects fields it doesn't know.
   Answers carry the reaction as a plain string, so a fifth one can be added
   without breaking installed apps.
+- **The apps keep the reactions with their offline copy**, like the route, and
+  show none with a server that doesn't know the endpoint. A tap shows at once
+  and is then replaced by what the server has; offline it fails with a message
+  instead of waiting in the queue.
 - **Not in the change log, no notifications.** A phone that buzzes for every
   heart gets muted, and the comments with it.
 - **Abuse**: a brake per sender. Clearing cookies allows another reaction –

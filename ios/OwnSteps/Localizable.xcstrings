@@ -164,6 +164,46 @@
         }
       }
     },
+    "%lld reactions": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld reaction"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld reactions"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Reaktion"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Reaktionen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld readers": {
       "localizations": {
         "en": {
@@ -294,6 +334,46 @@
         }
       }
     },
+    "%lld visitors": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld visitor"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld visitors"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Besucher"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Besucher"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "+%lld": {
       "shouldTranslate": false
     },
@@ -323,6 +403,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ort hinzufügen"
+          }
+        }
+      }
+    },
+    "Allow reactions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reaktionen erlauben"
+          }
+        }
+      }
+    },
+    "Amazed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staunend"
           }
         }
       }
@@ -847,6 +947,16 @@
         }
       }
     },
+    "Everyone who sees the trip can react to a step with one tap, also through the share link. Switching it off only hides the reactions.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle, die die Reise sehen, können mit einem Tipp auf eine Station reagieren, auch über den Teilen-Link. Ausschalten blendet die Reaktionen nur aus."
+          }
+        }
+      }
+    },
     "Export album": {
       "localizations": {
         "de": {
@@ -987,6 +1097,16 @@
         }
       }
     },
+    "Heart": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herz"
+          }
+        }
+      }
+    },
     "Hide": {
       "localizations": {
         "de": {
@@ -1083,6 +1203,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Größer als %lld MB."
+          }
+        }
+      }
+    },
+    "Laughing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lachend"
           }
         }
       }
@@ -1746,6 +1876,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "QR-Code des Links"
+          }
+        }
+      }
+    },
+    "Reactions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reaktionen"
+          }
+        }
+      }
+    },
+    "Reactions are switched off for this trip.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reaktionen sind für diese Reise ausgeschaltet."
           }
         }
       }
@@ -2756,6 +2906,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diese Reise gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "Thumbs up": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daumen hoch"
           }
         }
       }

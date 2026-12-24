@@ -22,6 +22,7 @@ struct TripView: View {
     @State private var trip: Components.Schemas.TripDetail?
     /// The way between the steps ([E22]).
     @State private var route: Components.Schemas.Route?
+    @State private var reactions: Components.Schemas.TripReactions?
     @State private var staleSince: Date?
     @State private var error: String?
     /// The card in the pager – the map follows it.
@@ -105,6 +106,7 @@ struct TripView: View {
                 if trip == nil, let cached = try? model.cache.trip(tripID, for: account.id) {
                     trip = cached.value
                     route = try? model.cache.route(tripID, for: account.id)
+                    reactions = try? model.cache.reactions(tripID, for: account.id)
                 }
                 openFocusedStep()
                 await refresh()
@@ -205,6 +207,7 @@ struct TripView: View {
                     staleSince: staleSince,
                     queue: queue,
                     showViews: isAuthor,
+                    reactions: reactions,
                     actions: actions,
                     transition: stepTransition,
                     focusedItem: $focusedItem
@@ -236,6 +239,7 @@ struct TripView: View {
                     queue: queue,
                     actions: actions,
                     showViews: isAuthor,
+                    reactions: reactions,
                     stepID: Binding(
                         get: { openStepID ?? request.stepID },
                         set: { id in
@@ -258,7 +262,8 @@ struct TripView: View {
             share: { share(.step($0.id)) },
             comment: { commentsFor = CommentsRequest(stepID: $0.id) },
             deleteComment: { comment in Task { await deleteComment(comment) } },
-            showOnMap: { showOnMap($0) }
+            showOnMap: { showOnMap($0) },
+            react: { react(to: $0, with: $1) }
         )
     }
 
@@ -422,6 +427,7 @@ struct TripView: View {
                         account: account,
                         step: step,
                         isAuthor: isAuthor,
+                        people: reactions?.of(stepID: step.id)?.people ?? [],
                         delete: actions.deleteComment,
                         refresh: refresh
                     )
@@ -492,7 +498,12 @@ struct TripView: View {
                 EditStepView(account: account, step: step, route: route) { Task { await refresh() } }
             }
             .sheet(isPresented: gate($showingTripSettings, active)) {
-                TripSettingsView(account: account, tripID: tripID) { Task { await refreshRoute() } }
+                TripSettingsView(account: account, tripID: tripID) {
+                    Task {
+                        await refreshRoute()
+                        await refreshReactions()
+                    }
+                }
             }
             .sheet(isPresented: gate($editingTrip, active)) {
                 if let trip {
@@ -671,6 +682,26 @@ struct TripView: View {
         route = await model.refreshRoute(of: tripID, for: account)
     }
 
+    private func refreshReactions() async {
+        reactions = await model.refreshReactions(of: tripID, for: account)
+    }
+
+    /// Tapping the reaction one already has takes it back. Shown at once,
+    /// then as the server has it – also after a failure.
+    private func react(to step: Components.Schemas.Step, with reaction: Reaction) {
+        guard let before = reactions else { return }
+        let own = before.of(stepID: step.id)?.own == reaction ? nil : reaction
+        reactions = before.with(stepID: step.id, own: own)
+        Task {
+            do {
+                try await model.client(for: account).react(stepID: step.id, own)
+            } catch {
+                actionError = ErrorText.message(for: error)
+            }
+            await refreshReactions()
+        }
+    }
+
     private func refresh() async {
         let queued = try? model.uploads.snapshot(accountID: account.id, tripID: tripID)
         do {
@@ -681,6 +712,7 @@ struct TripView: View {
             model.keepTrip(fresh, for: account)
             await removeOrphans(of: queued, stepIDs: Set(fresh.steps.map(\.id)))
             await refreshRoute()
+            await refreshReactions()
             prefetch(fresh)
             await updateSuggestions()
         } catch let api as APIError where api.isUnauthorized {
@@ -710,6 +742,7 @@ struct StepActions {
     let comment: (Components.Schemas.Step) -> Void
     let deleteComment: (Components.Schemas.Comment) -> Void
     let showOnMap: (Components.Schemas.Step) -> Void
+    let react: (Components.Schemas.Step, Reaction) -> Void
 }
 
 struct SuggestionsBanner {

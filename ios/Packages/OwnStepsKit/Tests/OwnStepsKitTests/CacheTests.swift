@@ -75,6 +75,16 @@ import Testing
         #expect(try cache.route(3, for: alice) == nil)
     }
 
+    @Test func keepsTheReactionsWithTheTrip() throws {
+        let cache = try TripCache.inMemory()
+        let alice = UUID()
+        let reactions = try JSONDecoder().decode(Components.Schemas.TripReactions.self, from: Data(reactionsJSON.utf8))
+        try cache.saveReactions(reactions, tripID: 3, for: alice)
+        #expect(try cache.reactions(3, for: alice) == reactions)
+        try cache.removeTrip(3, for: alice)
+        #expect(try cache.reactions(3, for: alice) == nil)
+    }
+
     @Test func forgetsEverythingOnSignOut() throws {
         let cache = try TripCache.inMemory()
         let alice = UUID()

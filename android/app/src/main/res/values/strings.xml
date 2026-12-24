@@ -118,6 +118,13 @@
     <string name="remove_all_readers_text">They can follow again with the link, unless you create a new one in the web.</string>
     <string name="reader_seen">seen %1$s</string>
     <string name="reader_since">since %1$s</string>
+    <string name="reactions">Reactions</string>
+    <string name="allow_reactions">Allow reactions</string>
+    <string name="allow_reactions_hint">Everyone who sees the trip can react to a step with one tap, also through the share link. Switching it off only hides the reactions.</string>
+    <string name="reaction_heart">Heart</string>
+    <string name="reaction_thumbs_up">Thumbs up</string>
+    <string name="reaction_laugh">Laughing</string>
+    <string name="reaction_wow">Amazed</string>
     <string name="route">The way on the map</string>
     <string name="show_route">Show the real way</string>
     <string name="show_route_hint">The map then follows your way instead of straight lines. Everyone who sees the trip sees it, also through the share link.</string>
@@ -255,6 +262,7 @@
     <string name="problem_comment_name_too_long">That name is too long.</string>
     <string name="problem_comment_empty">Please write something first.</string>
     <string name="problem_comment_too_long">The comment is too long.</string>
+    <string name="problem_reactions_off">Reactions are switched off for this trip.</string>
     <string name="problem_comment_rate_limited">That was a lot of comments. Please wait a moment.</string>
     <string name="problem_comment_not_found">This comment no longer exists.</string>
     <string name="problem_viewer_not_found">This reader no longer exists.</string>
@@ -285,6 +293,10 @@
     <plurals name="news_unread">
         <item quantity="one">News, %1$d unread</item>
         <item quantity="other">News, %1$d unread</item>
+    </plurals>
+    <plurals name="visitors">
+        <item quantity="one">%1$d visitor</item>
+        <item quantity="other">%1$d visitors</item>
     </plurals>
     <plurals name="comments">
         <item quantity="one">%1$d comment</item>

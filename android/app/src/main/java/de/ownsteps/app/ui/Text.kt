@@ -69,6 +69,7 @@ object ErrorText {
             "comment_name_too_long" -> R.string.problem_comment_name_too_long
             "comment_empty" -> R.string.problem_comment_empty
             "comment_too_long" -> R.string.problem_comment_too_long
+            "reactions_off" -> R.string.problem_reactions_off
             "comment_rate_limited" -> R.string.problem_comment_rate_limited
             "comment_not_found" -> R.string.problem_comment_not_found
             "viewer_not_found" -> R.string.problem_viewer_not_found

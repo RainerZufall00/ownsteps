@@ -73,40 +73,57 @@ public final class TripCache: Sendable {
         }
     }
 
-    // MARK: The way between the steps
+    // MARK: What comes with a trip from its own endpoint
 
     /// `nil` forgets it, e.g. for a server that doesn't know it.
     public func saveRoute(_ route: Components.Schemas.Route?, tripID: Int, for accountID: UUID) throws {
-        let json = try route.map { try JSONEncoder().encode($0) }
+        try save(route, in: "trip_route", tripID: tripID, for: accountID)
+    }
+
+    public func route(_ tripID: Int, for accountID: UUID) throws -> Components.Schemas.Route? {
+        try load(from: "trip_route", tripID: tripID, for: accountID)
+    }
+
+    public func saveReactions(_ reactions: Components.Schemas.TripReactions?, tripID: Int, for accountID: UUID) throws {
+        try save(reactions, in: "trip_reactions", tripID: tripID, for: accountID)
+    }
+
+    public func reactions(_ tripID: Int, for accountID: UUID) throws -> Components.Schemas.TripReactions? {
+        try load(from: "trip_reactions", tripID: tripID, for: accountID)
+    }
+
+    private func save(_ value: (some Encodable)?, in table: String, tripID: Int, for accountID: UUID) throws {
+        let json = try value.map { try JSONEncoder().encode($0) }
         try database.write { db in
             if let json {
                 try db.execute(
-                    sql: "INSERT OR REPLACE INTO trip_route (account_id, trip_id, json) VALUES (?, ?, ?)",
+                    sql: "INSERT OR REPLACE INTO \(table) (account_id, trip_id, json) VALUES (?, ?, ?)",
                     arguments: [accountID.uuidString, tripID, json]
                 )
             } else {
                 try db.execute(
-                    sql: "DELETE FROM trip_route WHERE account_id = ? AND trip_id = ?",
+                    sql: "DELETE FROM \(table) WHERE account_id = ? AND trip_id = ?",
                     arguments: [accountID.uuidString, tripID]
                 )
             }
         }
     }
 
-    public func route(_ tripID: Int, for accountID: UUID) throws -> Components.Schemas.Route? {
-        try database.read { db in
+    private func load<Value: Decodable>(from table: String, tripID: Int, for accountID: UUID) throws -> Value? {
+        let json = try database.read { db in
             try Data.fetchOne(
                 db,
-                sql: "SELECT json FROM trip_route WHERE account_id = ? AND trip_id = ?",
+                sql: "SELECT json FROM \(table) WHERE account_id = ? AND trip_id = ?",
                 arguments: [accountID.uuidString, tripID]
-            ).map { try JSONDecoder().decode(Components.Schemas.Route.self, from: $0) }
+            )
         }
+        return try json.map { try JSONDecoder().decode(Value.self, from: $0) }
     }
 
     /// A trip the server no longer has (deleted, or no longer visible).
     public func removeTrip(_ tripID: Int, for accountID: UUID) throws {
         try database.write { db in
-            for table in ["trip_detail", "trip_route"] {
+            for table in ["trip_detail", "trip_route", "trip_reactions"] {
                 try db.execute(
                     sql: "DELETE FROM \(table) WHERE account_id = ? AND trip_id = ?",
                     arguments: [accountID.uuidString, tripID]
@@ -118,7 +135,7 @@ public final class TripCache: Sendable {
     /// Signing out forgets everything the account brought onto the device.
     public func removeAll(for accountID: UUID) throws {
         try database.write { db in
-            for table in ["trip_list", "trip_detail", "trip_route"] {
+            for table in ["trip_list", "trip_detail", "trip_route", "trip_reactions"] {
                 try db.execute(sql: "DELETE FROM \(table) WHERE account_id = ?", arguments: [accountID.uuidString])
             }
         }

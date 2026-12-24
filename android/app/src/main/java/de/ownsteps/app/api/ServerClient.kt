@@ -93,8 +93,9 @@ class ServerClient(val baseUrl: HttpUrl, private val token: String?, private val
 
     suspend fun trips(): List<Trip> = call("GET", "trips", Page.serializer(Trip.serializer())).items
 
-    /** A trip with its published steps, oldest first, and the way between them. */
-    suspend fun trip(id: Long) = call("GET", "trips/$id", TripDetail.serializer()).copy(route = route(id))
+    /** A trip with its published steps, oldest first, the way between them and the reactions. */
+    suspend fun trip(id: Long) =
+        call("GET", "trips/$id", TripDetail.serializer()).copy(route = route(id), reactions = reactions(id))
 
     /** Null from servers before 0.8 – the map then joins the steps with straight lines. */
     suspend fun route(tripId: Long): Route? = try {
@@ -102,6 +103,18 @@ class ServerClient(val baseUrl: HttpUrl, private val token: String?, private val
     } catch (_: ApiError) {
         null
     }
+
+    /** Null from servers before 1.2 – nothing to react with then. */
+    suspend fun reactions(tripId: Long): TripReactions? = try {
+        call("GET", "trips/$tripId/reactions", TripReactions.serializer())
+    } catch (_: ApiError) {
+        null
+    }
+
+    /** Sets one's own reaction to a step, or takes it back. */
+    suspend fun react(stepId: Long, reaction: Reaction?) =
+        if (reaction == null) send("DELETE", "steps/$stepId/reaction")
+        else send("PUT", "steps/$stepId/reaction", json(ReactionSet(reaction)))
 
     /** Imports a GPX file; [trimEnds] cuts off its first and last 500 m. */
     suspend fun uploadTrack(tripId: Long, gpx: File, trimEnds: Boolean) =

@@ -19,6 +19,7 @@ struct StepPager: View {
     let queue: UploadSnapshot
     /// Authors see how many readers saw each step.
     let showViews: Bool
+    let reactions: Components.Schemas.TripReactions?
     let actions: StepActions
     /// Where the step's page zooms out of.
     let transition: Namespace.ID
@@ -53,7 +54,8 @@ struct StepPager: View {
                                     day: item.day,
                                     calendar: calendar,
                                     pendingCount: queue.uploadsByStepID[step.id]?.count ?? 0,
-                                    viewCount: showViews ? step.viewCount : nil
+                                    viewCount: showViews ? step.viewCount : nil,
+                                    reactions: reactions?.of(stepID: step.id)
                                 )
                                 .matchedTransitionSource(id: step.id, in: transition)
                             }
@@ -211,6 +213,7 @@ struct StepPreviewCard: View {
     let calendar: TripCalendar
     var pendingCount = 0
     var viewCount: Int?
+    var reactions: Components.Schemas.StepReactions?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -242,7 +245,8 @@ struct StepPreviewCard: View {
                 StepCounts(
                     photos: step.photos.count + pendingCount,
                     comments: step.comments.count,
-                    views: viewCount
+                    views: viewCount,
+                    reactions: reactions
                 )
             }
             .padding(.horizontal, 10)
@@ -289,11 +293,12 @@ struct StepTitle: View {
     }
 }
 
-/// Photos, comments and – for authors – readers, as small symbols.
+/// Photos, comments, reactions and – for authors – readers, as small symbols.
 struct StepCounts: View {
     let photos: Int
     let comments: Int
     var views: Int?
+    var reactions: Components.Schemas.StepReactions?
 
     var body: some View {
         HStack(spacing: 14) {
@@ -304,6 +309,14 @@ struct StepCounts: View {
             if comments > 0 {
                 Label("\(comments)", systemImage: "bubble.left")
                     .accessibilityLabel(Text("\(comments) comments"))
+            }
+            if let reactions {
+                let given = Reaction.allCases.filter { reactions.count($0) > 0 }
+                let total = given.reduce(0) { $0 + reactions.count($1) }
+                if total > 0 {
+                    Text(verbatim: "\(given.map(\.emoji).joined()) \(total)")
+                        .accessibilityLabel(Text("\(total) reactions"))
+                }
             }
             if let views {
                 Label("\(views)", systemImage: "eye")
@@ -345,6 +358,7 @@ struct StepDetailPager: View {
     let queue: UploadSnapshot
     let actions: StepActions
     let showViews: Bool
+    let reactions: Components.Schemas.TripReactions?
     @Binding var stepID: Int
     let refresh: () async -> Void
 
@@ -381,6 +395,7 @@ struct StepDetailPager: View {
                             calendar: calendar,
                             pending: queue.uploadsByStepID[step.id] ?? [],
                             viewCount: showViews ? step.viewCount : nil,
+                            reactions: reactions?.of(stepID: step.id),
                             index: Binding(
                                 get: { min(photoIndex[step.id] ?? 0, max(step.photos.count - 1, 0)) },
                                 set: { photoIndex[step.id] = $0 }
@@ -392,6 +407,7 @@ struct StepDetailPager: View {
                             previous: { advance(from: step, by: -1) },
                             showComments: { actions.comment(step) },
                             showOnMap: { actions.showOnMap(step) },
+                            react: { actions.react(step, $0) },
                             isZoomed: $photoZoomed
                         )
                         .frame(width: size.width, height: size.height)
@@ -496,6 +512,7 @@ struct StepStoryPage: View {
     var pending: [PendingUpload] = []
     /// Readers who saw the step – authors only.
     var viewCount: Int?
+    var reactions: Components.Schemas.StepReactions?
     @Binding var index: Int
     let isCurrent: Bool
     let size: CGSize
@@ -505,6 +522,7 @@ struct StepStoryPage: View {
     let previous: () -> Void
     let showComments: () -> Void
     let showOnMap: () -> Void
+    let react: (Reaction) -> Void
     /// The shown photo is zoomed in.
     @Binding var isZoomed: Bool
 
@@ -827,6 +845,10 @@ struct StepStoryPage: View {
                 PendingUploadsView(uploads: pending)
             }
 
+            if let reactions {
+                ReactionBar(reactions: reactions, react: react)
+            }
+
             HStack(spacing: 10) {
                 Button(action: showComments) {
                     Label("\(step.comments.count)", systemImage: "bubble.left")
@@ -991,6 +1013,8 @@ struct StepCommentsSheet: View {
     let account: Account
     let step: Components.Schemas.Step
     let isAuthor: Bool
+    /// Who reacted to the step – only authors know.
+    let people: [Components.Schemas.ReactionPerson]
     let delete: (Components.Schemas.Comment) -> Void
     let refresh: () async -> Void
 
@@ -1063,6 +1087,14 @@ struct StepCommentsSheet: View {
                 .scrollDismissesKeyboard(.interactively)
                 .onChange(of: step.comments.last?.id) { _, id in
                     if let id { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
+                }
+            }
+            .safeAreaBar(edge: .top) {
+                if !people.isEmpty {
+                    ReactionPeople(people: people)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 6)
                 }
             }
             .safeAreaBar(edge: .bottom) { inputBar }

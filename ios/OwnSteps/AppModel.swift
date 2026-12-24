@@ -402,6 +402,7 @@ final class AppModel {
         do {
             let news = keepTrip(try await client.trip(id: tripID), for: account)
             await refreshRoute(of: tripID, for: account)
+            await refreshReactions(of: tripID, for: account)
             guard notify, !Notifications.isMuted(account: account, tripID: tripID) else { return true }
             await Notifications.post(news, account: account)
             return true
@@ -436,6 +437,18 @@ final class AppModel {
             return fresh
         } catch {
             return try? cache.route(tripID, for: account.id)
+        }
+    }
+
+    /// Fetches and keeps the reactions to a trip's steps ([E23]), like the way.
+    @discardableResult
+    func refreshReactions(of tripID: Int, for account: Account) async -> Components.Schemas.TripReactions? {
+        do {
+            let fresh = try await client(for: account).reactions(tripID: tripID)
+            try? cache.saveReactions(fresh, tripID: tripID, for: account.id)
+            return fresh
+        } catch {
+            return try? cache.reactions(tripID, for: account.id)
         }
     }
 

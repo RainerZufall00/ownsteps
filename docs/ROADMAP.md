@@ -147,7 +147,7 @@ architecture doc and the phase is ticked off here.
 
 ### Version 1.2.0 (planned 2026-12-24)
 - [x] One version for server and apps (D32).
-- [ ] **Reactions** on steps: ❤️ 👍 😂 😮, one per person and step, for everyone who may see the trip. All see the numbers, authors also who reacted where that's known. A switch per trip, on by default; switched off, reactions are hidden, not deleted. No notifications. Web and both apps.
+- [x] **Reactions** on steps: ❤️ 👍 😂 😮, one per person and step, for everyone who may see the trip. All see the numbers, authors also who reacted where that's known. A switch per trip, on by default; switched off, reactions are hidden, not deleted. No notifications. Web and both apps.
 - [ ] **Sorting photos** within a step by dragging, web and both apps. The first one is the preview on the card and the map.
 - [ ] **Resumable uploads:** sent in parts, an upload that broke off goes on where it stopped. Web and both apps; the present upload routes stay for installed apps.
 - [ ] **Trip recap:** distance, days, countries, places, farthest point, longest leg, distance per means of travel and the step with the most reactions. Web, share link and both apps. Without the real way switched on (D31), distances are straight lines and say so.

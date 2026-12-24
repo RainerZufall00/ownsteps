@@ -114,8 +114,10 @@ import androidx.core.view.WindowCompat
 import de.ownsteps.app.R
 import de.ownsteps.app.api.Comment
 import de.ownsteps.app.api.Photo
+import de.ownsteps.app.api.Reaction
 import de.ownsteps.app.api.Step
 import de.ownsteps.app.api.TripDetail
+import de.ownsteps.app.api.TripReactions
 import de.ownsteps.app.api.Variant
 import de.ownsteps.app.data.Account
 import de.ownsteps.app.data.PendingUpload
@@ -138,6 +140,7 @@ class StepActions(
     val showOnMap: (Step) -> Unit,
     val comment: suspend (Step, String, Comment?) -> Unit,
     val deleteComment: (Comment) -> Unit,
+    val react: (Step, Reaction) -> Unit,
 )
 
 /**
@@ -186,6 +189,7 @@ fun StepStory(
                 pending = pending[step.id].orEmpty(),
                 progress = progress,
                 views = if (showViews) step.viewCount else null,
+                reactions = trip.reactions?.of(step.id),
                 // Not while the viewer is open over it: its videos play there.
                 isCurrent = page == pager.currentPage && zoom == null,
                 index = photoIndex[step.id] ?: 0,
@@ -199,7 +203,7 @@ fun StepStory(
         }
     }
 
-    commentsFor?.let { id -> steps.firstOrNull { it.id == id }?.let { CommentsSheet(it, actions) { commentsFor = null } } }
+    commentsFor?.let { id -> steps.firstOrNull { it.id == id }?.let { CommentsSheet(it, trip.reactions?.of(id), actions) { commentsFor = null } } }
     reading?.let { step -> TextSheet(step, start?.let { calendar.tripDay(step.occurredAt, it) }, calendar) { reading = null } }
     zoom?.let { (step, index) -> PhotoViewer(account, step.photos, index) { zoom = null } }
 }
@@ -237,6 +241,7 @@ private fun StoryPage(
     pending: List<PendingUpload>,
     progress: Map<String, Float>,
     views: Int?,
+    reactions: TripReactions.OfStep?,
     isCurrent: Boolean,
     index: Int,
     onIndex: (Int) -> Unit,
@@ -294,7 +299,7 @@ private fun StoryPage(
                     }
                 }
             }
-            StoryText(step, pending, progress, views, actions, onComments, onRead)
+            StoryText(step, pending, progress, views, reactions, actions, onComments, onRead)
         }
     }
 }
@@ -386,6 +391,7 @@ private fun StoryText(
     pending: List<PendingUpload>,
     progress: Map<String, Float>,
     views: Int?,
+    reactions: TripReactions.OfStep?,
     actions: StepActions,
     onComments: () -> Unit,
     onRead: () -> Unit,
@@ -402,6 +408,7 @@ private fun StoryText(
             ClampedText(step.body, 3, MaterialTheme.typography.bodyLarge.copy(color = Color.White.copy(alpha = 0.9f)), Modifier.fillMaxWidth(), onRead)
         }
         if (pending.isNotEmpty()) PendingUploads(pending, progress)
+        reactions?.let { ReactionBar(it) { reaction -> actions.react(step, reaction) } }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             FilledTonalButton(onClick = onComments) {
                 Icon(Icons.Outlined.ChatBubbleOutline, null, Modifier.padding(end = 6.dp))
@@ -477,7 +484,7 @@ private fun threaded(comments: List<Comment>): List<Pair<Comment, Boolean>> {
 /** The comments of a step, with a field to write or answer one. Authors can delete comments. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CommentsSheet(step: Step, actions: StepActions, onDismiss: () -> Unit) {
+private fun CommentsSheet(step: Step, reactions: TripReactions.OfStep?, actions: StepActions, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf("") }
     var replyTo by remember { mutableStateOf<Comment?>(null) }
     val action = rememberAction()
@@ -485,6 +492,7 @@ private fun CommentsSheet(step: Step, actions: StepActions, onDismiss: () -> Uni
         Column(Modifier.imePadding().padding(bottom = 16.dp)) {
             Text(stringResource(R.string.comments), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
             LazyColumn(Modifier.weight(1f, fill = false)) {
+                if (!reactions?.people.isNullOrEmpty()) item { ReactionPeople(reactions!!.people, Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) }
                 if (step.comments.isEmpty()) item { Hint(stringResource(R.string.no_comments), Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) }
                 items(threaded(step.comments), key = { it.first.id }) { (comment, isAnswer) ->
                     ListItem(
