@@ -976,6 +976,129 @@
         }
       }
     },
+    "/api/v1/trips/{tripId}/reactions": {
+      "get": {
+        "operationId": "getReactions",
+        "summary": "The reactions to the trip's steps (feature `reactions`)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tripId",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripReactions"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details, `code` is stable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/steps/{stepId}/reaction": {
+      "put": {
+        "operationId": "react",
+        "summary": "React to a step; replaces the caller's earlier reaction",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stepId",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReactionSet"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details, `code` is stable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeReaction",
+        "summary": "Take back the caller's reaction to a step",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stepId",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details, `code` is stable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/trips/{tripId}/export": {
       "get": {
         "operationId": "exportAlbum",
@@ -1781,6 +1904,9 @@
           },
           "showRoute": {
             "type": "boolean"
+          },
+          "showReactions": {
+            "type": "boolean"
           }
         }
       },
@@ -1949,6 +2075,23 @@
         },
         "required": [
           "stepIds"
+        ]
+      },
+      "ReactionSet": {
+        "type": "object",
+        "properties": {
+          "reaction": {
+            "type": "string",
+            "enum": [
+              "heart",
+              "thumbs_up",
+              "laugh",
+              "wow"
+            ]
+          }
+        },
+        "required": [
+          "reaction"
         ]
       },
       "StepPatch": {
@@ -2941,6 +3084,88 @@
         "required": [
           "items",
           "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "TripReactions": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StepReactions"
+            }
+          }
+        },
+        "required": [
+          "enabled",
+          "steps"
+        ],
+        "additionalProperties": false
+      },
+      "StepReactions": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "counts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReactionCount"
+            }
+          },
+          "mine": {
+            "type": "string"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReactionPerson"
+            }
+          }
+        },
+        "required": [
+          "stepId",
+          "counts"
+        ],
+        "additionalProperties": false
+      },
+      "ReactionCount": {
+        "type": "object",
+        "properties": {
+          "reaction": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "reaction",
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      "ReactionPerson": {
+        "type": "object",
+        "properties": {
+          "reaction": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reaction"
         ],
         "additionalProperties": false
       },

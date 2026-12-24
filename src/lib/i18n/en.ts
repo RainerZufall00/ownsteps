@@ -260,6 +260,16 @@ export const en = {
     submit: "Save settings",
   },
 
+  reactions: {
+    heading: "Reactions",
+    toggle: "Allow reactions",
+    toggleHint:
+      "Everyone who sees the trip can react to a step with one tap, also through the share link and without a name. Switching it off hides the reactions; they come back when you switch it on again.",
+    names: { heart: "Heart", thumbs_up: "Thumbs up", laugh: "Laughing", wow: "Amazed" },
+    count: { one: "{count} reaction", other: "{count} reactions" },
+    visitor: { one: "{count} visitor", other: "{count} visitors" },
+  },
+
   routeSettings: {
     heading: "The way on the map",
     toggle: "Show the real way",
@@ -438,6 +448,7 @@ export const en = {
     comment_name_too_long: "The name is too long.",
     comment_empty: "The comment is empty.",
     comment_too_long: "The comment is too long.",
+    reactions_off: "Reactions are switched off for this trip.",
     comment_rate_limited: "Please wait a moment and send again.",
     no_file: "No file received.",
     image_too_large: "The file is larger than {maxImageMb} MB.",

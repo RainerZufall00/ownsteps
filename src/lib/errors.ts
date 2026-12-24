@@ -39,6 +39,7 @@ export const ERROR_STATUS = {
   comment_empty: 400,
   comment_too_long: 400,
   comment_rate_limited: 429,
+  reactions_off: 403,
   no_file: 400,
   image_too_large: 413,
   video_too_large: 413,

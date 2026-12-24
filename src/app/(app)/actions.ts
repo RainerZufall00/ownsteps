@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { ServiceError } from "@/lib/errors";
 import { formChecked, formId, formString, formText } from "@/lib/form-data";
 import { removePhoto } from "@/lib/services/media";
+import { setShowReactions } from "@/lib/services/reactions";
 import { removeTrack, setShowRoute } from "@/lib/services/route";
 import { removeStep, saveStep, startStep } from "@/lib/services/steps";
 import { removeAllViewers, removeViewer } from "@/lib/services/viewers";
@@ -210,6 +211,22 @@ export async function setShowRouteAction(tripId: number, showRoute: boolean): Pr
   await requireUser();
   try {
     await setShowRoute(tripId, showRoute === true);
+  } catch (error) {
+    return failure(error);
+  }
+  refreshTrip(tripId);
+  revalidatePath(`/trips/${tripId}/settings`);
+  return { ok: true };
+}
+
+/** Let everyone who sees the trip react to its steps ([E23]). */
+export async function setShowReactionsAction(
+  tripId: number,
+  showReactions: boolean,
+): Promise<ActionState> {
+  await requireUser();
+  try {
+    await setShowReactions(tripId, showReactions === true);
   } catch (error) {
     return failure(error);
   }

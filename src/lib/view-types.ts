@@ -35,6 +35,24 @@ export type ViewTrip = Pick<Trip, "id" | "title" | "summary"> & {
   endDate: string | null;
 };
 
+/** What a step can be reacted to with, in the order shown ([E23]). */
+export const REACTIONS = ["heart", "thumbs_up", "laugh", "wow"] as const;
+export type Reaction = (typeof REACTIONS)[number];
+export const REACTION_EMOJI: Record<Reaction, string> = {
+  heart: "❤️",
+  thumbs_up: "👍",
+  laugh: "😂",
+  wow: "😮",
+};
+
+/** The reactions to one step, as one person sees them. */
+export type ViewReactions = {
+  counts: Partial<Record<Reaction, number>>;
+  mine: Reaction | null;
+  /** Authors only: who reacted. No name for visitors of the share link. */
+  people?: { reaction: Reaction; name: string | null }[];
+};
+
 /** What the map draws between the steps ([E22]). */
 export type ViewRoute = {
   /** Empty: straight lines from step to step. */

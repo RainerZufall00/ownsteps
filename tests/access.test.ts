@@ -10,6 +10,7 @@ import {
   resolveTripAccess,
 } from "@/lib/share";
 import { createStep, createTrip, getTrip, updateTrip } from "@/lib/trips";
+import { reactAction } from "@/app/reaction-actions";
 import { countStepViews } from "@/lib/views";
 import { uploadCover } from "@/lib/services/media";
 import { jar } from "./helpers/cookie-jar";
@@ -230,5 +231,46 @@ describe("share-link views", () => {
     await updateTrip(trip.id, { sharePasswordHash: null });
     expect(await report(trip.shareToken, [step.id], "text/plain")).toBe(415);
     expect(await viewsOf(step.id)).toBe(0);
+  });
+});
+
+describe("reactions through the share link", () => {
+  const heart = (tripId: number, stepId: number, shareToken?: string) =>
+    reactAction({ tripId, stepId, reaction: "heart", shareToken });
+
+  it("needs the link's token and, with a password, the unlock", async () => {
+    const { user, trip } = await setup({ shared: true, password: "fjord" });
+    const step = await createStep({ tripId: trip.id, userId: user.id, body: "Oslo", published: true });
+    expect((await heart(trip.id, step.id)).error).toBeTruthy();
+    expect((await heart(trip.id, step.id, "wrong-token")).error).toBeTruthy();
+    expect((await heart(trip.id, step.id, trip.shareToken)).error).toBeTruthy();
+
+    await grantUnlock(trip);
+    expect(await heart(trip.id, step.id, trip.shareToken)).toEqual({
+      reactions: { counts: { heart: 1 }, mine: "heart" },
+    });
+  });
+
+  it("tells visitors apart and names nobody to them, but does to authors", async () => {
+    const { user, trip } = await setup({ shared: true });
+    const step = await createStep({ tripId: trip.id, userId: user.id, body: "Oslo", published: true });
+    await heart(trip.id, step.id, trip.shareToken);
+    // The same browser again: still one.
+    await heart(trip.id, step.id, trip.shareToken);
+    jar.clear();
+    const second = await heart(trip.id, step.id, trip.shareToken);
+    expect(second).toEqual({ reactions: { counts: { heart: 2 }, mine: "heart" } });
+
+    await createSession(user.id);
+    const own = await reactAction({ tripId: trip.id, stepId: step.id, reaction: "wow" });
+    expect(own.reactions).toEqual({
+      counts: { heart: 2, wow: 1 },
+      mine: "wow",
+      people: [
+        { reaction: "heart", name: null },
+        { reaction: "heart", name: null },
+        { reaction: "wow", name: "Author" },
+      ],
+    });
   });
 });

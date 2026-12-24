@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Trip, User, ViewerDevice } from "@/db/schema";
 import { ServiceError } from "@/lib/errors";
+import { userReactor } from "@/lib/reactions";
 import {
   isAuthorToken,
   isViewerToken,
@@ -9,6 +10,7 @@ import {
   resolveViewerToken,
 } from "@/lib/tokens";
 import { getTrip } from "@/lib/trips";
+import { deviceViewer } from "@/lib/views";
 
 /**
  * Who is calling `/api/v1`. Only bearer tokens count here – no cookies, so
@@ -42,6 +44,13 @@ export async function requirePrincipal(request: Request) {
   const principal = await getPrincipal(request);
   if (!principal) throw new ServiceError("not_signed_in");
   return principal;
+}
+
+/** The key a caller reacts under ([E23]). */
+export function principalReactor(principal: Principal) {
+  return principal.kind === "author"
+    ? userReactor(principal.user.id)
+    : deviceViewer(principal.device.id);
 }
 
 /** Everything that changes content is reserved for authors ([E2]). */

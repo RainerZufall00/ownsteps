@@ -196,6 +196,12 @@ erDiagram
         text viewer PK "device:<id> or web:<hash>"
         int created_at
     }
+    step_reactions {
+        int step_id PK
+        text reactor PK "user:<id>, device:<id> or web:<hash>"
+        text reaction "heart, thumbs_up, laugh or wow"
+        int created_at
+    }
     trip_tracks {
         int id PK
         int trip_id FK
@@ -239,6 +245,8 @@ Important quirks:
 - **`step_views` holds one row per step and reader**, never a running
   counter, so a reader coming back doesn't count twice ([E17]). It isn't
   part of the change log.
+- **`step_reactions` holds one row per step and person** ([E23]), keyed like
+  `step_views` plus the accounts. Not part of the change log either.
 - **`photos.step_id` cascades (`ON DELETE CASCADE`)**: step gone, photo rows
   gone. The *files* are cleaned up by `deletePhotoFilesFor` – every deletion
   path has to do that itself, SQLite doesn't know about the disk.
@@ -1692,6 +1700,30 @@ sources: imported GPX files, and the means of travel chosen for a step.
 - **The apps keep the route with their offline copy** and draw straight lines
   with a server that doesn't know the endpoint.
 - **Not built:** times or speeds from tracks, drawing a way by hand, elevation.
+
+### [E23] Reactions with one tap
+
+Decided on 2026-12-24. Many readers look but don't write. A reaction is the
+smallest possible answer: ❤️ 👍 😂 😮 under every step, one per person; the same
+tap again takes it back, another one replaces it.
+
+- **No name needed.** Whoever may see the trip may react, also through the
+  share link. A visitor there is the random cookie that already tells readers
+  apart for the view counts ([E17]). It's handed out with the first reaction,
+  not while the page is rendered.
+- **Everyone sees the numbers, authors also see who** – accounts and app
+  readers by their present name, share link visitors only as a number.
+- **A switch per trip** (`trips.show_reactions`), on by default. Switched off,
+  reactions are hidden and refused, not deleted.
+- **Own endpoints** (`GET /api/v1/trips/{id}/reactions`,
+  `PUT`/`DELETE /api/v1/steps/{id}/reaction`, feature `reactions`) instead of
+  fields on the step: the generated iOS client rejects fields it doesn't know.
+  Answers carry the reaction as a plain string, so a fifth one can be added
+  without breaking installed apps.
+- **Not in the change log, no notifications.** A phone that buzzes for every
+  heart gets muted, and the comments with it.
+- **Abuse**: a brake per sender. Clearing cookies allows another reaction –
+  accepted, as for the view counts.
 
 ---
 

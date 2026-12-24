@@ -6,7 +6,7 @@ import {
   TRIP_TITLE_MAX_LENGTH,
   VIEW_BATCH_MAX,
 } from "@/lib/limits";
-import { travelLegSchema, travelLegsInput } from "@/lib/schemas";
+import { reactionInput, travelLegSchema, travelLegsInput } from "@/lib/schemas";
 
 /**
  * Shapes of `/api/v1`. The response schemas document what the serializers
@@ -300,6 +300,8 @@ export const tripPatchSchema = z
     shareEnabled: z.boolean().optional(),
     /** Draw the real way on the map, for everyone who sees the trip (feature `route`). */
     showRoute: z.boolean().optional(),
+    /** Let everyone who sees the trip react to its steps (feature `reactions`). */
+    showReactions: z.boolean().optional(),
   })
   .meta({ id: "TripPatch" });
 
@@ -361,6 +363,40 @@ export const stepViewsSchema = z
     stepIds: z.array(z.number().int()).min(1).max(VIEW_BATCH_MAX),
   })
   .meta({ id: "StepViews" });
+
+export const reactionSchema = reactionInput.meta({ id: "ReactionSet" });
+
+// Reactions are plain strings in answers: a kind added later must not break
+// an installed app. Apps skip the ones they don't know.
+export const tripReactionsSchema = z
+  .object({
+    /** Switched on per trip. While it's off, `steps` is empty and reacting is refused. */
+    enabled: z.boolean(),
+    /** Only steps somebody reacted to. */
+    steps: z.array(
+      z
+        .object({
+          stepId: z.number().int(),
+          counts: z.array(
+            z
+              .object({ reaction: z.string(), count: z.number().int() })
+              .meta({ id: "ReactionCount" }),
+          ),
+          /** The caller's own reaction, missing if there is none. */
+          mine: z.string().optional(),
+          /** Authors only. No name for visitors of the share link. */
+          people: z
+            .array(
+              z
+                .object({ reaction: z.string(), name: z.string().optional() })
+                .meta({ id: "ReactionPerson" }),
+            )
+            .optional(),
+        })
+        .meta({ id: "StepReactions" }),
+    ),
+  })
+  .meta({ id: "TripReactions" });
 
 export const immichStatusSchema = z
   .object({
@@ -440,4 +476,5 @@ export type UserDto = z.infer<typeof userSchema>;
 export type ChangeDto = z.infer<typeof changeSchema>;
 export type TrackDto = z.infer<typeof trackSchema>;
 export type RouteDto = z.infer<typeof routeSchema>;
+export type TripReactionsDto = z.infer<typeof tripReactionsSchema>;
 export type InfoDto = z.infer<typeof infoSchema>;

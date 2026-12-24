@@ -9,6 +9,7 @@ import {
   type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 import type { Line, TravelLeg } from "../lib/route-geometry";
+import type { Reaction } from "../lib/view-types";
 
 const now = sql`(unixepoch() * 1000)`;
 
@@ -55,6 +56,8 @@ export const trips = sqliteTable("trips", {
   sharePasswordHash: text("share_password_hash"),
   /** Draw the real way instead of straight lines, for everyone who sees the trip ([E22]). */
   showRoute: integer("show_route", { mode: "boolean" }).notNull().default(false),
+  /** Whether steps can be reacted to; off hides the reactions, it doesn't delete them ([E23]). */
+  showReactions: integer("show_reactions", { mode: "boolean" }).notNull().default(true),
   createdBy: integer("created_by").references(() => users.id, {
     onDelete: "set null",
   }),
@@ -253,6 +256,24 @@ export const stepViews = sqliteTable(
     createdAt: integer("created_at").notNull().default(now),
   },
   (t) => [primaryKey({ columns: [t.stepId, t.viewer] })],
+);
+
+/**
+ * One reaction per step and person ([E23]). `reactor` is `user:<id>`,
+ * `device:<viewer_devices.id>` or `web:<hash>`, the latter two as in
+ * `step_views`. Not part of the change log, for the same reason.
+ */
+export const stepReactions = sqliteTable(
+  "step_reactions",
+  {
+    stepId: integer("step_id")
+      .notNull()
+      .references(() => steps.id, { onDelete: "cascade" }),
+    reactor: text("reactor").notNull(),
+    reaction: text("reaction").$type<Reaction>().notNull(),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => [primaryKey({ columns: [t.stepId, t.reactor] })],
 );
 
 /**

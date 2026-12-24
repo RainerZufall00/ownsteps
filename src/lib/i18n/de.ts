@@ -253,6 +253,16 @@ export const de: Dictionary = {
     submit: "Einstellungen speichern",
   },
 
+  reactions: {
+    heading: "Reaktionen",
+    toggle: "Reaktionen erlauben",
+    toggleHint:
+      "Alle, die die Reise sehen, können mit einem Tipp auf eine Station reagieren, auch über den Teilen-Link und ohne Namen. Ausschalten blendet die Reaktionen nur aus; beim Einschalten sind sie wieder da.",
+    names: { heart: "Herz", thumbs_up: "Daumen hoch", laugh: "Lachend", wow: "Staunend" },
+    count: { one: "{count} Reaktion", other: "{count} Reaktionen" },
+    visitor: { one: "{count} Besucher", other: "{count} Besucher" },
+  },
+
   routeSettings: {
     heading: "Der Weg auf der Karte",
     toggle: "Echten Weg zeigen",
@@ -437,6 +447,7 @@ export const de: Dictionary = {
     comment_name_too_long: "Der Name ist zu lang.",
     comment_empty: "Der Kommentar ist leer.",
     comment_too_long: "Der Kommentar ist zu lang.",
+    reactions_off: "Reaktionen sind für diese Reise ausgeschaltet.",
     comment_rate_limited: "Bitte einen Moment warten und dann erneut senden.",
     no_file: "Keine Datei erhalten.",
     image_too_large: "Datei ist größer als {maxImageMb} MB.",

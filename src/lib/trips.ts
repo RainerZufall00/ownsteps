@@ -258,6 +258,7 @@ export async function updateTrip(
       | "sharePasswordHash"
       | "shareToken"
       | "showRoute"
+      | "showReactions"
     >
   >,
 ) {

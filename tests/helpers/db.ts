@@ -7,6 +7,7 @@ export function resetDatabase() {
     "immich_albums",
     "step_legs",
     "trip_tracks",
+    "step_reactions",
     "step_views",
     "changes",
     "auth_codes",

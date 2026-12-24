@@ -716,6 +716,114 @@ describe("step views", () => {
   });
 });
 
+describe("reactions", () => {
+  async function tripWithStep() {
+    const { token, trip } = await sharedTrip();
+    const tripId = trip.id as number;
+    const step = await call("POST", "/api/v1/trips/{id}/steps", {
+      token,
+      params: { id: tripId },
+      body: { body: "Oslo" },
+    });
+    const redeem = async (name: string) =>
+      (await call("POST", "/api/v1/viewers/redeem", { body: { shareLink: trip.share.url, name } }))
+        .json.token as string;
+    return { token, tripId, stepId: step.json.id as number, redeem };
+  }
+
+  const put = (token: string, stepId: number, reaction: unknown) =>
+    call("PUT", "/api/v1/steps/{id}/reaction", { token, params: { id: stepId }, body: { reaction } });
+  const list = async (token: string, tripId: number) =>
+    (await call("GET", "/api/v1/trips/{id}/reactions", { token, params: { id: tripId } })).json;
+
+  it("keeps one per person, and names people to authors only", async () => {
+    const { token, tripId, stepId, redeem } = await tripWithStep();
+    expect(await list(token, tripId)).toEqual({ enabled: true, steps: [] });
+
+    const grandma = await redeem("Grandma");
+    expect((await put(grandma, stepId, "wow")).status).toBe(204);
+    await put(grandma, stepId, "heart");
+    await put(token, stepId, "thumbs_up");
+
+    const counts = [
+      { reaction: "heart", count: 1 },
+      { reaction: "thumbs_up", count: 1 },
+    ];
+    expect(await list(grandma, tripId)).toEqual({
+      enabled: true,
+      steps: [{ stepId, counts, mine: "heart" }],
+    });
+    expect(await list(token, tripId)).toEqual({
+      enabled: true,
+      steps: [
+        {
+          stepId,
+          counts,
+          mine: "thumbs_up",
+          people: [
+            { reaction: "heart", name: "Grandma" },
+            { reaction: "thumbs_up", name: "Author" },
+          ],
+        },
+      ],
+    });
+
+    const removed = await call("DELETE", "/api/v1/steps/{id}/reaction", {
+      token: grandma,
+      params: { id: stepId },
+    });
+    expect(removed.status).toBe(204);
+    const [step] = (await list(grandma, tripId)).steps;
+    expect(step).toEqual({ stepId, counts: [{ reaction: "thumbs_up", count: 1 }] });
+  });
+
+  it("refuses unknown reactions, drafts and other trips", async () => {
+    const { token, tripId, stepId, redeem } = await tripWithStep();
+    expect((await put(token, stepId, "🍕")).status).toBe(400);
+    const draft = await call("POST", "/api/v1/trips/{id}/steps", {
+      token,
+      params: { id: tripId },
+      body: { body: "Draft", publish: false },
+    });
+    expect((await put(token, draft.json.id, "heart")).status).toBe(404);
+
+    const other = await call("POST", "/api/v1/trips", { token, body: { title: "Iceland" } });
+    const foreign = await call("POST", "/api/v1/trips/{id}/steps", {
+      token,
+      params: { id: other.json.id },
+      body: { body: "Reykjavík" },
+    });
+    const viewer = await redeem("Grandma");
+    expect((await put(viewer, foreign.json.id, "heart")).status).toBe(404);
+    const elsewhere = await call("GET", "/api/v1/trips/{id}/reactions", {
+      token: viewer,
+      params: { id: other.json.id },
+    });
+    expect(elsewhere.status).toBe(404);
+  });
+
+  it("hides them while switched off and keeps them for later", async () => {
+    const { token, tripId, stepId } = await tripWithStep();
+    await put(token, stepId, "laugh");
+    const patch = (showReactions: boolean) =>
+      call("PATCH", "/api/v1/trips/{id}", { token, params: { id: tripId }, body: { showReactions } });
+
+    await patch(false);
+    expect(await list(token, tripId)).toEqual({ enabled: false, steps: [] });
+    const refused = await put(token, stepId, "heart");
+    expect(refused.status).toBe(403);
+    expect(refused.json.type).toBe("urn:ownsteps:problem:reactions_off");
+
+    await patch(true);
+    expect((await list(token, tripId)).steps[0].mine).toBe("laugh");
+  });
+
+  it("is announced in /info", async () => {
+    const { json } = await call("GET", "/api/v1/info");
+    expect(json.features).toContain("reactions");
+  });
+});
+
 describe("client address", () => {
   it("trusts only the entries the reverse proxies added", async () => {
     const { clientAddress } = await import("@/lib/rate-limit");
