@@ -452,6 +452,14 @@ export const legsSchema = z
   })
   .meta({ id: "LegsUpdate" });
 
+export const photoOrderSchema = z
+  .object({
+    photoIds: z
+      .array(z.number().int())
+      .meta({ description: "The step's photos in their new order; ones left out follow at the end." }),
+  })
+  .meta({ id: "PhotoOrder" });
+
 export const trackUploadSchema = z
   .object({
     file: z.string().meta({ format: "binary", description: "A GPX file." }),

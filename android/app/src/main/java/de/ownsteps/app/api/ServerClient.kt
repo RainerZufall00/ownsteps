@@ -165,6 +165,9 @@ class ServerClient(val baseUrl: HttpUrl, private val token: String?, private val
     suspend fun uploadMedia(stepId: Long, body: RequestBody): Long =
         call("POST", "steps/$stepId/media", CreatedMedia.serializer(), body).photo.id
 
+    /** The first photo is the step's preview. Servers before 1.2 can't. */
+    suspend fun sortPhotos(stepId: Long, photoIds: List<Long>) = send("PUT", "steps/$stepId/photo-order", json(PhotoOrder(photoIds)))
+
     /** An empty caption removes it. */
     suspend fun updateCaption(photoId: Long, caption: String) =
         call("PATCH", "photos/$photoId", Photo.serializer(), json(PhotoPatch(caption)))

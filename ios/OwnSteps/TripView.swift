@@ -495,7 +495,10 @@ struct TripView: View {
                 Text("To suggest photos from this trip, OwnSteps needs to read your photo library.")
             }
             .sheet(item: gate($editing, active)) { step in
-                EditStepView(account: account, step: step, route: route) { Task { await refresh() } }
+                // Sorting photos came to the server together with the reactions.
+                EditStepView(account: account, step: step, route: route, canSortPhotos: reactions != nil) {
+                    Task { await refresh() }
+                }
             }
             .sheet(isPresented: gate($showingTripSettings, active)) {
                 TripSettingsView(account: account, tripID: tripID) {

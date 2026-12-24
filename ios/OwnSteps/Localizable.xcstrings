@@ -1117,6 +1117,16 @@
         }
       }
     },
+    "Hold a photo and drag it to sort them. The first one is the preview.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte ein Foto gedrückt und zieh es an die gewünschte Stelle. Das erste ist das Vorschaubild."
+          }
+        }
+      }
+    },
     "Host OwnSteps yourself": {
       "localizations": {
         "de": {

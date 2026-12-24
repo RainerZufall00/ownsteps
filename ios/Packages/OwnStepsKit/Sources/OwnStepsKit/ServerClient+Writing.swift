@@ -127,6 +127,14 @@ extension ServerClient {
 
     // MARK: Photos
 
+    /// The first photo is the step's preview. Servers before 1.2 can't.
+    public func sortPhotos(stepID: Int, _ photoIDs: [Int]) async throws {
+        switch try await client.sortPhotos(path: .init(stepId: String(stepID)), body: .json(.init(photoIds: photoIDs))) {
+        case .noContent: return
+        case .default(let status, let response): throw problem(response.body, status: status)
+        }
+    }
+
     /// `nil` or an empty caption removes it.
     public func updateCaption(photoID: Int, caption: String?) async throws -> Components.Schemas.Photo {
         let output = try await client.updatePhoto(

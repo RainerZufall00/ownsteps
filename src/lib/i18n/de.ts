@@ -186,6 +186,8 @@ export const de: Dictionary = {
     cover: "Titelbild",
     coverSet: "Titelbild ✓",
     addMedia: "Fotos oder Videos hinzufügen",
+    sortHint: "Zieh die Fotos in die gewünschte Reihenfolge – das erste ist das Vorschaubild.",
+    movePhoto: "Foto {index} von {count}: mit den Pfeiltasten verschieben",
     progress: "{done} von {total} hochgeladen …",
     preparingVideo: "Video wird vorbereitet …",
     tooLarge: "{name}: {size} MB – erlaubt sind {limit} MB.",

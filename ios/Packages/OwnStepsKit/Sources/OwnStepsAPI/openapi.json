@@ -817,6 +817,52 @@
         }
       }
     },
+    "/api/v1/steps/{stepId}/photo-order": {
+      "put": {
+        "operationId": "sortPhotos",
+        "summary": "Put a step's photos into another order (authors)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "stepId",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details, `code` is stable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tracks/{trackId}": {
       "delete": {
         "operationId": "deleteTrack",
@@ -2057,6 +2103,23 @@
         },
         "required": [
           "legs"
+        ]
+      },
+      "PhotoOrder": {
+        "type": "object",
+        "properties": {
+          "photoIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "description": "The step's photos in their new order; ones left out follow at the end."
+          }
+        },
+        "required": [
+          "photoIds"
         ]
       },
       "StepViews": {

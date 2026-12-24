@@ -114,6 +114,8 @@ export const stepInput = z.object({
   lon: optionalCoordinate,
   /** How they got here ([E22]): empty clears it, left out keeps it. */
   legs: travelLegsInput.optional(),
+  /** The order of the step's photos ([E24]); left out keeps it. */
+  photoIds: z.array(z.number().int()).optional(),
   /** Captions by photo ID; only photos listed here are touched. */
   captions: z
     .record(z.string(), z.string())

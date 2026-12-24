@@ -41,6 +41,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import de.ownsteps.app.R
+import de.ownsteps.app.api.Photo
 import de.ownsteps.app.api.Step
 import de.ownsteps.app.api.StepPatch
 import de.ownsteps.app.api.TravelLeg
@@ -81,6 +82,10 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
     var legs by remember { mutableStateOf(emptyList<TravelLeg>()) }
     val captions = remember { mutableStateMapOf<Long, String>() }
     val removed = remember { mutableStateListOf<Long>() }
+    /** In their new order, the removed ones included. */
+    val photos = remember { mutableStateListOf<Photo>() }
+    /** Servers before 1.2 keep the photos in the order they came. */
+    var canSort by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val action = rememberAction()
     val calendar = account.calendar
@@ -91,8 +96,11 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
             legs = route.legs.firstOrNull { it.stepId == stepId }?.legs.orEmpty()
             savedLegs = legs
         }
+        // Sorting came to the server together with the reactions.
+        canSort = trip?.reactions != null
         trip?.steps?.firstOrNull { it.id == stepId }?.let {
             step = it
+            photos.addAll(it.photos)
             body = it.body
             place = it.placeName.orEmpty()
             position = it.position
@@ -122,7 +130,8 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
                         occurredDate = day.toString().takeIf { day != calendar.localDate(current!!.occurredAt) },
                     ))
                     if (savedLegs != null && legs != savedLegs) client.setLegs(stepId, legs)
-                    for (photo in current!!.photos) {
+                    if (photos.map { it.id } != current!!.photos.map { it.id }) client.sortPhotos(stepId, photos.map { it.id })
+                    for (photo in current.photos) {
                         val caption = captions[photo.id].orEmpty().trim()
                         when {
                             photo.id in removed -> client.deletePhoto(photo.id)
@@ -148,8 +157,9 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
             position?.let { (lat, lon) -> Hint(coordinates(lat, lon)) }
         }
         if (savedLegs != null) TravelLegsField(legs, position, { legs = it })
-        if (current.photos.isNotEmpty()) SectionTitle(stringResource(R.string.photos))
-        for (photo in current.photos) {
+        if (photos.isNotEmpty()) SectionTitle(stringResource(R.string.photos))
+        if (canSort && photos.size > 1) Hint(stringResource(R.string.sort_photos_hint))
+        SortableRows(photos, { it.id }, { from, to -> photos.add(to, photos.removeAt(from)) }) { photo, handle ->
             val gone = photo.id in removed
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.alpha(if (gone) 0.4f else 1f)) {
                 RemoteImage(account, photo, Variant.THUMB, Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)))
@@ -160,6 +170,7 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
                 IconButton(onClick = { if (gone) removed.remove(photo.id) else removed += photo.id }) {
                     Icon(if (gone) Icons.Outlined.RestoreFromTrash else Icons.Outlined.Delete, stringResource(R.string.remove))
                 }
+                if (canSort) handle()
             }
         }
         OutlinedButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete_step), color = MaterialTheme.colorScheme.error) }

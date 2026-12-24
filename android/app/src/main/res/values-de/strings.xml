@@ -207,6 +207,10 @@
     <string name="limited_library">OwnSteps sieht nur die Fotos, die du freigegeben hast.</string>
     <string name="choose_more_photos">Weitere Fotos freigeben</string>
     <string name="edit_step">Beitrag bearbeiten</string>
+    <string name="sort_photos_hint">Zieh die Fotos in die gewünschte Reihenfolge. Das erste ist das Vorschaubild.</string>
+    <string name="sort_photo">Foto %1$d von %2$d</string>
+    <string name="move_up">Nach oben</string>
+    <string name="move_down">Nach unten</string>
     <string name="photos">Fotos</string>
     <string name="delete_step">Beitrag löschen</string>
     <string name="delete_step_title">Diesen Beitrag mit allen Fotos löschen?</string>

@@ -403,6 +403,9 @@ data class StepPatch(
 internal data class CommentCreate(val body: String, val parentId: Long? = null)
 
 @Serializable
+internal data class PhotoOrder(val photoIds: List<Long>)
+
+@Serializable
 internal data class ReactionSet(val reaction: Reaction)
 
 @Serializable

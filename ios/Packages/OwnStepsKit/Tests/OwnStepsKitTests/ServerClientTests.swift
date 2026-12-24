@@ -183,6 +183,15 @@ let reactionsJSON = """
         #expect(transport.bodies["react"]?.contains("thumbs_up") == true)
     }
 
+    @Test func sortsPhotos() async throws {
+        let transport = StubTransport()
+        transport.responses["sortPhotos"] = (204, "application/json", "")
+        try await ServerClient(baseURL: base, transport: transport).sortPhotos(stepID: 5, [9, 7])
+        #expect(transport.requests.first?.path == "/api/v1/steps/5/photo-order")
+        let body = try #require(transport.bodies["sortPhotos"]).filter { !$0.isWhitespace }
+        #expect(body == #"{"photoIds":[9,7]}"#)
+    }
+
     @Test func buildsTheOIDCStartURL() throws {
         let pkce = PKCE(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
         let url = ServerClient(baseURL: URL(string: "https://example.com/ownsteps")!)
