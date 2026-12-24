@@ -23,6 +23,7 @@ import {
   legsSchema,
   photoOrderSchema,
   reactionSchema,
+  recapSchema,
   redeemSchema,
   routeSchema,
   stepCreateSchema,
@@ -357,6 +358,15 @@ export function buildOpenApiDocument() {
           security: secured,
           requestParams: { path: idPath("tripId") },
           responses: { "200": ok(tripReactionsSchema) },
+        }),
+      },
+      "/api/v1/trips/{tripId}/recap": {
+        get: op({
+          operationId: "getRecap",
+          summary: "The trip in numbers (feature `recap`)",
+          security: secured,
+          requestParams: { path: idPath("tripId") },
+          responses: { "200": ok(recapSchema) },
         }),
       },
       "/api/v1/steps/{stepId}/reaction": {

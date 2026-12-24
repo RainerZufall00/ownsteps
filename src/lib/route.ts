@@ -4,7 +4,17 @@ import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { stepLegs, steps, trips, tripTracks, type Trip, type TripTrack } from "@/db/schema";
 import { recordChange } from "./changes";
-import { buildRoute, type Line, type Point, type RouteStep, type TravelLeg } from "./route-geometry";
+import {
+  buildRoute,
+  lengthOf,
+  routePieces,
+  type Line,
+  type Point,
+  type RoutePiece,
+  type RouteStep,
+  type TravelLeg,
+  type TravelMode,
+} from "./route-geometry";
 import { fetchRoad, followsRoads, routingEnabled } from "./routing";
 import type { ViewRoute } from "./view-types";
 
@@ -23,6 +33,38 @@ export async function getRoute(trip: Pick<Trip, "id" | "showRoute">): Promise<Vi
   return {
     lines: buildRoute(stops, tracks.flatMap((track) => track.lines)),
     roads: stops.some((stop) => stop.road !== null),
+  };
+}
+
+export type Distance = {
+  meters: number;
+  /** Some of it is only a straight line: nobody knows the real way there. */
+  estimated: boolean;
+  /** Longest first; null is a stretch without a means of travel. Empty while the way isn't shown. */
+  byMode: { by: TravelMode | "track" | null; meters: number }[];
+};
+
+/**
+ * How far the trip went. While its way isn't shown, only straight lines
+ * between the steps count: tracks and means of travel stay private.
+ */
+export async function getDistance(trip: Pick<Trip, "id" | "showRoute">): Promise<Distance> {
+  const located = await locatedSteps(trip.id);
+  if (!trip.showRoute) {
+    const total = lengthOf(located.map((step): Point => [step.lon, step.lat]));
+    return { meters: total, estimated: total > 0, byMode: [] };
+  }
+  const tracks = await listTracks(trip.id);
+  const pieces = routePieces(stopsOf(located), tracks.flatMap((track) => track.lines));
+  const byMode = new Map<RoutePiece["by"], number>();
+  for (const { by, points } of pieces) byMode.set(by, (byMode.get(by) ?? 0) + lengthOf(points));
+  return {
+    meters: [...byMode.values()].reduce((sum, value) => sum + value, 0),
+    estimated: pieces.some((piece) => !piece.exact && lengthOf(piece.points) > 0),
+    byMode: [...byMode]
+      .map(([by, value]) => ({ by, meters: value }))
+      .filter((entry) => entry.meters > 0)
+      .sort((a, b) => b.meters - a.meters),
   };
 }
 

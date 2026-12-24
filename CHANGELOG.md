@@ -20,11 +20,14 @@ where it isn't obvious.
 - Web and apps: a large video whose upload broke off goes on where it stopped
   instead of starting over. The apps do that by themselves; in the browser
   after a short dropout too, or when you pick the same file again within a week.
+- Web and apps: a recap for every trip – distance, days, countries and places, how
+  far each means of travel went, the farthest point, the longest leap and the
+  step with the most reactions. Readers find it behind the share link too.
 - API: `GET /api/v1/trips/{id}/reactions` and
   `PUT`/`DELETE /api/v1/steps/{id}/reaction` (feature `reactions`),
   `PUT /api/v1/steps/{id}/photo-order` (feature `photo-order`),
   `GET /api/v1/uploads/{id}` and `PUT /api/v1/uploads/{id}/{part}` (feature
-  `upload-parts`).
+  `upload-parts`), `GET /api/v1/trips/{id}/recap` (feature `recap`).
 
 ### Changed
 

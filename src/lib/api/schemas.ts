@@ -398,6 +398,50 @@ export const tripReactionsSchema = z
   })
   .meta({ id: "TripReactions" });
 
+const recapStretch = { stepId: z.number().int(), meters: z.number().int() };
+
+export const recapSchema = z
+  .object({
+    /** Missing for a trip without steps and dates. */
+    days: z.number().int().optional(),
+    /** ISO codes in the order the countries were reached. */
+    countries: z.array(z.string()),
+    places: z.number().int(),
+    photos: z.number().int(),
+    videos: z.number().int(),
+    distance: z
+      .object({
+        meters: z.number().int(),
+        /** Some of it is only a straight line. */
+        estimated: z.boolean(),
+        /** Longest first; empty while the way isn't shown. */
+        byMode: z.array(
+          z
+            .object({
+              by: z.string().meta({
+                description: "A means of travel as in `TravelLeg`, `track` for a recorded way or `unknown`.",
+              }),
+              meters: z.number().int(),
+            })
+            .meta({ id: "RecapMode" }),
+        ),
+      })
+      .meta({ id: "RecapDistance" }),
+    /** The step farthest from the first one, in a straight line. */
+    farthest: z.object(recapStretch).meta({ id: "RecapFarthest" }).optional(),
+    /** The longest straight line between two steps in a row. */
+    longestLeg: z
+      .object({ fromStepId: z.number().int(), ...recapStretch })
+      .meta({ id: "RecapLeg" })
+      .optional(),
+    /** The step with the most reactions. */
+    favourite: z
+      .object({ stepId: z.number().int(), reactions: z.number().int() })
+      .meta({ id: "RecapFavourite" })
+      .optional(),
+  })
+  .meta({ id: "Recap" });
+
 export const immichStatusSchema = z
   .object({
     /** Whether this author connected Immich (done in the web settings). */
@@ -502,5 +546,6 @@ export type UserDto = z.infer<typeof userSchema>;
 export type ChangeDto = z.infer<typeof changeSchema>;
 export type TrackDto = z.infer<typeof trackSchema>;
 export type RouteDto = z.infer<typeof routeSchema>;
+export type RecapDto = z.infer<typeof recapSchema>;
 export type TripReactionsDto = z.infer<typeof tripReactionsSchema>;
 export type InfoDto = z.infer<typeof infoSchema>;

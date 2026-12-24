@@ -349,6 +349,19 @@ export async function updateStep(
   }
 }
 
+/**
+ * The country looked up afterwards ([E26]), unless the step has moved since.
+ * Not an edit: the trip doesn't come to the top of the list for it.
+ */
+export async function setCountryCode(step: Pick<Step, "id" | "lat" | "lon">, countryCode: string) {
+  const [row] = await db
+    .update(steps)
+    .set({ countryCode })
+    .where(and(eq(steps.id, step.id), eq(steps.lat, step.lat!), eq(steps.lon, step.lon!)))
+    .returning({ tripId: steps.tripId });
+  if (row) await recordChange(row.tripId, "step", step.id, "upsert");
+}
+
 export async function deleteStep(stepId: number) {
   const photoRows = await db
     .select({ id: photos.id, storageKey: photos.storageKey })
