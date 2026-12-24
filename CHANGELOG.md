@@ -10,6 +10,27 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+## [0.8.2] – 2026-12-24
+
+**Update your server soon:** this version closes a hole through which private
+trips could be read without signing in.
+
+### Security
+
+- Server: the overview, settings, trip and step editor pages no longer send
+  their content to visitors who aren't signed in. They were redirected to the
+  sign-in page, but the answer already contained trips, step texts, and the
+  names and email addresses of all accounts. All versions up to 0.8.1 are
+  affected. Photo files, passwords and share links were not exposed this way.
+- Server: an uploaded image has to start like one of the accepted formats
+  before it is processed. Before, only the type named by the sender counted,
+  so mislabelled GIF and SVG files got through.
+
+### Fixed
+
+- Android: a link from another app or web page no longer cancels a sign-in
+  through OIDC that is still in progress.
+
 ## [0.8.1] – 2026-12-23
 
 ### Added
@@ -466,7 +487,8 @@ The first public version.
 - Follow trips as a reader through an invitation link, with notifications
   about new steps; authors hear about new comments.
 
-[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.7...v0.8.0
 [0.7.7]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.6...v0.7.7
