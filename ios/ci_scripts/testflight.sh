@@ -13,7 +13,7 @@
 # certificate (from the keychain, in CI from a secret) signs correctly.
 #
 # Optional environment:
-#   VERSION        overrides MARKETING_VERSION, e.g. 1.2.3
+#   VERSION        overrides MARKETING_VERSION (Config/Base.xcconfig), e.g. 1.2.3
 #   BUILD_NUMBER   default: UTC time as yyMMddHHmm, so it always increases
 #   TEAM_ID        Apple team ID for the export
 #   ASC_KEY_PATH, ASC_KEY_ID, ASC_ISSUER_ID

@@ -1,9 +1,17 @@
+import groovy.json.JsonSlurper
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
 }
+
+/** Server and apps share one version, the one in package.json. */
+val sharedVersion = providers
+    .fileContents(rootProject.layout.projectDirectory.file("../package.json"))
+    .asText
+    .map { (JsonSlurper().parseText(it) as Map<*, *>)["version"] as String }
 
 android {
     namespace = "de.ownsteps.app"
@@ -21,7 +29,7 @@ android {
         // update. The release workflow passes -PversionCode=… from the tag.
         versionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: 1
         // Compared with the server's `minAppVersion`, like on iOS.
-        versionName = "1.0.0"
+        versionName = sharedVersion.get()
     }
 
     // The APK on GitHub releases is signed with the project's own key, handed

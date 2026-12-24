@@ -56,7 +56,8 @@
       iPhone Duo. Grant access to the GitHub repository.
       `ios/ci_scripts/ci_post_clone.sh` writes `Secrets.xcconfig` and lets
       the OpenAPI build plugin run.
-- [ ] Bump `MARKETING_VERSION` for a new version (1.0 for the first one).
+- [ ] The version is the one server and apps share (`MARKETING_VERSION` in
+      `ios/Config/Base.xcconfig`, see *Releases* in `CONTRIBUTING.md`).
       The build number is set by Xcode Cloud.
 - [ ] Test on a real device: sign-in with password and OIDC, upload photos
       and a video over mobile data, the Share Extension from Photos, follow a

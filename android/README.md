@@ -79,8 +79,8 @@ Updates install only over an APK signed with the same key – keep the
 keystore and its password backed up outside GitHub. Without the secrets
 (forks) the release simply has no APK. The version code comes from the
 release tag (v1.2.3 → 10203), so each release installs as an update;
-`versionName` stays the app's own version, which the server compares with
-`minAppVersion`.
+`versionName` is the version in the root `package.json`, which server and apps
+share. The app compares it with the server's `minAppVersion`.
 
 To build a signed APK by hand:
 
