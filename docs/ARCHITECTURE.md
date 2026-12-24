@@ -342,6 +342,9 @@ per request and slip past every brake. Directly exposed servers set
 `TRUSTED_PROXIES=0`; all requests then share one bucket, the per-target
 limits still apply. Limiters live on `globalThis` by name: Server Actions and
 route handlers may end up in different bundles but must count together.
+They store a hash of the key, never the key: the account key is whatever a
+stranger typed as an email address, and a few hundred of a megabyte each would
+fill the memory.
 
 **The port stays open on every interface by default, and OwnSteps can't tell
 when the proxy is skipped.** With `BIND_ADDRESS=0.0.0.0` on a server with a

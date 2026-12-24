@@ -1,5 +1,6 @@
 import "server-only";
 
+import { sha256Hex } from "./crypto";
 import { ServiceError } from "./errors";
 
 /**
@@ -35,15 +36,19 @@ export function createRateLimit(
   const existing = registry.get(name);
   if (existing) return existing;
 
+  // By hash of the key: keys are what strangers send, of any length. Cutting
+  // them short isn't enough – a trimmed string can keep the whole input alive.
   const hits = new Map<string, number[]>();
+  let lastPrune = 0;
 
-  function recent(key: string, now: number) {
-    return (hits.get(key) ?? []).filter((t) => now - t < options.windowMs);
+  function recent(entry: string, now: number) {
+    return (hits.get(entry) ?? []).filter((t) => now - t < options.windowMs);
   }
 
+  /** Forgets what has expired, once per window. */
   function prune(now: number) {
-    // Memory must not grow without bound.
-    if (hits.size <= 1000) return;
+    if (now - lastPrune < options.windowMs) return;
+    lastPrune = now;
     for (const [entry, times] of hits) {
       if (times.every((t) => now - t >= options.windowMs)) hits.delete(entry);
     }
@@ -52,24 +57,23 @@ export function createRateLimit(
   const limit: RateLimit = {
     allow(key) {
       const now = Date.now();
-      const times = recent(key, now);
-      if (times.length >= options.max) {
-        hits.set(key, times);
-        return false;
-      }
-      times.push(now);
-      hits.set(key, times);
       prune(now);
-      return true;
+      const entry = sha256Hex(key);
+      const times = recent(entry, now);
+      const allowed = times.length < options.max;
+      if (allowed) times.push(now);
+      hits.set(entry, times);
+      return allowed;
     },
     blocked(key) {
-      return recent(key, Date.now()).length >= options.max;
+      return recent(sha256Hex(key), Date.now()).length >= options.max;
     },
     release(key) {
-      hits.get(key)?.pop();
+      hits.get(sha256Hex(key))?.pop();
     },
     reset() {
       hits.clear();
+      lastPrune = 0;
     },
   };
   registry.set(name, limit);
