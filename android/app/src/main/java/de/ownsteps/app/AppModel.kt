@@ -194,11 +194,24 @@ class AppModel(private val context: Context) {
     /** The browser came back with `ownsteps://auth?…`. */
     fun finishOidc(link: String) {
         val pending = prefs.pendingOidc?.let { runCatching { ApiJson.decodeFromString<PendingOidc>(it) }.getOrNull() }
+            ?: return
+        // Match the callback's state against the one we sent before touching
+        // the pending sign-in: any app or web page can open an ownsteps://auth
+        // link, and a stray one must not cancel a sign-in that's in progress.
+        val code = try {
+            OidcCallback.code(link, pending.state)
+        } catch (error: Exception) {
+            // A state mismatch means it isn't our callback: leave the pending
+            // sign-in untouched. Any other error is our callback failing (e.g.
+            // the provider reported an error), so end the sign-in.
+            if (error is OidcCallback.Problem.Mismatch) return
+            prefs.pendingOidc = null
+            oidc.value = OidcState.Failed(error)
+            return
+        }
         prefs.pendingOidc = null
         scope.launch {
             oidc.value = try {
-                pending ?: throw OidcCallback.Problem.Mismatch
-                val code = OidcCallback.code(link, pending.state)
                 add(anonymous(pending.server.baseUrl).exchange(code, Pkce(pending.verifier)), pending.server)
                 OidcState.Idle
             } catch (error: Exception) {
