@@ -18,6 +18,8 @@ where it isn't obvious.
   on the web. They were on the list of formats, but always failed after the
   upload, because the image library can't decode them. Place, time and colors
   are kept. A 48-megapixel photo briefly takes about 700 MB of memory.
+- Server: the temporary file of an upload that broke off could stay in the
+  data directory until the next restart.
 - Apps: failed uploads for a step deleted in the meantime are cleared away.
   They kept the "failed" notice up with nothing left to retry or remove.
 

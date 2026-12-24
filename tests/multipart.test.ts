@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseMultipart, TMP_DIR } from "@/lib/multipart";
 
 function request(form: FormData) {
@@ -8,6 +8,15 @@ function request(form: FormData) {
 
 function filesInTmp() {
   return fs.existsSync(TMP_DIR) ? fs.readdirSync(TMP_DIR) : [];
+}
+
+/** Breaks off in the middle of a file. */
+function brokenRequest() {
+  return new Request("http://localhost/upload", {
+    method: "POST",
+    headers: { "Content-Type": "multipart/form-data; boundary=xyz" },
+    body: '--xyz\r\nContent-Disposition: form-data; name="file"; filename="a.jpg"\r\n\r\nunfinished',
+  });
 }
 
 describe("parseMultipart", () => {
@@ -67,14 +76,38 @@ describe("parseMultipart", () => {
       ),
     ).rejects.toMatchObject({ code: "invalid_request" });
 
-    const broken = new Request("http://localhost/upload", {
-      method: "POST",
-      headers: { "Content-Type": "multipart/form-data; boundary=xyz" },
-      body: '--xyz\r\nContent-Disposition: form-data; name="file"; filename="a.jpg"\r\n\r\nunfinished',
-    });
-    await expect(parseMultipart(broken, () => 1000)).rejects.toMatchObject({
+    await expect(parseMultipart(brokenRequest(), () => 1000)).rejects.toMatchObject({
       code: "invalid_request",
     });
+    expect(filesInTmp().length).toBe(before);
+  });
+
+  it("leaves nothing behind when the disk is slower than the upload breaks off", async () => {
+    const before = filesInTmp().length;
+    const open = fs.open;
+    const opened: Promise<void>[] = [];
+    const slow = vi.spyOn(fs, "open").mockImplementation(((...args: unknown[]) => {
+      const done = args.pop() as (...result: unknown[]) => void;
+      opened.push(
+        new Promise((resolve) => {
+          setTimeout(() => {
+            (open as (...a: unknown[]) => void)(...args, (...result: unknown[]) => {
+              done(...result);
+              resolve();
+            });
+          }, 50);
+        }),
+      );
+    }) as never);
+    try {
+      await expect(parseMultipart(brokenRequest(), () => 1000)).rejects.toMatchObject({
+        code: "invalid_request",
+      });
+      await Promise.all(opened);
+    } finally {
+      slow.mockRestore();
+    }
+    expect(opened).toHaveLength(1);
     expect(filesInTmp().length).toBe(before);
   });
 });
