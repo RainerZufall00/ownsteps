@@ -50,6 +50,7 @@ struct TripView: View {
     /// The comments of a step – over the map or over its page.
     @State private var commentsFor: CommentsRequest?
     @State private var showingReaders = false
+    @State private var showingRecap = false
     @State private var muted = false
     @State private var confirmingUnfollow = false
     @State private var confirmingDelete = false
@@ -366,6 +367,10 @@ struct TripView: View {
                     Button("Readers", systemImage: "person.2") { showingReaders = true }
                 }
                 Section {
+                    // The recap came to the server together with the reactions.
+                    if reactions != nil, let trip, trip.steps.count > 1 {
+                        Button("Recap", systemImage: "chart.bar") { showingRecap = true }
+                    }
                     if isAuthor {
                         Button("Photo suggestions", systemImage: "photo.stack") { Task { await reviewSuggestions() } }
                     }
@@ -433,6 +438,9 @@ struct TripView: View {
                     )
                     .presentationDetents([.medium, .large])
                 }
+            }
+            .sheet(isPresented: gate($showingRecap, active)) {
+                if let trip { RecapView(account: account, trip: trip) }
             }
             .sheet(isPresented: gate($showingReaders, active)) {
                 if let trip {

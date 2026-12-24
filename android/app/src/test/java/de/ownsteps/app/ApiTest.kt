@@ -15,6 +15,7 @@ import de.ownsteps.app.api.PhotoOrder
 import de.ownsteps.app.api.Pkce
 import de.ownsteps.app.api.Reaction
 import de.ownsteps.app.api.ReactionSet
+import de.ownsteps.app.api.Recap
 import de.ownsteps.app.api.Route
 import de.ownsteps.app.api.ServerAddress
 import de.ownsteps.app.api.ServerClient
@@ -174,6 +175,12 @@ class ContractTest {
         check(TripReactions.Person.serializer(), "ReactionPerson")
         check(ReactionSet.serializer(), "ReactionSet")
         check(PhotoOrder.serializer(), "PhotoOrder")
+        check(Recap.serializer(), "Recap")
+        check(Recap.Distance.serializer(), "RecapDistance")
+        check(Recap.Mode.serializer(), "RecapMode")
+        check(Recap.Farthest.serializer(), "RecapFarthest")
+        check(Recap.Leg.serializer(), "RecapLeg")
+        check(Recap.Favourite.serializer(), "RecapFavourite")
         check(TripFields.serializer(), "TripPatch")
         check(StepPatch.serializer(), "StepPatch")
     }
@@ -288,6 +295,24 @@ class ServerClientTest {
             val request = server.takeRequest()
             assertEquals("PUT /api/v1/steps/5/photo-order", "${request.method} ${request.url.encodedPath}")
             assertEquals("""{"photoIds":[9,7]}""", request.body!!.utf8())
+        }
+    }
+
+    @Test fun `reads the recap`() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse.Builder().body(
+                """{"days":19,"countries":["DE","NO"],"places":6,"photos":80,"videos":2,
+                    "distance":{"meters":2749646,"estimated":true,"byMode":[{"by":"flight","meters":2547757},{"by":"unknown","meters":201889}]},
+                    "farthest":{"stepId":4,"meters":2424986},"longestLeg":{"fromStepId":3,"stepId":4,"meters":1148378}}""",
+            ).build())
+            server.start()
+            val recap = ServerClient(server.url("/"), "osa_secret", OkHttpClient()).recap(3)
+            assertEquals("/api/v1/trips/3/recap", server.takeRequest().url.encodedPath)
+            assertEquals(19, recap.days)
+            assertTrue(recap.showsModes)
+            assertEquals(3L, recap.longestLeg?.fromStepId)
+            assertNull(recap.favourite)
+            assertEquals("🇳🇴", Recap.flag("NO"))
         }
     }
 

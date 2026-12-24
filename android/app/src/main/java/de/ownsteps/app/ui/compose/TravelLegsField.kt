@@ -44,7 +44,7 @@ import de.ownsteps.app.ui.Hint
 import kotlinx.coroutines.launch
 
 @get:StringRes
-private val TravelMode?.label
+internal val TravelMode?.label
     get() = when (this) {
         null -> R.string.travel_mode_none
         TravelMode.CAR -> R.string.travel_mode_car

@@ -111,6 +111,9 @@ class ServerClient(val baseUrl: HttpUrl, private val token: String?, private val
         null
     }
 
+    /** The trip in numbers ([E26]); servers before 1.2 don't have it. */
+    suspend fun recap(tripId: Long) = call("GET", "trips/$tripId/recap", Recap.serializer())
+
     /** Sets one's own reaction to a step, or takes it back. */
     suspend fun react(stepId: Long, reaction: Reaction?) =
         if (reaction == null) send("DELETE", "steps/$stepId/reaction")

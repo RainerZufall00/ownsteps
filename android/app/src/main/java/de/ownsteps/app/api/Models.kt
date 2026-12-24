@@ -230,6 +230,54 @@ data class TripReactions(
     }
 }
 
+/** The trip in numbers ([E26]). */
+@Serializable
+data class Recap(
+    val days: Int? = null,
+    /** ISO codes in the order the countries were reached. */
+    val countries: List<String> = emptyList(),
+    val places: Int = 0,
+    val photos: Int = 0,
+    val videos: Int = 0,
+    val distance: Distance,
+    val farthest: Farthest? = null,
+    val longestLeg: Leg? = null,
+    val favourite: Favourite? = null,
+) {
+    @Serializable
+    data class Distance(
+        val meters: Long,
+        /** Some of it is only a straight line. */
+        val estimated: Boolean,
+        /** Longest first. */
+        val byMode: List<Mode> = emptyList(),
+    )
+
+    /** [by] is a [TravelMode], [TRACK] or [UNKNOWN]. */
+    @Serializable
+    data class Mode(val by: String, val meters: Long)
+
+    @Serializable
+    data class Farthest(val stepId: Long, val meters: Long)
+
+    @Serializable
+    data class Leg(val fromStepId: Long, val stepId: Long, val meters: Long)
+
+    @Serializable
+    data class Favourite(val stepId: Long, val reactions: Int)
+
+    /** Whether anybody said how the travellers got around. */
+    val showsModes get() = distance.byMode.any { it.by != UNKNOWN }
+
+    companion object {
+        const val TRACK = "track"
+        const val UNKNOWN = "unknown"
+
+        /** "NO" → 🇳🇴 */
+        fun flag(country: String) = country.map { String(Character.toChars(0x1F1A5 + it.code)) }.joinToString("")
+    }
+}
+
 /** How someone got to a step from the one before. */
 @Serializable
 enum class TravelMode {
