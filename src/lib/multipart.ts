@@ -32,7 +32,7 @@ export type UploadedFile = {
   path: string;
 };
 
-type MultipartForm = {
+export type MultipartForm = {
   fields: Map<string, string>;
   files: UploadedFile[];
   file(field: string): UploadedFile | null;

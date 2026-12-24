@@ -17,9 +17,14 @@ where it isn't obvious.
   Reactions are on for every trip; switch them off in the trip's settings.
 - Web and apps: drag a step's photos into the order you like when editing it.
   The first one is the preview on the card and the map.
+- Web and apps: a large video whose upload broke off goes on where it stopped
+  instead of starting over. The apps do that by themselves; in the browser
+  after a short dropout too, or when you pick the same file again within a week.
 - API: `GET /api/v1/trips/{id}/reactions` and
   `PUT`/`DELETE /api/v1/steps/{id}/reaction` (feature `reactions`),
-  `PUT /api/v1/steps/{id}/photo-order` (feature `photo-order`).
+  `PUT /api/v1/steps/{id}/photo-order` (feature `photo-order`),
+  `GET /api/v1/uploads/{id}` and `PUT /api/v1/uploads/{id}/{part}` (feature
+  `upload-parts`).
 
 ### Changed
 

@@ -3,6 +3,7 @@ import { requireAuthor } from "@/lib/api/principal";
 import { photoDto, stepDto } from "@/lib/api/serialize";
 import { negotiateLocale } from "@/lib/i18n/locales";
 import { withMultipart } from "@/lib/multipart";
+import { withFormFile } from "@/lib/partial-uploads";
 import { addMediaToStep, fromUpload, uploadLimitFor } from "@/lib/services/media";
 import { getStep } from "@/lib/trips";
 
@@ -10,7 +11,8 @@ import { getStep } from "@/lib/trips";
  * Uploads one photo or video to a step (multipart: `file`, for videos
  * `poster` and `durationMs`, optionally `clientUuid` and `caption`). One
  * file per request suits background uploads, and a retry with the same
- * `clientUuid` returns the photo stored the first time.
+ * `clientUuid` returns the photo stored the first time. A large file may have
+ * come in parts before ([E25]); then `uploadId` stands in for `file`.
  *
  * Must stay excluded from the proxy matcher (src/proxy.ts) – otherwise Next
  * caps the body at 10 MB.
@@ -20,8 +22,7 @@ export async function POST(request: Request, context: RouteContext<"/api/v1/step
     const principal = await requireAuthor(request);
     const stepId = idParam((await context.params).id, "step_not_found");
 
-    return withMultipart(request, uploadLimitFor, async (form) => {
-      const file = form.file("file");
+    return withMultipart(request, uploadLimitFor, (form) => withFormFile(form, "file", principal.user.id, async (file) => {
       if (!file) return problem("no_file");
 
       // The app's URLSession sends the app language as Accept-Language.
@@ -32,7 +33,7 @@ export async function POST(request: Request, context: RouteContext<"/api/v1/step
             poster: form.file("poster"),
             durationMs: Number(form.fields.get("durationMs")),
           }),
-          clientUuid: form.fields.get("clientUuid") || null,
+          clientUuid: form.fields.get("clientUuid") || form.fields.get("uploadId") || null,
           caption: form.fields.get("caption") ?? null,
         },
       ], language);
@@ -43,6 +44,6 @@ export async function POST(request: Request, context: RouteContext<"/api/v1/step
         { photo: photoDto(result.photos[0]), step: stepDto((await getStep(stepId))!, principal) },
         201,
       );
-    });
+    }));
   });
 }

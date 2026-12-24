@@ -16,6 +16,13 @@ const MAX_TRACK_MB = 25;
 export const MAX_IMAGE_BYTES = MAX_IMAGE_MB * MB;
 export const MAX_VIDEO_BYTES = MAX_VIDEO_MB * MB;
 
+/**
+ * Larger files are sent in parts of this size ([E25]) – small enough for the
+ * usual limits of a reverse proxy. The server tells the apps; an upload begun
+ * with another size starts over.
+ */
+export const UPLOAD_PART_BYTES = 8 * MB;
+
 export const MAX_TRACK_BYTES = MAX_TRACK_MB * MB;
 /** GPX files per trip. */
 export const MAX_TRACKS = 20;

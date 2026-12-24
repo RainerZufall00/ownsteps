@@ -199,6 +199,8 @@ export const en = {
     preparingVideo: "Preparing video …",
     tooLarge: "{name}: {size} MB – {limit} MB allowed.",
     connectionLost: "Connection lost",
+    reconnecting: "Connection lost – going on as soon as it's back …",
+    continueLater: "Connection lost. Pick the same file again to go on where it stopped.",
     uploadFailed: "Upload failed",
     bodyLabel: "What happened?",
     bodyPlaceholder: "Tell us about this day …",
@@ -459,6 +461,7 @@ export const en = {
     poster_missing: "Preview image missing – the video could not be read.",
     media_unprocessable:
       "The image could not be processed (for iPhone photos, the “Most Compatible” format helps).",
+    upload_incomplete: "Parts of the file are missing. Please upload it again.",
     invalid_request: "Invalid request.",
     author_only: "Only for signed-in authors.",
     auth_code_invalid: "The sign-in has expired. Please try again.",

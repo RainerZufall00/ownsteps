@@ -1426,6 +1426,104 @@
         }
       }
     },
+    "/api/v1/uploads/{uploadId}": {
+      "get": {
+        "operationId": "getUploadStatus",
+        "summary": "Which parts of a large file have arrived (authors)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uploadId",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadStatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details, `code` is stable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads/{uploadId}/{part}": {
+      "put": {
+        "operationId": "uploadPart",
+        "summary": "One part of a large file; `uploadMedia` with its `uploadId` finishes it (authors)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "uploadId",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "part",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details, `code` is stable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/steps/{stepId}/comments": {
       "post": {
         "operationId": "createComment",
@@ -2198,7 +2296,21 @@
           "file": {
             "type": "string",
             "format": "binary",
-            "description": "Photo or video, one per request."
+            "description": "Photo or video, one per request; left out with `uploadId`."
+          },
+          "uploadId": {
+            "type": "string",
+            "description": "Instead of `file`: a file sent in parts before. Needs `fileName`, `mimeType` and `size`."
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "size": {
+            "type": "string",
+            "description": "The whole file in bytes."
           },
           "poster": {
             "type": "string",
@@ -2217,10 +2329,7 @@
             "type": "string",
             "description": "Shown below the photo or video."
           }
-        },
-        "required": [
-          "file"
-        ]
+        }
       },
       "CommentCreate": {
         "type": "object",
@@ -3277,6 +3386,36 @@
           "total",
           "albumUrl",
           "error"
+        ],
+        "additionalProperties": false
+      },
+      "UploadStatus": {
+        "type": "object",
+        "properties": {
+          "partBytes": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Size of every part but the last."
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "description": "Numbers of the parts already stored, from 0."
+          },
+          "done": {
+            "type": "boolean",
+            "description": "The photo or video exists already."
+          }
+        },
+        "required": [
+          "partBytes",
+          "parts",
+          "done"
         ],
         "additionalProperties": false
       },

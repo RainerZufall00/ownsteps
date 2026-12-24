@@ -22,8 +22,9 @@ public final class BackgroundUploader: NSObject, UploadTransport, URLSessionData
 
     private let lock = NSLock()
     private var responses: [Int: Data] = [:]
-    /// The last whole percent reported per task.
-    private var reportedPercent: [Int: Int] = [:]
+    /// The last whole percent reported per upload.
+    private var reportedPercent: [String: Int] = [:]
+    private var partProgress = PartProgress()
     /// From the app delegate when iOS wakes the app for this session.
     private var eventsCompletion: (@Sendable () -> Void)?
     /// The session may deliver its events before the app delegate's
@@ -80,10 +81,14 @@ public final class BackgroundUploader: NSObject, UploadTransport, URLSessionData
         }
     }
 
-    public func start(request: URLRequest, bodyFile: URL, uploadID: String) async {
-        let task = session.uploadTask(with: request, fromFile: bodyFile)
-        task.taskDescription = uploadID
-        task.resume()
+    public func start(_ jobs: [UploadJob]) async {
+        let tasks = jobs.map { job in
+            let task = session.uploadTask(with: job.request, fromFile: job.bodyFile)
+            task.taskDescription = job.id
+            return task
+        }
+        // Only once all exist: the first part to finish must see the others.
+        tasks.forEach { $0.resume() }
     }
 
     public func activeUploadIDs() async -> Set<String> {
@@ -109,23 +114,40 @@ public final class BackgroundUploader: NSObject, UploadTransport, URLSessionData
         // on a fast line. Passed on as they came, they flooded the main
         // thread with view updates until iOS killed the app for not
         // responding (0x8BADF00D while uploading photos).
-        let fraction = Double(totalBytesSent) / Double(totalBytesExpectedToSend)
-        let percent = Int(fraction * 100)
-        let isNew = lock.withLock {
-            guard reportedPercent[task.taskIdentifier] != percent else { return false }
-            reportedPercent[task.taskIdentifier] = percent
-            return true
+        report(id, Double(totalBytesSent) / Double(totalBytesExpectedToSend))
+    }
+
+    private func report(_ id: String, _ fraction: Double) {
+        let uploadID = UploadPartID.uploadID(of: id)
+        let progress: Double? = lock.withLock {
+            var total = fraction
+            if let part = UploadPartID(id) {
+                total = partProgress.report(part, fraction)
+            } else if partProgress.isTracking(id) {
+                // The short request after the last part; the bar stays full.
+                return nil
+            }
+            let percent = Int(total * 100)
+            guard reportedPercent[uploadID] != percent else { return nil }
+            reportedPercent[uploadID] = percent
+            return total
         }
-        if isNew { onProgress?(id, fraction) }
+        if let progress { onProgress?(uploadID, progress) }
     }
 
     public func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
-        let body = lock.withLock {
-            reportedPercent[task.taskIdentifier] = nil
-            return responses.removeValue(forKey: task.taskIdentifier)
-        }
+        let body = lock.withLock { responses.removeValue(forKey: task.taskIdentifier) }
         guard let id = task.taskDescription else { return }
         let status = (task.response as? HTTPURLResponse)?.statusCode
+        if UploadPartID(id) == nil {
+            lock.withLock {
+                reportedPercent[id] = nil
+                partProgress.forget(id)
+            }
+        } else if let status, (200..<300).contains(status) {
+            // Finished while the app wasn't running, it never reported.
+            report(id, 1)
+        }
         onCompletion?(id, status, body, error)
     }
 
@@ -191,8 +213,8 @@ public final class UploaderGroup: UploadTransport, @unchecked Sendable {
         }
     }
 
-    public func start(request: URLRequest, bodyFile: URL, uploadID: String) async {
-        await main.start(request: request, bodyFile: bodyFile, uploadID: uploadID)
+    public func start(_ jobs: [UploadJob]) async {
+        await main.start(jobs)
     }
 
     public func activeUploadIDs() async -> Set<String> {

@@ -212,11 +212,11 @@ public struct ShareSubmitter: Sendable {
             submission.updatedAt = now()
             // Recorded before the transfer starts: its result must find the row.
             try inbox.write(submission)
-            await transport.start(
+            await transport.start([UploadJob(
                 request: client.mediaUploadRequest(stepID: created.id, contentType: body.contentType),
                 bodyFile: body.url,
-                uploadID: submission.uploads[index].clientUUID
-            )
+                id: submission.uploads[index].clientUUID
+            )])
         }
         submission.finished = true
         submission.updatedAt = now()

@@ -165,6 +165,16 @@ class ServerClient(val baseUrl: HttpUrl, private val token: String?, private val
     suspend fun uploadMedia(stepId: Long, body: RequestBody): Long =
         call("POST", "steps/$stepId/media", CreatedMedia.serializer(), body).photo.id
 
+    /** What has arrived of a file sent in parts, or null from a server before 1.2 – that wants it whole. */
+    suspend fun uploadParts(id: String): UploadParts? = try {
+        call("GET", "uploads/$id", UploadParts.serializer())
+    } catch (error: ApiError.Unexpected) {
+        // Its answer to an unknown address is a web page.
+        if (error.status == 404) null else throw error
+    }
+
+    suspend fun uploadPart(id: String, part: Int, body: RequestBody) = send("PUT", "uploads/$id/$part", body)
+
     /** The first photo is the step's preview. Servers before 1.2 can't. */
     suspend fun sortPhotos(stepId: Long, photoIds: List<Long>) = send("PUT", "steps/$stepId/photo-order", json(PhotoOrder(photoIds)))
 
