@@ -130,10 +130,29 @@ function isValidCoord(lat: unknown, lon: unknown): lat is number {
 }
 
 /**
+ * Whether the bytes start like one of `ACCEPTED_IMAGE_TYPES`. The type an
+ * upload declares is only the sender's word (and may be missing), and sharp
+ * decodes whatever it recognizes – SVG and GIF among it.
+ */
+function startsLikePhoto(buffer: Buffer) {
+  const at = (start: number, end: number) => buffer.toString("latin1", start, end);
+  return (
+    at(0, 2) === "\xff\xd8" || // JPEG
+    at(0, 8) === "\x89PNG\r\n\x1a\n" ||
+    (at(0, 4) === "RIFF" && at(8, 12) === "WEBP") ||
+    at(4, 8) === "ftyp" || // AVIF, HEIC, HEIF
+    ["II*\0", "MM\0*", "II+\0", "MM\0+"].includes(at(0, 4)) // TIFF, BigTIFF
+  );
+}
+
+/**
  * Takes an uploaded image, creates the web variants and reads capture time
  * and GPS position from the EXIF data.
  */
 export async function processUpload(buffer: Buffer): Promise<ExtractedMeta> {
+  // Before anything parses the file.
+  if (!startsLikePhoto(buffer)) throw new Error("Not an accepted image format.");
+
   const storageKey = crypto.randomUUID();
   const dir = photoDir(storageKey);
 
