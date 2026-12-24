@@ -10,6 +10,8 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+## [0.8.3] – 2026-12-24
+
 ### Fixed
 
 - Web: a failed upload's message in the step editor can be closed; it used to
@@ -500,7 +502,8 @@ The first public version.
 - Follow trips as a reader through an invitation link, with notifications
   about new steps; authors hear about new comments.
 
-[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.3...HEAD
+[0.8.3]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/RainerZufall00/ownsteps/compare/v0.7.7...v0.8.0
