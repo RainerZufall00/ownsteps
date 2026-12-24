@@ -10,6 +10,12 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Security
+
+- Server: the brakes on sign-in attempts no longer keep what was typed in as
+  the email address. Sending very long ones over and over could fill the
+  server's memory, above all without a reverse proxy in front.
+
 ## [0.8.3] – 2026-12-24
 
 ### Fixed
