@@ -115,5 +115,5 @@ export function useMediaUpload(stepId: number, onUploaded: (result: UploadResult
     ? Math.round(((progress.done + progress.current) / progress.total) * 100)
     : 0;
 
-  return { upload, progress, percent, problems };
+  return { upload, progress, percent, problems, dismissProblems: () => setProblems([]) };
 }

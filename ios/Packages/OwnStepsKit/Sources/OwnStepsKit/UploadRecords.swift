@@ -165,5 +165,18 @@ public struct UploadSnapshot: Sendable, Equatable {
 
     public var isEmpty: Bool { localSteps.isEmpty && uploadsByStepID.isEmpty }
 
+    /// Failed uploads for steps that aren't among the server's `stepIDs` any
+    /// more. No card is left to retry or remove them on, so they would count
+    /// as failed forever. Compare with a trip fetched after this snapshot –
+    /// an older one may lack a step that has just been created.
+    public func orphans(stepIDs: Set<Int>) -> [PendingUpload] {
+        uploadsByStepID.filter { !stepIDs.contains($0.key) }.values.joined().filter { $0.state == .failed }
+    }
+
+    /// The server turned an upload down because its step is gone.
+    public var missesStep: Bool {
+        uploadsByStepID.values.joined().contains { $0.lastError == "step_not_found" }
+    }
+
     public init() {}
 }

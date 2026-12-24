@@ -369,6 +369,24 @@ let stepJSON = """
         #expect(try queue.snapshot(accountID: account, tripID: 1).localSteps.first?.step.lastError == "trip_not_found")
     }
 
+    @Test func findsFailedUploadsOfDeletedSteps() async throws {
+        let transport = FakeTransport()
+        let queue = try makeQueue(server: StubTransport(), transport: transport, clock: TestClock())
+        try await queue.enqueueMedia(accountID: account, tripID: 1, stepID: 42, media: [try media("a")])
+        await queue.process()
+        // Still on its way: never dropped, whatever the trip says.
+        var snapshot = try queue.snapshot(accountID: account, tripID: 1)
+        #expect(snapshot.orphans(stepIDs: []).isEmpty)
+        #expect(!snapshot.missesStep)
+
+        let id = try #require(transport.started.first?.id)
+        await queue.handleCompletion(uploadID: id, statusCode: 404, body: Data(#"{"code":"step_not_found"}"#.utf8), error: nil)
+        snapshot = try queue.snapshot(accountID: account, tripID: 1)
+        #expect(snapshot.missesStep)
+        #expect(snapshot.orphans(stepIDs: [42]).isEmpty)
+        #expect(snapshot.orphans(stepIDs: [7]).map(\.id) == [id])
+    }
+
     @Test func publishesTextlessStepsOnlyWithTheirFirstPhoto() async throws {
         let queue = try makeQueue(server: StubTransport(), transport: FakeTransport(), clock: TestClock())
         try await queue.enqueueStep(

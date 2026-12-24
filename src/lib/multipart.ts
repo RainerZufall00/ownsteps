@@ -1,7 +1,7 @@
 import "server-only";
 
 import crypto from "node:crypto";
-import { createWriteStream } from "node:fs";
+import { createWriteStream, type WriteStream } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -58,7 +58,12 @@ export async function parseMultipart(
   const fields = new Map<string, string>();
   const files: UploadedFile[] = [];
   const writes: Promise<void>[] = [];
+  const outputs: { stream: WriteStream; closed: Promise<void> }[] = [];
   const dispose = async () => {
+    // A stream creates its file on its own time. Removed before that, the
+    // file of an upload cut off early would appear afterwards and stay.
+    for (const { stream } of outputs) stream.destroy();
+    await Promise.all(outputs.map(({ closed }) => closed));
     await Promise.all(files.map((file) => fs.rm(file.path, { force: true })));
   };
 
@@ -89,6 +94,7 @@ export async function parseMultipart(
     files.push(file);
     const limit = limitFor(file.type);
     const out = createWriteStream(file.path);
+    outputs.push({ stream: out, closed: new Promise((resolve) => out.once("close", () => resolve())) });
 
     // Count while writing; past the limit the rest is read and dropped –
     // the stream must be drained, or the parser stalls.
