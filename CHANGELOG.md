@@ -10,6 +10,13 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Changed
+
+- Server and apps now share one version number, starting at 1.2.0; until now
+  the server was at 0.8, the iOS app at 1.1 and the Android app always said 1.0.0.
+  There's nothing to do when updating – unless you pinned the image to `0` or
+  `0.8`: those tags stay where they are, so change the pin to `1` or `latest`.
+
 ## [0.8.4] – 2026-12-24
 
 ### Security

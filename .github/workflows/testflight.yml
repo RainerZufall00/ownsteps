@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version, e.g. 1.2.3 (empty: MARKETING_VERSION from the project)'
+        description: 'Leave empty for the shared version (package.json); only to override it, e.g. 1.2.3'
         type: string
         required: false
       upload:

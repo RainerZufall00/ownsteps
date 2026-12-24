@@ -80,6 +80,12 @@ New strings go into `res/values/strings.xml` and `res/values-de/strings.xml`.
 
 ## Releases
 
+Server, Android and iOS share one version ([D32](docs/ROADMAP.md)). A release
+raises it in `package.json`, `package-lock.json` and `MARKETING_VERSION` in
+`ios/Config/Base.xcconfig`, then runs `npm run openapi:export`; a test fails if
+one is forgotten. Android reads `package.json` itself. The iOS app only gets a
+build when something changed in it, so its versions may skip numbers.
+
 A new release is a version tag: `git tag v1.2.3 && git push --tags` builds the
 image for both architectures, publishes it to the GitHub Container Registry
 and creates the GitHub release from that version's section in `CHANGELOG.md`

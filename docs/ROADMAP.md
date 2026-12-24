@@ -41,6 +41,7 @@ architecture doc and the phase is ticked off here.
 | D30 | Android app | **Native Kotlin + Jetpack Compose, Material 3**, Android 10 (API 29) minimum, in `android/` under MPL-2.0 (added 2026-10-08). Same scope as the iOS app (D21, D22) on the same `/api/v1` – no server changes. For phones **with Google Play Services** (decided 2026-10-09): fused location for "My location", the system geocoder for place names. The map stays MapLibre with **OpenFreeMap** – Google Maps would need a key from a Google Cloud account. Its own media-store picker, because the system photo picker strips GPS. Uploads and background refresh through **WorkManager**, tokens encrypted with a **Keystore** key, cache and queue in **Room**. |
 | D31 | The real way | Issue #68 (added 2026-12-23). **GPX import, no recording**; off by default, switched on **per trip**. Between two steps without a track the **means of travel**: roads from FOSSGIS's OSRM, dashed lines for trains, ships and flights; several in a row with the places to change. Web and both apps. Details in [E22]. |
 | D29 | App trip screen | Like Polarsteps: map fills the screen, steps as **horizontal glass cards** below it (trip card with cover first, then oldest → newest, opening on the newest), a tapped card **pushes the step's page** (grouped list, actions in the toolbars) with sideways paging. Same layout on iPhone and iPad. The vertical timeline is gone. System idioms over web ones: no drop shadows or gradient heroes, no inline text buttons. (Was O6.) Since 2026-10-10 the web uses the same layout on phones and tablets, for readers and authors ([E20] in ARCHITECTURE.md). |
+| D32 | Versions | Server, Android and iOS **share one version**, kept in `package.json` (added 2026-12-24). It starts at **1.2.0** for all: the App Store already had 1.1.1 and only takes higher numbers. An app may skip versions in which nothing changed for it. Nothing breaks from 0.8 to 1.2 – the jump only lines the numbers up. |
 
 ---
 
@@ -142,14 +143,21 @@ architecture doc and the phase is ticked off here.
 
 ### Phase 7 – Open source
 - [ ] Make the repo public, tag the first release.
-- [ ] Issues: Polarsteps importer (help wanted), resumable uploads, offline editing with conflict detection, widget.
+- [ ] Issues: Polarsteps importer (help wanted), offline editing with conflict detection, widget.
+
+### Version 1.2.0 (planned 2026-12-24)
+- [x] One version for server and apps (D32).
+- [ ] **Reactions** on steps: ❤️ 👍 😂 😮, one per person and step, for everyone who may see the trip. All see the numbers, authors also who reacted where that's known. A switch per trip, on by default; switched off, reactions are hidden, not deleted. No notifications. Web and both apps.
+- [ ] **Sorting photos** within a step by dragging, web and both apps. The first one is the preview on the card and the map.
+- [ ] **Resumable uploads:** sent in parts, an upload that broke off goes on where it stopped. Web and both apps; the present upload routes stay for installed apps.
+- [ ] **Trip recap:** distance, days, countries, places, farthest point, longest leg, distance per means of travel and the step with the most reactions. Web, share link and both apps. Without the real way switched on (D31), distances are straight lines and say so.
 
 ---
 
 ## Open points (decide when the phase is reached)
 
 - ~~**O1 – App name and bundle ID**~~ – decided: "OwnSteps", prefix `de.ownsteps` (app `de.ownsteps.app`, Share Extension `de.ownsteps.app.ShareExtension`, app group `group.de.ownsteps.app`), set in `ios/Config/Base.xcconfig`; the team ID lives in the ignored `Secrets.xcconfig`. URL scheme `ownsteps://`.
-- **O2 – Release details:** Issues and Discussions on, a CLA is not needed (D10 avoids it), versioning scheme.
+- **O2 – Release details:** Issues and Discussions on, a CLA is not needed (D10 avoids it). The versioning scheme is decided as D32.
 - ~~**O3 – Changes feed design**~~ – decided: an append-only change log (table `changes`, cursor = `seq`), see ARCHITECTURE.md section 5.
 - ~~**O4 – maplibre-gl advisory vs. [E9]**~~ – mitigated: the only HTML that
   reaches MapLibre is source attribution, and `/api/map` sanitizes it
