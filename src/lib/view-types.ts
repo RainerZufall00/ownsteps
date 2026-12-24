@@ -1,5 +1,5 @@
 import type { Comment, Photo, Step, Trip } from "@/db/schema";
-import type { RouteLine } from "./route-geometry";
+import type { RouteLine, TravelMode } from "./route-geometry";
 
 /**
  * Serializable shapes passed from server to client components, and the
@@ -43,6 +43,17 @@ export const REACTION_EMOJI: Record<Reaction, string> = {
   thumbs_up: "👍",
   laugh: "😂",
   wow: "😮",
+};
+
+/** Beside the means of travel in the recap ([E26]). */
+export const TRAVEL_MODE_EMOJI: Record<TravelMode | "track", string> = {
+  car: "🚗",
+  bike: "🚲",
+  foot: "🥾",
+  train: "🚆",
+  ship: "⛴️",
+  flight: "✈️",
+  track: "📍",
 };
 
 /** The reactions to one step, as one person sees them. */

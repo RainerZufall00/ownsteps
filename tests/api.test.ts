@@ -829,6 +829,35 @@ describe("reactions", () => {
   });
 });
 
+describe("the recap", () => {
+  it("leaves out what a trip doesn't have, and is for its readers only", async () => {
+    const { token, trip } = await sharedTrip();
+    const recap = (as: string, id: number) =>
+      call("GET", "/api/v1/trips/{id}/recap", { token: as, params: { id } });
+    expect((await recap(token, trip.id)).json).toEqual({
+      countries: [],
+      places: 0,
+      photos: 0,
+      videos: 0,
+      distance: { meters: 0, estimated: false, byMode: [] },
+    });
+
+    const reader = (await call("POST", "/api/v1/viewers/redeem", { body: { shareLink: trip.share.url, name: "Oma" } }))
+      .json.token as string;
+    for (const [day, lat] of [[1, 60], [3, 62.00004]]) {
+      const body = { body: "x", lat, lon: 10, occurredAt: `2026-07-0${day}T12:00:00Z` };
+      await call("POST", "/api/v1/trips/{id}/steps", { token, params: { id: trip.id }, body });
+    }
+    const { json } = await recap(reader, trip.id);
+    expect(json).toMatchObject({ days: 3, distance: { meters: 222394, estimated: true, byMode: [] } });
+    expect(json.longestLeg.meters).toBe(222394);
+
+    const other = await call("POST", "/api/v1/trips", { token, body: { title: "Iceland" } });
+    expect((await recap(reader, other.json.id)).status).toBe(404);
+    expect((await call("GET", "/api/v1/info")).json.features).toContain("recap");
+  });
+});
+
 describe("client address", () => {
   it("trusts only the entries the reverse proxies added", async () => {
     const { clientAddress } = await import("@/lib/rate-limit");

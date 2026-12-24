@@ -113,6 +113,26 @@ export const en = {
     addStep: "Add step",
   },
 
+  recap: {
+    title: "Recap",
+    open: "Recap",
+    distance: "travelled",
+    estimated: "Where the exact way isn’t known, the straight line counts.",
+    days: { one: "day", other: "days" },
+    countries: { one: "country", other: "countries" },
+    places: { one: "place", other: "places" },
+    photos: { one: "photo", other: "photos" },
+    videos: { one: "video", other: "videos" },
+    byMode: "Means of travel",
+    track: "Recorded track",
+    unknownMode: "Not said",
+    farthest: "Farthest from the start",
+    longestLeg: "Longest leap",
+    asTheCrowFlies: "{distance} as the crow flies",
+    favourite: "Best-loved step",
+    reactions: { one: "{count} reaction", other: "{count} reactions" },
+  },
+
   timeline: {
     emptyTitle: "No steps yet",
     emptyAuthor:

@@ -28,6 +28,10 @@ export const USER_AGENT =
   `OwnSteps/${packageJson.version} (self-hosted travel journal; ` +
   `https://github.com/RainerZufall00/ownsteps${PUBLIC_URL ? `; ${PUBLIC_URL}` : ""})`;
 
+export function geocodingEnabled() {
+  return provider() !== "off";
+}
+
 function provider() {
   // Read per call: tests switch it.
   if (process.env.GEOCODING?.trim().toLowerCase() === "off") return "off" as const;

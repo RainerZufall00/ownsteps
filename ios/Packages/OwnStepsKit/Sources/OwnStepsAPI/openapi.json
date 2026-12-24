@@ -1065,6 +1065,49 @@
         }
       }
     },
+    "/api/v1/trips/{tripId}/recap": {
+      "get": {
+        "operationId": "getRecap",
+        "summary": "The trip in numbers (feature `recap`)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tripId",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recap"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (RFC 9457 problem details, `code` is stable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/steps/{stepId}/reaction": {
       "put": {
         "operationId": "react",
@@ -3338,6 +3381,167 @@
         },
         "required": [
           "reaction"
+        ],
+        "additionalProperties": false
+      },
+      "Recap": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "places": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "photos": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "videos": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "distance": {
+            "$ref": "#/components/schemas/RecapDistance"
+          },
+          "farthest": {
+            "$ref": "#/components/schemas/RecapFarthest"
+          },
+          "longestLeg": {
+            "$ref": "#/components/schemas/RecapLeg"
+          },
+          "favourite": {
+            "$ref": "#/components/schemas/RecapFavourite"
+          }
+        },
+        "required": [
+          "countries",
+          "places",
+          "photos",
+          "videos",
+          "distance"
+        ],
+        "additionalProperties": false
+      },
+      "RecapDistance": {
+        "type": "object",
+        "properties": {
+          "meters": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "estimated": {
+            "type": "boolean"
+          },
+          "byMode": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecapMode"
+            }
+          }
+        },
+        "required": [
+          "meters",
+          "estimated",
+          "byMode"
+        ],
+        "additionalProperties": false
+      },
+      "RecapMode": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "A means of travel as in `TravelLeg`, `track` for a recorded way or `unknown`."
+          },
+          "meters": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "by",
+          "meters"
+        ],
+        "additionalProperties": false
+      },
+      "RecapFarthest": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "meters": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "stepId",
+          "meters"
+        ],
+        "additionalProperties": false
+      },
+      "RecapLeg": {
+        "type": "object",
+        "properties": {
+          "fromStepId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "stepId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "meters": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "fromStepId",
+          "stepId",
+          "meters"
+        ],
+        "additionalProperties": false
+      },
+      "RecapFavourite": {
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "reactions": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "stepId",
+          "reactions"
         ],
         "additionalProperties": false
       },

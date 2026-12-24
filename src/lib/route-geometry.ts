@@ -178,23 +178,40 @@ export type RouteStep = {
   change?: boolean;
 };
 
-/**
- * The way through the trip. Between two steps the first of these that's
- * known is drawn: the recorded track, the chosen means of travel, a straight
- * line. `steps` and `tracks` are in the order they happened.
- */
+/** Length of a line in meters. */
+export function lengthOf(line: Line) {
+  return line.slice(1).reduce((sum, point, i) => sum + meters(line[i], point), 0);
+}
+
+/** One stretch of the way, before stretches that follow each other are joined. */
+export type RoutePiece = RouteLine & {
+  /** A recorded track, or the means of travel if it was said. */
+  by: TravelMode | "track" | null;
+  /** The way really taken, as far as anyone knows – not just a straight line. */
+  exact: boolean;
+};
+
+/** The way through the trip for the map. `steps` and `tracks` are in the order they happened. */
 export function buildRoute(steps: RouteStep[], tracks: Line[]): RouteLine[] {
-  const chains = chain(simplifyTo(tracks, MAX_POINTS, 10));
   const lines: RouteLine[] = [];
-  /** Continues the line before where it can: separate ones show at the joint. */
-  const draw = (style: RouteLine["style"], points: Line) => {
+  for (const { style, points } of routePieces(steps, simplifyTo(tracks, MAX_POINTS, 10))) {
+    // Continues the line before where it can: separate ones show at the joint.
     const before = lines.at(-1);
     const end = before?.points.at(-1);
     if (before?.style === style && end![0] === points[0][0] && end![1] === points[0][1]) {
       before.points.push(...points.slice(1));
     } else lines.push({ style, points: [...points] });
-  };
-  chains.forEach((points) => draw("solid", points));
+  }
+  return lines;
+}
+
+/**
+ * Between two steps the first of these that's known counts: the recorded
+ * track, the chosen means of travel, a straight line.
+ */
+export function routePieces(steps: RouteStep[], tracks: Line[]): RoutePiece[] {
+  const chains = chain(tracks);
+  const pieces: RoutePiece[] = chains.map((points) => ({ style: "solid", points, by: "track", exact: true }));
   // An airport close to the first step doesn't make the two steps neighbours.
   const real = steps.filter((step) => !step.change);
   const reaches = chains.length > 0 ? steps.map((step) => reachOf(step.place, step.change ? steps : real)) : [];
@@ -214,7 +231,7 @@ export function buildRoute(steps: RouteStep[], tracks: Line[]): RouteLine[] {
 
     const { mode, road } = steps[i];
     if (road) {
-      draw("solid", road);
+      pieces.push({ style: "solid", points: road, by: mode, exact: true });
       continue;
     }
     // A logger switched off for the flight: the gap runs from where the track
@@ -226,10 +243,13 @@ export function buildRoute(steps: RouteStep[], tracks: Line[]): RouteLine[] {
     const to = reached === -1 ? steps[i].place : chains[reached][0];
 
     if (mode === "flight") {
-      for (const points of greatCircle(from, to)) draw("dashed", points);
+      for (const points of greatCircle(from, to)) {
+        pieces.push({ style: "dashed", points, by: mode, exact: true });
+      }
     } else {
-      draw(mode === "train" || mode === "ship" ? "dashed" : "solid", [from, to]);
+      const style = mode === "train" || mode === "ship" ? "dashed" : "solid";
+      pieces.push({ style, points: [from, to], by: mode, exact: false });
     }
   }
-  return lines;
+  return pieces;
 }

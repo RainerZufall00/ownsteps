@@ -123,6 +123,12 @@ steps are gone afterwards.
 All accounts work together on all trips; there is deliberately no permission
 system.
 
+**Recap.** As soon as a trip has two steps, **Recap** shows it in numbers: how far
+you went, days, countries, places, the farthest point and the step with the most
+reactions. Your readers find it too. With the real way switched on in the trip's
+settings, the distance follows roads and recorded tracks and is split by means of
+travel; otherwise it counts straight lines.
+
 ## The apps
 
 The **iOS app** ([ios/](../ios/README.md)) and the **Android app**

@@ -203,7 +203,8 @@ when to move on, pin a version there instead – `:1` takes every 1.x release,
   700 MB of memory. On a small server, *Settings → Camera → Formats* → "Most
   Compatible" on the iPhone avoids that. The apps send JPEG anyway.
 - **Place names come from OpenStreetMap or MapTiler:** coordinates from your
-  photos are sent to one of them to name the place, unless `GEOCODING=off`.
+  photos are sent to one of them to name the place, and those of steps without a
+  country when someone opens the trip's recap, unless `GEOCODING=off`.
 - **Behind your own reverse proxy**, GPX files up to 25 MB must get through
   `/api/trips/…/tracks` and `/api/v1/trips/…/tracks`, like photos and videos
   through the other upload paths.

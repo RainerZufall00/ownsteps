@@ -57,6 +57,11 @@ export default async function TripPage({ params }: PageProps<"/trips/[id]">) {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {steps.length > 1 && (
+            <Link href={`/trips/${trip.id}/recap`} className="btn btn-secondary px-4 py-2.5 text-sm">
+              {t.recap.open}
+            </Link>
+          )}
           <Link
             href={`/trips/${trip.id}/settings`}
             className="btn btn-secondary px-4 py-2.5 text-sm"

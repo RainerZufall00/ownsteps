@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
 import LanguageSwitch from "@/components/LanguageSwitch";
@@ -131,6 +132,11 @@ export default async function SharedTripPage({
       </div>
 
       <TripHeading trip={trip} stats={summarizeSteps(trip, steps)} />
+      {steps.length > 1 && (
+        <Link href={`/s/${token}/recap`} className="btn btn-secondary mt-3 px-4 py-2 text-sm">
+          {t.recap.open}
+        </Link>
+      )}
     </header>
   );
 

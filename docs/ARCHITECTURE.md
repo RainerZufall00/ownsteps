@@ -1775,6 +1775,31 @@ parts, and only what's missing is sent again (feature `upload-parts`).
   minutes; later, or after closing it, picking the same file goes on. The page
   can't read the file by itself, so it can't do more.
 
+### [E26] The recap
+
+Decided on 2026-12-24. Every trip with at least two steps has a page with its
+numbers: `/trips/[id]/recap`, `/s/[token]/recap` and `GET
+/api/v1/trips/{id}/recap` (feature `recap`), all from `getRecap()` in
+`src/lib/recap.ts`.
+
+- **Computed on every visit, nothing stored.** A trip has dozens of steps, not
+  thousands, and a stored number would have to follow every edit.
+- **Distance follows the map.** `routePieces()` decides how two steps are
+  connected, `buildRoute()` draws it and `getDistance()` measures it. While the
+  real way isn't shown ([E22]), only straight lines count, and neither tracks
+  nor means of travel appear: the author hasn't shown them to anyone. A distance
+  with a guessed part says so.
+- **Farthest point and longest leap are straight lines**, whatever the way was.
+  Under one kilometer they're left out.
+- **Days** come from the dates of the trip, else from its steps. An end date
+  still ahead doesn't count: the recap says what was, not what's planned.
+- **Missing countries are looked up when a recap is opened** (`countries.ts`),
+  not when saving – most trips would ask for nothing. Steps whose place was set
+  by hand have none. The page waits two seconds at most; the rest is there on
+  the next visit. A place without a country is asked about once a day at most,
+  and `GEOCODING=off` asks nobody.
+- **The most-loved step** disappears along with the trip's reactions ([E23]).
+
 ---
 
 ## 12. Pitfalls

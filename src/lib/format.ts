@@ -162,3 +162,13 @@ export function formatMediaDuration(ms: number) {
     ? `${hours}:${pad(minutes)}:${pad(seconds)}`
     : `${minutes}:${pad(seconds)}`;
 }
+
+/** "1,284 km"; below ten kilometers with one decimal. */
+export function formatDistance(meters: number, locale: Locale) {
+  const km = meters / 1000;
+  return new Intl.NumberFormat(locale, {
+    style: "unit",
+    unit: "kilometer",
+    maximumFractionDigits: km < 10 ? 1 : 0,
+  }).format(km);
+}

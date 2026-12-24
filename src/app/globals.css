@@ -68,6 +68,11 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /* Opening a page from further down scrolls to it: not under the header. */
+  main {
+    scroll-margin-top: 4rem;
+  }
+
   /* On phones nothing should disappear behind the system bar. */
   .safe-bottom {
     padding-bottom: max(1rem, env(safe-area-inset-bottom));

@@ -106,6 +106,26 @@ export const de: Dictionary = {
     addStep: "Beitrag hinzufügen",
   },
 
+  recap: {
+    title: "Rückblick",
+    open: "Rückblick",
+    distance: "unterwegs",
+    estimated: "Wo der genaue Weg nicht bekannt ist, zählt die Luftlinie.",
+    days: { one: "Tag", other: "Tage" },
+    countries: { one: "Land", other: "Länder" },
+    places: { one: "Ort", other: "Orte" },
+    photos: { one: "Foto", other: "Fotos" },
+    videos: { one: "Video", other: "Videos" },
+    byMode: "Verkehrsmittel",
+    track: "Aufgezeichneter Weg",
+    unknownMode: "Ohne Angabe",
+    farthest: "Am weitesten weg vom Start",
+    longestLeg: "Längster Sprung",
+    asTheCrowFlies: "{distance} Luftlinie",
+    favourite: "Beliebteste Station",
+    reactions: { one: "{count} Reaktion", other: "{count} Reaktionen" },
+  },
+
   timeline: {
     emptyTitle: "Noch keine Stationen",
     emptyAuthor:
