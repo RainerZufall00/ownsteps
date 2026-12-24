@@ -14,9 +14,10 @@ where it isn't obvious.
 
 - Web: a failed upload's message in the step editor can be closed; it used to
   stay until the next upload or a reload.
-- Web: HEIC photos are turned down as soon as they're picked, with a hint what
-  to do instead. The server can't read them, but only said so after the whole
-  upload. The cover picker no longer offers them.
+- Server: HEIC photos straight from an iPhone or other camera can be uploaded
+  on the web. They were on the list of formats, but always failed after the
+  upload, because the image library can't decode them. Place, time and colors
+  are kept. A 48-megapixel photo briefly takes about 700 MB of memory.
 - Apps: failed uploads for a step deleted in the meantime are cleared away.
   They kept the "failed" notice up with nothing left to retry or remove.
 

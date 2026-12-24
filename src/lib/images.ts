@@ -7,6 +7,7 @@ import exifr from "exifr";
 import sharp from "sharp";
 import { UPLOAD_DIR } from "@/db";
 import { envFlag } from "./config-check";
+import { decodeHeic, heicExif, isHevcImage } from "./heic";
 
 const VARIANTS = {
   thumb: { width: 480, quality: 70 },
@@ -140,7 +141,7 @@ function startsLikePhoto(buffer: Buffer) {
     at(0, 2) === "\xff\xd8" || // JPEG
     at(0, 8) === "\x89PNG\r\n\x1a\n" ||
     (at(0, 4) === "RIFF" && at(8, 12) === "WEBP") ||
-    at(4, 8) === "ftyp" || // AVIF, HEIF
+    at(4, 8) === "ftyp" || // AVIF, HEIC, HEIF
     ["II*\0", "MM\0*", "II+\0", "MM\0+"].includes(at(0, 4)) // TIFF, BigTIFF
   );
 }
@@ -155,12 +156,15 @@ export async function processUpload(buffer: Buffer): Promise<ExtractedMeta> {
 
   const storageKey = crypto.randomUUID();
   const dir = photoDir(storageKey);
+  const heic = isHevcImage(buffer);
 
   // Read EXIF before converting – sharp discards the metadata.
   let exif: ExifResult = {};
+  let exifSource = buffer;
   try {
+    if (heic) exifSource = (await heicExif(buffer)) ?? buffer;
     exif =
-      ((await exifr.parse(buffer, {
+      ((await exifr.parse(exifSource, {
         gps: true,
         exif: true,
         tiff: true,
@@ -175,7 +179,7 @@ export async function processUpload(buffer: Buffer): Promise<ExtractedMeta> {
   // specialized GPS reader.
   if (!isValidCoord(exif?.latitude, exif?.longitude)) {
     try {
-      const gps = await exifr.gps(buffer);
+      const gps = await exifr.gps(exifSource);
       if (gps && isValidCoord(gps.latitude, gps.longitude)) {
         exif = { ...exif, latitude: gps.latitude, longitude: gps.longitude };
       }
@@ -184,8 +188,10 @@ export async function processUpload(buffer: Buffer): Promise<ExtractedMeta> {
     }
   }
 
+  const source = heic ? await decodeHeic(buffer) : buffer;
+
   // Only the header – the stored size is the full one, after rotation.
-  const metadata = await sharp(buffer, { failOn: "none" }).metadata();
+  const metadata = await sharp(source, { failOn: "none" }).metadata();
   if (!metadata.width || !metadata.height) {
     throw new Error("File could not be read as an image.");
   }
@@ -195,9 +201,9 @@ export async function processUpload(buffer: Buffer): Promise<ExtractedMeta> {
 
   // Decode once: rotated and scaled to the largest variant, as raw pixels.
   // Every variant and the placeholder are made from that – decoding the
-  // original for each of them was the expensive part, above all for HEIC
+  // original for each of them was the expensive part, above all for AVIF
   // and big PNGs, which have no shrink-on-load.
-  const base = await sharp(buffer, { failOn: "none" })
+  const base = await sharp(source, { failOn: "none" })
     .rotate()
     .resize({ width: VARIANTS.large.width, withoutEnlargement: true, fit: "inside" })
     .raw()

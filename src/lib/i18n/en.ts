@@ -19,8 +19,6 @@ export const en = {
     cancel: "Cancel",
     close: "Close",
     remove: "Remove",
-    heicUnsupported:
-      "{name}: HEIC photos can't be read here. Please choose it as a JPEG or upload it with the app.",
     save: "Save",
     saving: "Saving …",
     saved: "Saved.",

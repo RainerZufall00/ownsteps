@@ -841,6 +841,15 @@ Browser ──(one file per request)──> POST /api/upload
   for every variant cost most of the time: a 24 MP JPEG went from about
   685 ms to 410 ms. `large` stays pixel-identical; thumb and medium differ
   by 1–2 levels on average from scaling down from 2400 px.
+- **HEIC is decoded by `libheif-js`, not by sharp** (`src/lib/heic.ts`):
+  sharp's prebuilt binaries leave out the HEVC decoder. It is WebAssembly, so
+  it needs no system package and works the same outside Docker. Each photo
+  gets a worker thread – decoding takes seconds and must not hold up other
+  requests, and the memory only comes back when the thread ends – and there is
+  one at a time, as 48 megapixels briefly take about 700 MB. The result goes
+  to sharp as an uncompressed TIFF, which carries the color profile: without
+  it, Display P3 photos come out pale. EXIF is handed to exifr by itself,
+  because exifr doesn't recognize every HEIC file.
 - **After `sharp.rotate()`, portrait images swap width and height.**
   `processUpload` corrects that using the EXIF orientation – otherwise wrong
   aspect ratios end up in the database.

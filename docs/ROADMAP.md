@@ -129,7 +129,7 @@ architecture doc and the phase is ticked off here.
 - [x] Review of the whole repo and app (2026-10-05). Fixed: guests need the share token (comments were possible on every shared trip via sequential IDs), no open redirect after OIDC sign-in, the map proxy only forwards map assets, a password change is braked and signs out other web sessions, the entrypoint drops root's groups, uploads stream to disk, images are decoded once, orphaned upload files and covers are removed, the OSM fallback map works under the CSP, and the app keeps unsent steps across signing in again or being signed out by the server.
 - [x] Rest of the reviews (2026-10-05): locked share pages and their link preview show neither title, summary nor cover; `docker-entrypoint.js` no longer follows symlinks when fixing ownership; a password change also signs out all app devices; map attributions are sanitized against the maplibre v5 advisory (O4).
 - [x] Review defaults and env vars, and fail with clear startup errors (2026-10-08, `src/lib/config-check.ts`).
-- [x] Check HEIC handling in the web upload path: sharp's prebuilds can't decode HEVC-HEIC, so the web editor turns it down before uploading (`src/lib/heic.ts`).
+- [x] Check HEIC handling in the web upload path (2026-12-24): sharp's prebuilds can't decode HEVC-HEIC; the server now does it with `libheif-js` (`src/lib/heic.ts`).
 
 ### Phase 6 – Release prep
 - [x] Web i18n (en default, de): cookie switch plus `Accept-Language`, no locale URLs, see [E16] in ARCHITECTURE.md (2026-10-05).

@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import FormFeedback from "@/components/FormFeedback";
 import { TripFields, type TripFieldValues } from "@/components/form-fields";
-import { isHevcFile } from "@/lib/heic";
 import { useI18n } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n/text";
 import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/limits";
@@ -36,13 +35,9 @@ export default function NewTripForm() {
     return () => URL.revokeObjectURL(url);
   }, [cover]);
 
-  async function pickCover(file: File | null) {
+  function pickCover(file: File | null) {
     if (file && file.size > MAX_IMAGE_BYTES) {
       setError(fill(t.newTrip.coverTooLarge));
-      return;
-    }
-    if (file && (await isHevcFile(file))) {
-      setError(fill(t.common.heicUnsupported, { name: file.name }));
       return;
     }
     setError(null);
@@ -121,7 +116,7 @@ export default function NewTripForm() {
             />
             <button
               type="button"
-              onClick={() => void pickCover(null)}
+              onClick={() => pickCover(null)}
               className="text-sm font-semibold text-accent"
             >
               {t.common.remove}
@@ -134,7 +129,7 @@ export default function NewTripForm() {
             type="file"
             accept={ACCEPTED_IMAGE_TYPES.join(",")}
             className="field"
-            onChange={(event) => void pickCover(event.target.files?.[0] ?? null)}
+            onChange={(event) => pickCover(event.target.files?.[0] ?? null)}
           />
         )}
       </div>

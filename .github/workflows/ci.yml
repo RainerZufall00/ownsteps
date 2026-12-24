@@ -87,7 +87,9 @@ jobs:
             require('sharp')({ create: { width: 8, height: 8, channels: 3, background: '#fff' } })
               .jpeg().toBuffer().then((b) => console.log('sharp ok', b.length));
             new (require('better-sqlite3'))(':memory:').prepare('SELECT 1').get();
-            console.log('better-sqlite3 ok');"
+            console.log('better-sqlite3 ok');
+            new (require('libheif-js/wasm-bundle').HeifDecoder)();
+            console.log('libheif ok');"
           # npm and friends were removed from the runtime stage.
           if docker exec ownsteps sh -c 'command -v npm || command -v npx || command -v corepack || command -v yarn'; then
             echo "::error::npm or yarn is still in the image"; exit 1

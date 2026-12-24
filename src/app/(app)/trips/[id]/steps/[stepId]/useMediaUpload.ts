@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { isHevcFile } from "@/lib/heic";
 import { useI18n } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n/text";
 import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from "@/lib/limits";
@@ -77,10 +76,6 @@ export function useMediaUpload(stepId: number, onUploaded: (result: UploadResult
               limit: Math.round(limit / 1024 / 1024),
             }),
           );
-          continue;
-        }
-        if (!isVideo && (await isHevcFile(file))) {
-          report(fill(t.common.heicUnsupported, { name: file.name }));
           continue;
         }
 

@@ -11,8 +11,6 @@ export const de: Dictionary = {
     allTrips: "Alle Reisen",
     cancel: "Abbrechen",
     close: "Schließen",
-    heicUnsupported:
-      "{name}: HEIC-Fotos können hier nicht gelesen werden. Bitte als JPEG auswählen oder über die App hochladen.",
     remove: "Entfernen",
     save: "Speichern",
     saving: "Speichern …",

@@ -5,6 +5,14 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // Native modules must not be bundled.
   serverExternalPackages: ["better-sqlite3", "sharp", "exifr"],
+  // Loaded by a worker thread (src/lib/heic.ts), where Next can't see it.
+  outputFileTracingIncludes: {
+    "/api/**": [
+      "./node_modules/libheif-js/package.json",
+      "./node_modules/libheif-js/wasm-bundle.js",
+      "./node_modules/libheif-js/libheif-wasm/{libheif-bundle.js,LICENSE}",
+    ],
+  },
   experimental: {
     // Server Actions only carry form text here. Everything large – photos and
     // videos – goes through /api/upload, which deliberately bypasses the

@@ -195,9 +195,10 @@ when to move on, pin a version there instead – `:1` takes every 1.x release,
 
 ## Known quirks
 
-- **HEIC from iPhones:** Safari usually converts photos to JPEG on upload. If
-  that doesn't happen, the web editor turns the photo down: set *Settings → Camera → Formats* to "Most Compatible"
-  on the iPhone. The iOS app converts by itself.
+- **HEIC from iPhones:** works, but costs the server more than JPEG: a
+  12-megapixel photo takes a few seconds, a 48-megapixel one briefly about
+  700 MB of memory. On a small server, *Settings → Camera → Formats* → "Most
+  Compatible" on the iPhone avoids that. The apps send JPEG anyway.
 - **Place names come from OpenStreetMap or MapTiler:** coordinates from your
   photos are sent to one of them to name the place, unless `GEOCODING=off`.
 - **Behind your own reverse proxy**, GPX files up to 25 MB must get through
