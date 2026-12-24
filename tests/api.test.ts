@@ -357,6 +357,11 @@ describe("authors", () => {
     expect(file.status).toBe(200);
     expect(file.headers.get("content-type")).toBe("image/webp");
 
+    const sort = (photoIds: unknown) =>
+      call("PUT", "/api/v1/steps/{id}/photo-order", { token, params: { id: step.json.id }, body: { photoIds } });
+    expect((await sort([first.json.photo.id])).status).toBe(204);
+    expect((await sort("first")).status).toBe(400);
+
     const noFile = await call("POST", "/api/v1/steps/{id}/media", {
       token,
       params: { id: step.json.id },

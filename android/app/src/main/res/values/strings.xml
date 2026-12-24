@@ -208,6 +208,10 @@
     <string name="limited_library">OwnSteps only sees the photos you allowed it to.</string>
     <string name="choose_more_photos">Choose more photos</string>
     <string name="edit_step">Edit step</string>
+    <string name="sort_photos_hint">Drag the photos into the order you like. The first one is the preview.</string>
+    <string name="sort_photo">Photo %1$d of %2$d</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
     <string name="photos">Photos</string>
     <string name="delete_step">Delete step</string>
     <string name="delete_step_title">Delete this step with all its photos?</string>

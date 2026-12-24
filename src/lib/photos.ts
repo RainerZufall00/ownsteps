@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNotNull, isNull, notExists } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, notExists } from "drizzle-orm";
 import { db } from "@/db";
 import { photos, trips, type Photo } from "@/db/schema";
 import { recordChange } from "./changes";
@@ -66,6 +66,32 @@ export async function setPhotoCaption(photoId: number, caption: string | null) {
     .where(eq(photos.id, photoId))
     .returning({ tripId: photos.tripId });
   if (photo) await recordChange(photo.tripId, "photo", photoId, "upsert");
+}
+
+/**
+ * Puts a step's photos into the given order ([E24]). Photos the list doesn't
+ * name – uploaded in the meantime – follow at the end, foreign IDs are ignored.
+ */
+export async function setPhotoOrder(step: { id: number; tripId: number }, photoIds: number[]) {
+  const rank = new Map(photoIds.map((id, index) => [id, index]));
+  const changed = db.transaction((tx) => {
+    const current = tx
+      .select({ id: photos.id })
+      .from(photos)
+      .where(eq(photos.stepId, step.id))
+      .orderBy(asc(photos.sortOrder), asc(photos.id))
+      .all();
+    const wanted = current.toSorted(
+      (a, b) => (rank.get(a.id) ?? photoIds.length) - (rank.get(b.id) ?? photoIds.length),
+    );
+    if (wanted.every((photo, index) => photo.id === current[index].id)) return false;
+    wanted.forEach((photo, index) => {
+      tx.update(photos).set({ sortOrder: index }).where(eq(photos.id, photo.id)).run();
+    });
+    return true;
+  });
+  // One entry for the step: the apps fetch the whole trip for it anyway.
+  if (changed) await recordChange(step.tripId, "step", step.id, "upsert");
 }
 
 export async function getPhotoByClientUuid(clientUuid: string) {

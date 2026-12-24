@@ -4,7 +4,7 @@ import { ServiceError } from "@/lib/errors";
 import { reverseGeocode } from "@/lib/geocode";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locales";
 import { withDate } from "@/lib/format";
-import { setPhotoCaption } from "@/lib/photos";
+import { setPhotoCaption, setPhotoOrder } from "@/lib/photos";
 import { refreshRoads, setLegs } from "@/lib/route";
 import type { TravelLeg } from "@/lib/route-geometry";
 import { parseInput, stepInput } from "@/lib/schemas";
@@ -62,6 +62,7 @@ export async function saveStep(stepId: number, raw: unknown) {
       await setPhotoCaption(photo.id, caption || null);
     }
   }
+  if (input.photoIds) await setPhotoOrder(step, input.photoIds);
 
   return step;
 }

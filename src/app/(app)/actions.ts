@@ -115,11 +115,15 @@ export async function saveStepAction(
   await requireUser();
   const stepId = Number(formData.get("stepId"));
 
-  // Captions travel along in the same form, one field per photo.
+  // Captions travel along in the same form, one field per photo – in the
+  // order the photos are in on the page.
   const captions: Record<string, string> = {};
+  const photoIds: number[] = [];
   for (const [name, value] of formData.entries()) {
     if (name.startsWith("caption_") && typeof value === "string") {
-      captions[name.slice("caption_".length)] = value;
+      const id = name.slice("caption_".length);
+      captions[id] = value;
+      photoIds.push(Number(id));
     }
   }
 
@@ -134,6 +138,7 @@ export async function saveStepAction(
       // The field is only there while the trip shows its real way.
       legs: formData.has("legs") ? JSON.parse(formString(formData, "legs")) : undefined,
       captions,
+      photoIds,
     });
     tripId = step.tripId;
   } catch (error) {

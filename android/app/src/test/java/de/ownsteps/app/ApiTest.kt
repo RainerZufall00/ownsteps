@@ -11,6 +11,7 @@ import de.ownsteps.app.api.Info
 import de.ownsteps.app.api.Invite
 import de.ownsteps.app.api.OidcCallback
 import de.ownsteps.app.api.Photo
+import de.ownsteps.app.api.PhotoOrder
 import de.ownsteps.app.api.Pkce
 import de.ownsteps.app.api.Reaction
 import de.ownsteps.app.api.ReactionSet
@@ -172,6 +173,7 @@ class ContractTest {
         check(TripReactions.Count.serializer(), "ReactionCount")
         check(TripReactions.Person.serializer(), "ReactionPerson")
         check(ReactionSet.serializer(), "ReactionSet")
+        check(PhotoOrder.serializer(), "PhotoOrder")
         check(TripFields.serializer(), "TripPatch")
         check(StepPatch.serializer(), "StepPatch")
     }
@@ -275,6 +277,17 @@ class ServerClientTest {
             assertEquals("PUT /api/v1/steps/5/reaction", "${put.method} ${put.url.encodedPath}")
             assertEquals("""{"reaction":"thumbs_up"}""", put.body!!.utf8())
             assertEquals("DELETE", server.takeRequest().method)
+        }
+    }
+
+    @Test fun `sorts photos`() = runTest {
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse.Builder().code(204).build())
+            ServerClient(server.url("/"), "osa_secret", OkHttpClient()).sortPhotos(5, listOf(9, 7))
+            val request = server.takeRequest()
+            assertEquals("PUT /api/v1/steps/5/photo-order", "${request.method} ${request.url.encodedPath}")
+            assertEquals("""{"photoIds":[9,7]}""", request.body!!.utf8())
         }
     }
 

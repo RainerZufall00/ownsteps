@@ -1,8 +1,10 @@
 "use client";
 
-import { PlayIcon } from "@/components/icons";
+import { DragIcon, PlayIcon } from "@/components/icons";
 import PhotoImg from "@/components/PhotoImg";
+import type { useDragSort } from "@/components/useDragSort";
 import { useI18n } from "@/lib/i18n/client";
+import { fill } from "@/lib/i18n/text";
 import { CAPTION_MAX_LENGTH } from "@/lib/limits";
 import type { ViewPhoto } from "@/lib/view-types";
 import { deletePhotoAction, setCoverPhotoAction } from "@/app/(app)/actions";
@@ -13,12 +15,18 @@ import { deletePhotoAction, setCoverPhotoAction } from "@/app/(app)/actions";
  */
 export default function EditorPhoto({
   photo,
+  index,
+  count,
+  sort,
   tripId,
   isCover,
   onCoverSet,
   onRemoved,
 }: {
   photo: ViewPhoto;
+  index: number;
+  count: number;
+  sort: ReturnType<typeof useDragSort>;
   tripId: number;
   /** Made the cover in this editor session – confirmed with a check mark. */
   isCover: boolean;
@@ -43,7 +51,12 @@ export default function EditorPhoto({
   }
 
   return (
-    <li className="flex gap-3 rounded-2xl border border-line p-2">
+    <li
+      style={sort.style(index)}
+      className={`flex gap-3 rounded-2xl border bg-paper p-2 ${
+        sort.dragging === index ? "border-accent shadow-lg" : "border-line"
+      }`}
+    >
       <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface-muted">
         <PhotoImg photo={photo} variant="thumb" className="h-full w-full object-cover" sizes="80px" />
         {photo.mediaType === "video" && (
@@ -71,6 +84,19 @@ export default function EditorPhoto({
           </button>
         </div>
       </div>
+
+      {count > 1 && (
+        // `touch-none`: a finger on the handle drags instead of scrolling.
+        <button
+          type="button"
+          onPointerDown={(event) => sort.start(event, index)}
+          onKeyDown={(event) => sort.onKeyDown(event, index, count)}
+          aria-label={fill(t.stepEditor.movePhoto, { index: index + 1, count })}
+          className="-my-2 -mr-2 grid w-11 shrink-0 cursor-grab touch-none place-items-center text-ink-faint transition hover:text-accent active:cursor-grabbing"
+        >
+          <DragIcon />
+        </button>
+      )}
     </li>
   );
 }

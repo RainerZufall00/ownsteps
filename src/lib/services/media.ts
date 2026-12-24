@@ -16,6 +16,7 @@ import {
   getPhoto,
   getPhotoByClientUuid,
   setPhotoCaption,
+  setPhotoOrder,
 } from "@/lib/photos";
 import { normalizeCaption } from "@/lib/schemas";
 import { touchTrip, updateStep } from "@/lib/trips";
@@ -253,6 +254,10 @@ export async function updateCaption(photoId: number, caption: string | null) {
   await requirePhoto(photoId);
   await setPhotoCaption(photoId, normalizeCaption(caption));
   return (await getPhoto(photoId))!;
+}
+
+export async function sortPhotos(stepId: number, photoIds: number[]) {
+  await setPhotoOrder(await requireStep(stepId), photoIds);
 }
 
 /** Deleting is idempotent: a photo that's already gone isn't an error. */

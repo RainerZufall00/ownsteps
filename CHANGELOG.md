@@ -15,8 +15,11 @@ where it isn't obvious.
 - Web and apps: react to a step with ❤️ 👍 😂 or 😮 – one tap, no name needed, also
   through the share link. Everyone sees the numbers, authors also who it was.
   Reactions are on for every trip; switch them off in the trip's settings.
+- Web and apps: drag a step's photos into the order you like when editing it.
+  The first one is the preview on the card and the map.
 - API: `GET /api/v1/trips/{id}/reactions` and
-  `PUT`/`DELETE /api/v1/steps/{id}/reaction` (feature `reactions`).
+  `PUT`/`DELETE /api/v1/steps/{id}/reaction` (feature `reactions`),
+  `PUT /api/v1/steps/{id}/photo-order` (feature `photo-order`).
 
 ### Changed
 

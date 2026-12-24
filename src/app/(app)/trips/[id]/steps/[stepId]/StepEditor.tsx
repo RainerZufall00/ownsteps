@@ -6,6 +6,7 @@ import BackLink from "@/components/BackLink";
 import FormFeedback from "@/components/FormFeedback";
 import { CloseIcon, PlusIcon } from "@/components/icons";
 import SubmitButton from "@/components/SubmitButton";
+import { useDragSort } from "@/components/useDragSort";
 import { useI18n } from "@/lib/i18n/client";
 import { fill } from "@/lib/i18n/text";
 import type { MapStyleConfig } from "@/lib/map";
@@ -61,6 +62,14 @@ export default function StepEditor({
     if (derived.occurredDate && !dateTouched.current) setOccurredDate(derived.occurredDate);
   });
 
+  const sort = useDragSort((from, to) =>
+    setPhotos((current) => {
+      const next = current.toSpliced(from, 1);
+      next.splice(to, 0, current[from]);
+      return next;
+    }),
+  );
+
   async function uploadPicked(files: File[]) {
     await upload(files);
     if (fileInput.current) fileInput.current.value = "";
@@ -113,10 +122,13 @@ export default function StepEditor({
 
           {photos.length > 0 && (
             <ul className="mb-2 space-y-2">
-              {photos.map((photo) => (
+              {photos.map((photo, index) => (
                 <EditorPhoto
                   key={photo.id}
                   photo={photo}
+                  index={index}
+                  count={photos.length}
+                  sort={sort}
                   tripId={step.tripId}
                   isCover={coverSetFor === photo.id}
                   onCoverSet={() => setCoverSetFor(photo.id)}
@@ -124,6 +136,9 @@ export default function StepEditor({
                 />
               ))}
             </ul>
+          )}
+          {photos.length > 1 && (
+            <p className="mb-3 px-1 text-[13px] text-ink-soft">{t.stepEditor.sortHint}</p>
           )}
 
           <button

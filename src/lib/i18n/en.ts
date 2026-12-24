@@ -193,6 +193,8 @@ export const en = {
     cover: "Cover image",
     coverSet: "Cover image ✓",
     addMedia: "Add photos or videos",
+    sortHint: "Drag the photos into the order you like – the first one is the preview.",
+    movePhoto: "Photo {index} of {count}: move with the arrow keys",
     progress: "{done} of {total} uploaded …",
     preparingVideo: "Preparing video …",
     tooLarge: "{name}: {size} MB – {limit} MB allowed.",

@@ -1729,6 +1729,23 @@ tap again takes it back, another one replaces it.
 - **Abuse**: a brake per sender. Clearing cookies allows another reaction –
   accepted, as for the view counts.
 
+### [E24] Sorting photos by dragging
+
+Decided on 2026-12-24. Photos stay in the order they were uploaded until an
+author drags them into another one; the first is the step's preview on the card
+and the map.
+
+- **The whole order is sent**, not single moves (`PUT
+  /api/v1/steps/{id}/photo-order`, feature `photo-order`): two authors sorting at
+  once end up with one of the two orders, not a mixture. Photos the list
+  doesn't name – uploaded in the meantime – follow at the end.
+- **Saved with the step's form**, like the captions. The web form needs no
+  extra field: the captions arrive in the order of the page.
+- **No library for the dragging on the web** (`useDragSort.ts`): rows are shifted by CSS
+  until they're dropped, so the pointer never loses its element. The arrow
+  keys do the same.
+- The change log gets one entry for the step, not one per photo.
+
 ---
 
 ## 12. Pitfalls

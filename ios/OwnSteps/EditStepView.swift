@@ -9,6 +9,8 @@ struct EditStepView: View {
     let step: Components.Schemas.Step
     /// `nil` unless the trip shows its real way ([E22]).
     let route: Components.Schemas.Route?
+    /// Servers before 1.2 keep the photos in the order they came.
+    let canSortPhotos: Bool
     let onChange: () -> Void
 
     @Environment(AppModel.self) private var model
@@ -22,17 +24,26 @@ struct EditStepView: View {
     @State private var date: Date
     @State private var captions: [Int: String]
     @State private var legs: [Components.Schemas.TravelLeg]
-    @State private var removedPhotos: Set<Int> = []
+    /// The photos in their new order, without the removed ones.
+    @State private var photos: [Components.Schemas.Photo]
     @State private var busy = false
     @State private var error: String?
     @State private var confirmDelete = false
 
-    init(account: Account, step: Components.Schemas.Step, route: Components.Schemas.Route?, onChange: @escaping () -> Void) {
+    init(
+        account: Account,
+        step: Components.Schemas.Step,
+        route: Components.Schemas.Route?,
+        canSortPhotos: Bool,
+        onChange: @escaping () -> Void
+    ) {
         self.account = account
         self.step = step
         let shown = route?.enabled == true ? route : nil
         self.route = shown
+        self.canSortPhotos = canSortPhotos
         self.onChange = onChange
+        _photos = State(initialValue: step.photos)
         _legs = State(initialValue: Self.legs(to: step, in: shown))
         _bodyText = State(initialValue: step.body)
         _placeName = State(initialValue: step.placeName ?? "")
@@ -64,7 +75,7 @@ struct EditStepView: View {
             || moved
             || date != step.occurredAt
             || legsChanged
-            || !removedPhotos.isEmpty
+            || photos.map(\.id) != step.photos.map(\.id)
             || step.photos.contains { (captions[$0.id] ?? "") != ($0.caption ?? "") }
     }
 
@@ -101,9 +112,8 @@ struct EditStepView: View {
 
                 if route != nil { TravelLegsEditor(legs: $legs, near: coordinate) }
 
-                let photos = step.photos.filter { !removedPhotos.contains($0.id) }
                 if !photos.isEmpty {
-                    Section("Photos") {
+                    Section {
                         ForEach(photos, id: \.id) { photo in
                             HStack(spacing: 12) {
                                 RemoteImage(account: account, photo: photo, variant: .thumb)
@@ -115,8 +125,13 @@ struct EditStepView: View {
                                 ), axis: .vertical)
                             }
                         }
-                        .onDelete { offsets in
-                            for index in offsets { removedPhotos.insert(photos[index].id) }
+                        .onDelete { photos.remove(atOffsets: $0) }
+                        .onMove(perform: canSortPhotos ? { photos.move(fromOffsets: $0, toOffset: $1) } : nil)
+                    } header: {
+                        Text("Photos")
+                    } footer: {
+                        if canSortPhotos, photos.count > 1 {
+                            Text("Hold a photo and drag it to sort them. The first one is the preview.")
                         }
                     }
                 }
@@ -179,10 +194,14 @@ struct EditStepView: View {
                 occurredDate: dayChanged ? calendar.calendarDay(of: date) : nil
             ))
             if legsChanged { try await client.setLegs(stepID: step.id, legs) }
-            for photo in step.photos where removedPhotos.contains(photo.id) {
+            let kept = photos.map(\.id)
+            for photo in step.photos where !kept.contains(photo.id) {
                 try await client.deletePhoto(id: photo.id)
             }
-            for photo in step.photos where !removedPhotos.contains(photo.id) {
+            if kept != step.photos.map(\.id).filter(kept.contains) {
+                try await client.sortPhotos(stepID: step.id, kept)
+            }
+            for photo in photos {
                 let caption = captions[photo.id]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 if caption != (photo.caption ?? "") {
                     _ = try await client.updateCaption(photoID: photo.id, caption: caption)

@@ -40,6 +40,11 @@ export function ChevronDownIcon({ className = "h-4 w-4" }: IconProps) {
   return <StrokeIcon className={className} d="m5 9 7 7 7-7" />;
 }
 
+/** The handle of a row that can be dragged. */
+export function DragIcon({ className = "h-5 w-5" }: IconProps) {
+  return <StrokeIcon className={className} d="M5 9h14M5 15h14" />;
+}
+
 export function InfoIcon({ className = "h-5 w-5" }: IconProps) {
   return (
     <StrokeIcon

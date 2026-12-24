@@ -25,7 +25,8 @@ import {
 import { authenticate, changePassword, createFirstAccount } from "@/lib/services/accounts";
 import { postComment } from "@/lib/services/comments";
 import { createApiToken, resolveApiToken } from "@/lib/tokens";
-import { addMediaToStep, type IncomingMedia, uploadCover } from "@/lib/services/media";
+import { latestCursor } from "@/lib/changes";
+import { addMediaToStep, type IncomingMedia, sortPhotos, uploadCover } from "@/lib/services/media";
 import { createStepFromApp, patchStep, removeStep, saveStep, startStep } from "@/lib/services/steps";
 import {
   createTripFor,
@@ -240,6 +241,39 @@ describe("steps", () => {
       captions: { [photos[0].id]: "  Sunset  ", 999999: "foreign" },
     });
     expect((await getStep(step.id))!.photos[0].caption).toBe("Sunset");
+  });
+
+  it("sorts a step's photos and leaves other steps alone", async () => {
+    const user = await author();
+    const trip = await createTripFor(user.id, { title: "Norway" });
+    const withPhotos = async (...names: string[]) => {
+      const step = await startStep(trip.id, user.id);
+      const files = await Promise.all(names.map(async (name) => jpegFile(name, await makeJpeg(200, 100))));
+      return { id: step.id, photos: (await addMediaToStep(step.id, files)).photos.map((p) => p.id) };
+    };
+    const order = async (id: number) => (await getStep(id))!.photos.map((p) => p.id);
+    const first = await withPhotos("a.jpg", "b.jpg", "c.jpg");
+    const other = await withPhotos("d.jpg", "e.jpg");
+    const [a, b, c] = first.photos;
+
+    // `b` was uploaded meanwhile: not named, so it goes to the end.
+    await sortPhotos(first.id, [c, other.photos[1], a]);
+    expect(await order(first.id)).toEqual([c, a, b]);
+    expect(await order(other.id)).toEqual(other.photos);
+
+    // The next upload still comes last.
+    const { photos: added } = await addMediaToStep(first.id, [jpegFile("f.jpg", await makeJpeg(200, 100))]);
+    expect(await order(first.id)).toEqual([c, a, b, added[0].id]);
+
+    // The web editor saves the order with the step; an unchanged one isn't news.
+    await saveStep(first.id, { body: "x", photoIds: [b, a, c, added[0].id] });
+    expect(await order(first.id)).toEqual([b, a, c, added[0].id]);
+    const cursor = await latestCursor();
+    await sortPhotos(first.id, [b, a]);
+    expect(await latestCursor()).toBe(cursor);
+    await sortPhotos(first.id, [a, b]);
+    expect(await latestCursor()).toBe(cursor + 1);
+    await expect(sortPhotos(999, [a])).rejects.toThrow("step_not_found");
   });
 });
 
