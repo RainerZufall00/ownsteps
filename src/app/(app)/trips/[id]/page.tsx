@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import BackLink from "@/components/BackLink";
 import { PlusIcon } from "@/components/icons";
 import TripHeading from "@/components/TripHeading";
@@ -20,12 +20,16 @@ export async function generateMetadata({
   params,
 }: PageProps<"/trips/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const trip = await getTrip(Number(id));
+  // Resolved apart from the page and the layout, so it checks as well.
+  const trip = (await getCurrentUser()) ? await getTrip(Number(id)) : null;
   const { t } = await getI18n();
   return { title: trip?.title ?? t.trip.fallbackTitle };
 }
 
 export default async function TripPage({ params }: PageProps<"/trips/[id]">) {
+  // The layout's check doesn't cover every request to this page.
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
   const { id } = await params;
   const tripId = Number(id);
   if (!Number.isInteger(tripId)) notFound();
@@ -36,7 +40,6 @@ export default async function TripPage({ params }: PageProps<"/trips/[id]">) {
   const steps = await getSteps(tripId);
   const { t } = await getI18n();
   const views = await countStepViews(steps.map((step) => step.id));
-  const user = await getCurrentUser();
 
   const header = (
     <header className="mb-5">

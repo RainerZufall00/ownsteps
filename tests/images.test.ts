@@ -100,6 +100,23 @@ describe("processUpload", () => {
     await expect(processUpload(Buffer.from("definitely not an image"))).rejects.toThrow();
     expect(fs.readdirSync(UPLOAD_DIR).length).toBe(before);
   });
+
+  it("takes every accepted format sharp can write", async () => {
+    const image = sharp({ create: { width: 32, height: 24, channels: 3, background: "#e8613c" } });
+    for (const format of ["jpeg", "png", "webp", "avif", "tiff"] as const) {
+      const meta = await processUpload(await image.clone().toFormat(format).toBuffer());
+      expect(meta.width, format).toBe(32);
+    }
+  });
+
+  it("refuses formats that aren't accepted, whatever type was declared", async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>';
+    await expect(processUpload(Buffer.from(svg))).rejects.toThrow("Not an accepted image format");
+    const gif = await sharp({ create: { width: 8, height: 8, channels: 3, background: "#fff" } })
+      .gif()
+      .toBuffer();
+    await expect(processUpload(gif)).rejects.toThrow("Not an accepted image format");
+  });
 });
 
 describe("processVideo", () => {

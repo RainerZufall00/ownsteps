@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
 import { toDateInput } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { getMapStyle } from "@/lib/map";
@@ -18,6 +19,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function StepEditorPage({
   params,
 }: PageProps<"/trips/[id]/steps/[stepId]">) {
+  // The layout's check doesn't cover every request to this page.
+  if (!(await getCurrentUser())) redirect("/login");
   const { id, stepId } = await params;
   const tripId = Number(id);
   const step = await getStep(Number(stepId));

@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import Fab from "@/components/Fab";
 import PhotoImg from "@/components/PhotoImg";
+import { getCurrentUser } from "@/lib/auth";
 import { formatTripRange } from "@/lib/format";
 import { getI18n } from "@/lib/i18n/server";
 import { plural } from "@/lib/i18n/text";
@@ -10,6 +12,9 @@ import { listTrips } from "@/lib/trips";
 export const dynamic = "force-dynamic";
 
 export default async function TripsPage() {
+  // The layout isn't rendered for every request to a page below it, so its
+  // sign-in check doesn't cover this one. Every page checks for itself.
+  if (!(await getCurrentUser())) redirect("/login");
   const trips = await listTrips();
   const { locale, t } = await getI18n();
 

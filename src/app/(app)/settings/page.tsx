@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import BackLink from "@/components/BackLink";
 import LanguageSwitch from "@/components/LanguageSwitch";
 import ListRow, { RowAction } from "@/components/ListRow";
@@ -25,6 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SettingsPage() {
   const user = await getCurrentUser();
+  // The layout's check doesn't cover every request to this page.
+  if (!user) redirect("/login");
   const { locale, t } = await getI18n();
   const accounts = await listUsers();
   const devices = user ? await listApiTokens(user.id) : [];
