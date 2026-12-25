@@ -139,6 +139,7 @@ class UploadQueue(
         tripId: Long,
         stepClientUuid: String?,
         stepId: Long?,
+        createdAt: Long = now(),
     ) = media.mapIndexed { index, (item, caption) ->
         val id = newId()
         PendingUpload(
@@ -149,7 +150,7 @@ class UploadQueue(
             thumbnailName = move(item.thumbnail, "$id-thumb.jpg"),
             mime = item.mime, durationMs = item.durationMs,
             caption = caption?.trim()?.ifEmpty { null },
-            createdAt = now(),
+            createdAt = createdAt,
         )
     }
 
@@ -280,6 +281,9 @@ class UploadQueue(
     private fun body(upload: PendingUpload, file: File, inParts: Boolean): RequestBody {
         val multipart = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("clientUuid", upload.clientUuid)
+            // One that's tried again arrives after the others; the server puts it in its place ([E24]).
+            .addFormDataPart("batch", upload.batch)
+            .addFormDataPart("batchIndex", upload.sortIndex.toString())
         if (inParts) {
             multipart.addFormDataPart("uploadId", upload.clientUuid)
                 .addFormDataPart("fileName", file.name)

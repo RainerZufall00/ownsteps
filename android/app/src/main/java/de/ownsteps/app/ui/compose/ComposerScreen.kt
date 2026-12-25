@@ -123,7 +123,7 @@ private fun Composer(vm: ComposerViewModel, onClose: () -> Unit, choices: List<P
             Icon(Icons.Filled.AddPhotoAlternate, null, Modifier.padding(end = 8.dp))
             Text(stringResource(if (vm.items.isEmpty()) R.string.add_photos_or_videos else R.string.add_more))
         }
-        for (item in vm.items) {
+        if (vm.items.isNotEmpty()) SortableRows(vm.items, { it.key }, vm::move) { item, handle ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(56.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
                     val prepared = item.prepared
@@ -136,8 +136,10 @@ private fun Composer(vm: ComposerViewModel, onClose: () -> Unit, choices: List<P
                     placeholder = { Text(stringResource(R.string.caption_optional)) }, maxLines = 4,
                 )
                 IconButton(onClick = { vm.remove(item.key) }) { Icon(Icons.Outlined.Close, stringResource(R.string.remove)) }
+                handle()
             }
         }
+        if (vm.isNew && vm.items.size > 1) Hint(stringResource(R.string.sort_photos_hint))
         if (vm.isPreparing) Hint(stringResource(R.string.preparing_photos))
         if (model.prefs.originalVideos) Hint(stringResource(R.string.original_videos_note))
 

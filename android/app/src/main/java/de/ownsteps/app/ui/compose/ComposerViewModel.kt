@@ -70,7 +70,7 @@ class ComposerViewModel(
         private set
     var placeName by mutableStateOf("")
         private set
-    /** Typed by hand – a newly chosen position doesn't overwrite it then. */
+    /** Typed by hand – photos added later don't overwrite it then. */
     private var placeTyped = false
     val placeNames = mutableStateMapOf<String, String>()
     var locating by mutableStateOf(false)
@@ -145,6 +145,8 @@ class ComposerViewModel(
         }
     }
 
+    fun move(from: Int, to: Int) = items.add(to, items.removeAt(from))
+
     fun remove(key: String) {
         items.firstOrNull { it.key == key }?.prepared?.discard()
         items.removeAll { it.key == key }
@@ -182,7 +184,7 @@ class ComposerViewModel(
         when (source) {
             LocationSource.PHOTO -> {
                 locationSource = LocationSource.PHOTO
-                (photoPlaces.firstOrNull { it.key == photoPlaceKey } ?: photoPlaces.firstOrNull())?.let(::usePhotoPlace)
+                (photoPlaces.firstOrNull { it.key == photoPlaceKey } ?: photoPlaces.firstOrNull())?.let { usePhotoPlace(it) }
             }
             LocationSource.CURRENT -> useCurrentLocation()
             // Switched once a place was picked; cancelling keeps the old one.
@@ -191,9 +193,9 @@ class ComposerViewModel(
         }
     }
 
-    fun usePhotoPlace(place: PhotoPlace) {
+    fun usePhotoPlace(place: PhotoPlace, chosen: Boolean = true) {
         photoPlaceKey = place.key
-        apply(place.lat, place.lon, placeNames[place.key])
+        apply(place.lat, place.lon, placeNames[place.key], chosen)
     }
 
     fun pickedOnMap(lat: Double, lon: Double, name: String?) {
@@ -201,15 +203,25 @@ class ComposerViewModel(
         apply(lat, lon, name)
     }
 
-    /** Takes over a position; its name too, unless one was typed. Offline the name stays empty – the server names it then. */
-    private fun apply(lat: Double, lon: Double, name: String?) {
+    /**
+     * Takes over a position with its name ([E8]). A typed name only gives way
+     * to a place that was chosen, not to one that came along with a photo.
+     * Offline the name stays empty – the server names it then.
+     */
+    private fun apply(lat: Double, lon: Double, name: String?, chosen: Boolean = true) {
         position = lat to lon
-        if (placeTyped) return
-        placeName = name.orEmpty()
+        if (placeTyped && !chosen) return
+        if (name != null) placeTyped = false
+        // What was typed stays until the new name is there.
+        if (!placeTyped) placeName = name.orEmpty()
         if (name != null) return
+        val before = placeName
         viewModelScope.launch {
             val found = Places.name(getApplication(), lat, lon)
-            if (!placeTyped && position == lat to lon && found != null) placeName = found
+            if (placeName == before && position == lat to lon && found != null) {
+                placeName = found
+                placeTyped = false
+            }
         }
     }
 
@@ -228,7 +240,7 @@ class ComposerViewModel(
             return
         }
         locationSource = LocationSource.PHOTO
-        usePhotoPlace(place)
+        usePhotoPlace(place, chosen = false)
     }
 
     fun lookUpName(place: PhotoPlace) {

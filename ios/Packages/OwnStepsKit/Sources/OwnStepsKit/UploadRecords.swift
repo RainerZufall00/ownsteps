@@ -125,6 +125,8 @@ public struct PendingUpload: QueueRecord, Hashable, Sendable, Identifiable {
 
     public var id: String { clientUUID }
     public var isVideo: Bool { mime.hasPrefix("video/") }
+    /// What was added together shares its moment.
+    var batch: String { stepClientUUID ?? String(Int64(createdAt.timeIntervalSince1970 * 1000)) }
 
     enum CodingKeys: String, CodingKey {
         case clientUUID = "client_uuid"

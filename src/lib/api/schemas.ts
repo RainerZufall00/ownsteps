@@ -496,6 +496,11 @@ export const mediaUploadSchema = z
     durationMs: z.string().meta({ description: "Videos only: length in ms." }).optional(),
     clientUuid: z.string().meta({ description: "Makes retries idempotent." }).optional(),
     caption: z.string().meta({ description: "Shown below the photo or video." }).optional(),
+    batch: z
+      .string()
+      .meta({ description: "Same for all photos added together (up to 100 characters); with `batchIndex` they keep their order however they arrive." })
+      .optional(),
+    batchIndex: z.string().meta({ description: "The photo's place in its `batch`, from 0." }).optional(),
   })
   .meta({ id: "MediaUpload" });
 

@@ -152,6 +152,9 @@ data class PendingUpload(
     }
 
     val isVideo get() = mime.startsWith("video/")
+
+    /** What was added together shares its moment. */
+    val batch get() = stepClientUuid ?: createdAt.toString()
 }
 
 /** Library items that made it to a server – not suggested again. Per device on purpose. */

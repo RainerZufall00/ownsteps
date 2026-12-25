@@ -12,7 +12,8 @@ import { getStep } from "@/lib/trips";
  * `poster` and `durationMs`, optionally `clientUuid` and `caption`). One
  * file per request suits background uploads, and a retry with the same
  * `clientUuid` returns the photo stored the first time. A large file may have
- * come in parts before ([E25]); then `uploadId` stands in for `file`.
+ * come in parts before ([E25]); then `uploadId` stands in for `file`. `batch`
+ * and `batchIndex` keep photos in order that arrive in any ([E24]).
  *
  * Must stay excluded from the proxy matcher (src/proxy.ts) – otherwise Next
  * caps the body at 10 MB.
@@ -35,6 +36,7 @@ export async function POST(request: Request, context: RouteContext<"/api/v1/step
           }),
           clientUuid: form.fields.get("clientUuid") || form.fields.get("uploadId") || null,
           caption: form.fields.get("caption") ?? null,
+          batch: batchOf(form.fields),
         },
       ], language);
 
@@ -46,4 +48,11 @@ export async function POST(request: Request, context: RouteContext<"/api/v1/step
       );
     }));
   });
+}
+
+/** Only a matter of order, so nonsense is ignored instead of refused. */
+function batchOf(fields: Map<string, string>) {
+  const id = fields.get("batch");
+  const index = Number(fields.get("batchIndex") || NaN);
+  return id && id.length <= 100 && Number.isSafeInteger(index) ? { id, index } : null;
 }

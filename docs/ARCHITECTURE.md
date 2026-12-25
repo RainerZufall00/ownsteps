@@ -1311,6 +1311,12 @@ finally **tapping the map**.
 The app offers the same as a choice when writing a step – from a photo
 (preselected), my location, on the map – see "The iOS app" in section 5.
 
+**The name follows the pin** (since 2026-12-25): choosing a place – on the map, by
+location or one of the photos' places – replaces the name, even a typed one.
+It used to stay, and a step could say Bergen with its pin in Oslo. A name of
+one's own is typed after choosing the place; it's kept when more photos are
+added, and when no name is found for the new position.
+
 ### [E9] maplibre-gl v6 with a hand-set worker URL
 v6 derives its worker's address from `import.meta.url`. After bundling, that
 points to a path below `_next/static/chunks/` where no worker lives; Next
@@ -1746,6 +1752,13 @@ and the map.
   until they're dropped, so the pointer never loses its element. The arrow
   keys do the same.
 - The change log gets one entry for the step, not one per photo.
+- **While writing a new step, too** (added 2026-12-25). In the apps the photos
+  are sorted before they're uploaded, and then arrive in any order: iOS sends
+  them all at once, a video takes longer, one may be tried again hours later. So
+  each upload says which photos it was added with and its place among them
+  (`batch`, `batchIndex`); the server puts it before those of its batch that
+  come after it, and otherwise at the end. Where an author has sorted the
+  others in the meantime, that stays.
 
 ### [E25] Large files in parts
 

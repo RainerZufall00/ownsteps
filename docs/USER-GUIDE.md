@@ -74,7 +74,8 @@ The **place** serves as the heading; there is no separate title. Each photo
 fullscreen view. There, tapping the right or left side pages onwards, a double
 tap or two fingers zoom.
 
-To **sort the photos** of a step, edit it and drag them into the order you like.
+To **sort the photos** of a step, drag them into the order you like – while
+writing a new step or when editing one.
 The first one is the preview on the step's card and on the map.
 
 For a **video**, a tap belongs to playback. Moving on works by swiping across
@@ -115,7 +116,8 @@ full width instead of two cramped columns.
 Photos without GPS data don't get an automatic place. The editor offers three
 ways: the **device location** button takes the position from the device, the
 **place field searches** as you type (tapping a suggestion sets place and map
-section), and as a last resort tapping the map sets the point.
+section), and as a last resort tapping the map sets the point. The place's name
+always follows; for a name of your own, type it after choosing the place.
 
 A trip can only be deleted after typing its name as confirmation – photos and
 steps are gone afterwards.

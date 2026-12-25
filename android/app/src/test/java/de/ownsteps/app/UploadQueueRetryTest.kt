@@ -95,7 +95,7 @@ class UploadQueueRetryTest {
     @Test fun `goes on where a large upload broke off`() = runTest {
         val part = 8 * 1024 * 1024
         val bytes = Random(1).nextBytes(part * 2 + 1000)
-        val video = upload("a").copy(fileName = "a.mp4", mime = "video/mp4", durationMs = 5000, attempts = 4)
+        val video = upload("a").copy(fileName = "a.mp4", mime = "video/mp4", durationMs = 5000, attempts = 4, sortIndex = 2, createdAt = 77)
         folder.root.resolve("a.mp4").writeBytes(bytes)
         fun json(text: String) = MockResponse.Builder().code(200).body(text).build()
         val ok = MockResponse.Builder().code(204).build()
@@ -123,7 +123,7 @@ class UploadQueueRetryTest {
             val last = server.takeRequest()
             assertEquals("/api/v1/steps/9/media", last.url.encodedPath)
             val form = last.body!!.utf8()
-            for (field in listOf("uploadId" to "upload-a", "size" to "${bytes.size}", "mimeType" to "video/mp4", "durationMs" to "5000")) {
+            for (field in listOf("uploadId" to "upload-a", "size" to "${bytes.size}", "mimeType" to "video/mp4", "durationMs" to "5000", "batch" to "77", "batchIndex" to "2")) {
                 assertTrue(field.first, Regex("name=\"${field.first}\"[^-]*?\r\n\r\n${field.second}\r\n").containsMatchIn(form))
             }
             assertFalse(form.contains("name=\"file\""))

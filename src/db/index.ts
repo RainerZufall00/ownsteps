@@ -241,6 +241,14 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       );
     `,
   },
+  {
+    // The order an app's photos were put in before uploading; they arrive in any.
+    name: "0011_photo_batch",
+    sql: `
+      ALTER TABLE photos ADD COLUMN batch TEXT;
+      ALTER TABLE photos ADD COLUMN batch_index INTEGER;
+    `,
+  },
 ];
 
 function isBusyError(error: unknown) {

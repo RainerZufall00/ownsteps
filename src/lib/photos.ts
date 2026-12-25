@@ -10,31 +10,63 @@ export async function getPhoto(photoId: number) {
   return (await db.select().from(photos).where(eq(photos.id, photoId)).get()) ?? null;
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+function photosInOrder(tx: Tx, stepId: number) {
+  return tx
+    .select({ id: photos.id, sortOrder: photos.sortOrder, batch: photos.batch, batchIndex: photos.batchIndex })
+    .from(photos)
+    .where(eq(photos.stepId, stepId))
+    .orderBy(asc(photos.sortOrder), asc(photos.id))
+    .all();
+}
+
+function renumber(tx: Tx, ordered: { id: number }[]) {
+  ordered.forEach((photo, index) => {
+    tx.update(photos).set({ sortOrder: index }).where(eq(photos.id, photo.id)).run();
+  });
+}
+
 /**
  * Stores the row for files `processUpload`/`processVideo` already put on
  * disk. If the insert fails, the files go too – without a row nothing would
  * ever find or delete them.
+ *
+ * In a step it goes to the end, or before the photos of its `batch` that come
+ * after it ([E24]).
  */
 export async function createPhoto(
   meta: ExtractedMeta,
   values: Omit<
     typeof photos.$inferInsert,
-    "storageKey" | "width" | "height" | "bytes" | "placeholder"
+    "storageKey" | "width" | "height" | "bytes" | "placeholder" | "sortOrder"
   >,
 ): Promise<Photo> {
   let photo: Photo;
   try {
-    [photo] = await db
-      .insert(photos)
-      .values({
-        storageKey: meta.storageKey,
-        width: meta.width,
-        height: meta.height,
-        bytes: meta.bytes,
-        placeholder: meta.placeholder,
-        ...values,
-      })
-      .returning();
+    photo = db.transaction((tx) => {
+      const siblings = values.stepId ? photosInOrder(tx, values.stepId) : [];
+      const added = tx
+        .insert(photos)
+        .values({
+          storageKey: meta.storageKey,
+          width: meta.width,
+          height: meta.height,
+          bytes: meta.bytes,
+          placeholder: meta.placeholder,
+          // Read here and not before processing: several uploads run at once.
+          sortOrder: (siblings.at(-1)?.sortOrder ?? -1) + 1,
+          ...values,
+        })
+        .returning()
+        .get();
+      const { batch, batchIndex } = added;
+      const next = siblings.findIndex(
+        (photo) => batch !== null && photo.batch === batch && (photo.batchIndex ?? 0) > (batchIndex ?? 0),
+      );
+      if (next >= 0) renumber(tx, siblings.toSpliced(next, 0, added));
+      return added;
+    });
   } catch (error) {
     await deletePhotoFiles(meta.storageKey);
     throw error;
@@ -75,19 +107,12 @@ export async function setPhotoCaption(photoId: number, caption: string | null) {
 export async function setPhotoOrder(step: { id: number; tripId: number }, photoIds: number[]) {
   const rank = new Map(photoIds.map((id, index) => [id, index]));
   const changed = db.transaction((tx) => {
-    const current = tx
-      .select({ id: photos.id })
-      .from(photos)
-      .where(eq(photos.stepId, step.id))
-      .orderBy(asc(photos.sortOrder), asc(photos.id))
-      .all();
+    const current = photosInOrder(tx, step.id);
     const wanted = current.toSorted(
       (a, b) => (rank.get(a.id) ?? photoIds.length) - (rank.get(b.id) ?? photoIds.length),
     );
     if (wanted.every((photo, index) => photo.id === current[index].id)) return false;
-    wanted.forEach((photo, index) => {
-      tx.update(photos).set({ sortOrder: index }).where(eq(photos.id, photo.id)).run();
-    });
+    renumber(tx, wanted);
     return true;
   });
   // One entry for the step: the apps fetch the whole trip for it anyway.

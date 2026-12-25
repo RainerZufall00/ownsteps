@@ -17,7 +17,7 @@ struct EditStepView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var bodyText: String
     @State private var placeName: String
-    /// Typed by hand – then a newly picked position doesn't overwrite it.
+    /// Typed by hand – then it stays until a newly picked place's name is known.
     @State private var placeTyped = false
     @State private var coordinate: CLLocationCoordinate2D?
     @State private var choosingOnMap = false
@@ -164,18 +164,21 @@ struct EditStepView: View {
         }
     }
 
-    /// Takes over a position picked on the map; its name too, unless one was
-    /// typed by hand.
+    /// Takes over a position picked on the map with its name ([E8]) – the old
+    /// one belongs to the old place.
     private func move(to picked: CLLocationCoordinate2D, name: String?) {
         coordinate = picked
-        guard !placeTyped else { return }
-        // The old name belongs to the old place.
-        placeName = name ?? ""
+        if name != nil { placeTyped = false }
+        if !placeTyped { placeName = name ?? "" }
         guard name == nil else { return }
+        let before = placeName
         Task {
             let location = CLLocation(latitude: picked.latitude, longitude: picked.longitude)
             let found = await CurrentLocation.placeName(for: location)
-            if !placeTyped, coordinate?.latitude == picked.latitude, let found { placeName = found }
+            if placeName == before, coordinate?.latitude == picked.latitude, let found {
+                placeName = found
+                placeTyped = false
+            }
         }
     }
 

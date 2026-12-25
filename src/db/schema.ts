@@ -129,6 +129,9 @@ export const photos = sqliteTable(
     sortOrder: integer("sort_order").notNull().default(0),
     /** Chosen by the app per upload; a retried upload returns the existing photo. */
     clientUuid: text("client_uuid").unique(),
+    /** Photos an app sent together and the photo's place among them ([E24]). */
+    batch: text("batch"),
+    batchIndex: integer("batch_index"),
     createdAt: integer("created_at").notNull().default(now),
   },
   (t) => [

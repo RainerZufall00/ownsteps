@@ -10,6 +10,21 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Added
+
+- Apps: photos can be sorted while writing a new step or adding some to one, not
+  only when editing it.
+- API: `batch` and `batchIndex` for a media upload.
+
+### Fixed
+
+- Photos sent from the apps keep their order. They used to end up as they
+  arrived, so a small photo could overtake a large one. This needs both the
+  server and the app in the new version.
+- Web and apps: choosing another place on the map, or your location, also takes
+  over its name. The old name used to stay – on the web always, in the apps when
+  it had been typed. For a name of your own, type it after choosing the place.
+
 ## [1.2.0] – 2026-12-25
 
 ### Added
