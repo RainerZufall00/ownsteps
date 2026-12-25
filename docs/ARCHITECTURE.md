@@ -721,7 +721,9 @@ and whatever was still queued for it go too.
 **Readers and news** (phase 4e, [D16]–[D18]):
 
 - *Following*: an invitation is the trip's share link – opened as
-  `ownsteps://join?url=…` from the share page, scanned from the QR code in
+  `ownsteps://join?url=…` from the share page (`OpenInApp`; iOS can't open the
+  app from the link itself, that takes domains known when the app is built,
+  [D18]), scanned from the QR code in
   the author's "Readers" sheet, or pasted. `Invite` derives the server from
   it. Redeeming it with a name gives a viewer token for that one trip; the
   share password is only asked for when the server answers

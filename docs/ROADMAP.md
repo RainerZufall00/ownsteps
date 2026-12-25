@@ -82,7 +82,7 @@ architecture doc and the phase is ticked off here.
 - [x] Web UI:
   - device token list in settings
   - viewer device management in trip settings
-  - Smart App Banner and "Open in app" on the share page (both only once `APP_STORE_ID` is set), QR code and app link in the trip settings
+  - Smart App Banner and "Open in app" on the share page, QR code and app link in the trip settings
 
 ### Phase 4 – iOS app (`ios/`)
 - [x] **4a Skeleton:**

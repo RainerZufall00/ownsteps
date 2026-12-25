@@ -33,6 +33,8 @@ export const en = {
     to: "To",
     settings: "Settings",
     openInApp: "Open in the app",
+    openApp: "Open app",
+    getApp: "Get the app",
     language: "Language",
   },
 

@@ -10,6 +10,18 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Added
+
+- Web: on phones and tablets a shared trip shows an "Open app" button right over
+  the map, and also where the trip asks for its password. It used to be hidden in
+  the sheet about the trip. Without the app it leads to the App Store, on Android
+  to the APK of the latest release.
+
+### Changed
+
+- `APP_STORE_ID` is gone: every server offers the apps without it. Remove the
+  line from your `.env` if you like; it no longer does anything.
+
 ### Fixed
 
 - iOS: a new step says so when the picked photos came without their location,

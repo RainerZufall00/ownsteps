@@ -26,6 +26,8 @@ export const de: Dictionary = {
     to: "Bis",
     settings: "Einstellungen",
     openInApp: "In der App öffnen",
+    openApp: "App öffnen",
+    getApp: "App laden",
     language: "Sprache",
   },
 
