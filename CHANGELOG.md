@@ -10,6 +10,13 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Added
+
+- Web: on iPhone and iPad a shared trip shows an "Open app" button right over the
+  map, and also where the trip asks for its password. It used to be hidden in the
+  sheet about the trip. Without the app it leads to the App Store. Needs
+  `APP_STORE_ID`, which `.env.example` has.
+
 ### Fixed
 
 - iOS: a new step says so when the picked photos came without their location,

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
 import LanguageSwitch from "@/components/LanguageSwitch";
 import Logo from "@/components/Logo";
+import OpenInApp from "@/components/OpenInApp";
 import TripHeading from "@/components/TripHeading";
 import TripView from "@/components/TripView";
 import { appJoinLink } from "@/lib/app-link";
@@ -92,17 +93,21 @@ export default async function SharedTripPage({
   const access = await resolveTripAccess(trip, token);
   if (access.kind === "denied") notFound();
   const { t } = await getI18n();
+  const link = shareUrl(await pageOrigin(), token);
+  // Only once the app is in the store.
+  const openInApp = (place: "bar" | "header" | "form") =>
+    APP_STORE_ID ? <OpenInApp href={appJoinLink(link)} appStoreId={APP_STORE_ID} place={place} /> : null;
 
   if (access.kind === "locked") {
     return (
       <AuthShell title={t.share.lockedTitle} intro={t.share.lockedText}>
         <UnlockForm token={token} />
+        {openInApp("form")}
       </AuthShell>
     );
   }
 
   const steps = await getSteps(trip.id);
-  const link = shareUrl(await pageOrigin(), token);
   const user = await getCurrentUser();
   const visitor = user ? null : await currentVisitor();
   const reactor = user ? userReactor(user.id) : visitor && webViewer(visitor);
@@ -118,15 +123,7 @@ export default async function SharedTripPage({
           <span className="text-sm font-medium">{SITE_NAME}</span>
         </span>
         <span className="flex items-center gap-2">
-          {/* Only once the app is in the store, and hidden on large screens. */}
-          {APP_STORE_ID && (
-            <a
-              href={appJoinLink(link)}
-              className="rounded-full bg-accent-soft px-3 py-1 text-[13px] font-semibold text-accent xl:hidden"
-            >
-              {t.common.openInApp}
-            </a>
-          )}
+          {openInApp("header")}
           <LanguageSwitch />
         </span>
       </div>
@@ -151,6 +148,7 @@ export default async function SharedTripPage({
       reactions={reactions ? Object.fromEntries(reactions) : undefined}
       accountName={user?.name}
       header={header}
+      mobileActions={openInApp("bar")}
     />
   );
 }

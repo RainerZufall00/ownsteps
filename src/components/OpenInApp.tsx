@@ -1,0 +1,76 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useI18n } from "@/lib/i18n/client";
+
+/** iPhone or iPad – which calls itself a Mac, but one with a touch screen. */
+function useAppleTouch() {
+  return useSyncExternalStore(
+    () => () => {},
+    () =>
+      /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1),
+    () => false,
+  );
+}
+
+const STYLES = {
+  /** Among the round buttons over the map. */
+  bar: "grid h-12 place-items-center whitespace-nowrap rounded-full bg-accent px-4 text-[15px] font-semibold text-accent-ink shadow-card",
+  /** In the page's header, next to the language. */
+  header: "rounded-full bg-accent-soft px-3 py-1 text-[13px] font-semibold text-accent",
+  /** Below the password of a protected trip. */
+  form: "mt-4 block text-center text-[15px] font-semibold text-accent",
+};
+
+/**
+ * Hands a shared trip to the app ([D18]). A page can't tell whether the app
+ * is installed: when nothing happens after a tap, the button leads to the
+ * App Store instead.
+ */
+export default function OpenInApp({
+  href,
+  appStoreId,
+  place,
+}: {
+  /** From `appJoinLink()`. */
+  href: string;
+  appStoreId: string;
+  place: keyof typeof STYLES;
+}) {
+  const { t } = useI18n();
+  const apple = useAppleTouch();
+  const [missing, setMissing] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    // The app came to the front, so it's there.
+    const onChange = () => {
+      if (document.visibilityState !== "hidden") return;
+      window.clearTimeout(timer.current);
+      setMissing(false);
+    };
+    document.addEventListener("visibilitychange", onChange);
+    return () => {
+      window.clearTimeout(timer.current);
+      document.removeEventListener("visibilitychange", onChange);
+    };
+  }, []);
+
+  // Elsewhere only the header offers it, and not on large screens.
+  if (!apple && place !== "header") return null;
+
+  return (
+    <a
+      href={missing ? `https://apps.apple.com/app/id${appStoreId}` : href}
+      onClick={() => {
+        if (missing || !apple) return;
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setMissing(true), 2500);
+      }}
+      className={`${STYLES[place]} ${apple ? "" : "xl:hidden"}`}
+    >
+      {missing ? t.common.getApp : place === "bar" ? t.common.openApp : t.common.openInApp}
+    </a>
+  );
+}
