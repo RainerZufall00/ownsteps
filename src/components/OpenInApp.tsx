@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { APP_STORE_ID } from "@/lib/app-link";
+import { APP_DOWNLOADS } from "@/lib/app-link";
 import { useI18n } from "@/lib/i18n/client";
 
-/** iPhone or iPad – which calls itself a Mac, but one with a touch screen. */
-function useAppleTouch() {
-  return useSyncExternalStore(
-    () => () => {},
-    () =>
-      /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1),
-    () => false,
-  );
+function platform(): keyof typeof APP_DOWNLOADS | null {
+  const { userAgent, maxTouchPoints } = navigator;
+  if (userAgent.includes("Android")) return "android";
+  // An iPad calls itself a Mac, but one with a touch screen.
+  const iPad = userAgent.includes("Macintosh") && maxTouchPoints > 1;
+  return iPad || /iPhone|iPad|iPod/.test(userAgent) ? "ios" : null;
+}
+
+/** The app there is for this device, if any. */
+function useAppPlatform() {
+  return useSyncExternalStore(() => () => {}, platform, () => null);
 }
 
 const STYLES = {
@@ -27,7 +29,7 @@ const STYLES = {
 /**
  * Hands a shared trip to the app ([D18]). A page can't tell whether the app
  * is installed: when nothing happens after a tap, the button leads to the
- * App Store instead.
+ * App Store or the APK instead.
  */
 export default function OpenInApp({
   href,
@@ -38,7 +40,7 @@ export default function OpenInApp({
   place: keyof typeof STYLES;
 }) {
   const { t } = useI18n();
-  const apple = useAppleTouch();
+  const device = useAppPlatform();
   const [missing, setMissing] = useState(false);
   const timer = useRef<number | undefined>(undefined);
 
@@ -57,17 +59,17 @@ export default function OpenInApp({
   }, []);
 
   // Elsewhere only the header offers it, and not on large screens.
-  if (!apple && place !== "header") return null;
+  if (!device && place !== "header") return null;
 
   return (
     <a
-      href={missing ? `https://apps.apple.com/app/id${APP_STORE_ID}` : href}
+      href={missing && device ? APP_DOWNLOADS[device] : href}
       onClick={() => {
-        if (missing || !apple) return;
+        if (missing || !device) return;
         window.clearTimeout(timer.current);
         timer.current = window.setTimeout(() => setMissing(true), 2500);
       }}
-      className={`${STYLES[place]} ${apple ? "" : "xl:hidden"}`}
+      className={`${STYLES[place]} ${device ? "" : "xl:hidden"}`}
     >
       {missing ? t.common.getApp : place === "bar" ? t.common.openApp : t.common.openInApp}
     </a>
