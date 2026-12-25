@@ -128,6 +128,11 @@ struct StepComposerView: View {
                             .frame(minHeight: 110, alignment: .topLeading)
                     }
                     mediaStrip
+                    if let missingLocation {
+                        Label(missingLocation, systemImage: "mappin.slash")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                     if let error {
                         Text(error).foregroundStyle(.red)
                     }
@@ -187,9 +192,9 @@ struct StepComposerView: View {
     private var heading: some View {
         VStack(alignment: .leading, spacing: 2) {
             Button { choosingPlace = true } label: {
-                Text(placeName.isEmpty ? String(localized: "Add a place") : placeName)
+                Text(placeTitle ?? String(localized: "Add a place"))
                     .font(.title2.bold())
-                    .foregroundStyle(placeName.isEmpty ? .secondary : .primary)
+                    .foregroundStyle(placeTitle == nil ? .secondary : .primary)
                     .multilineTextAlignment(.leading)
             }
             .buttonStyle(.plain)
@@ -199,6 +204,21 @@ struct StepComposerView: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
         }
+    }
+
+    /// A position without a name (offline, or out in nature) is a place too.
+    private var placeTitle: String? {
+        placeName.isEmpty ? coordinate.map { Self.coordinateText($0) } : placeName
+    }
+
+    /// Why the photos didn't bring a place along ([E8]). No button to
+    /// Settings: iOS ends the app when photo access changes, and the text
+    /// written so far would be gone.
+    private var missingLocation: LocalizedStringKey? {
+        guard isNew, !preparing, !items.isEmpty, coordinate == nil, photoPlaces.isEmpty else { return nil }
+        return PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized
+            ? "No location was found for these photos. You can choose the place yourself."
+            : "The photos came without their location. When picking them, turn on Location under Options, or allow OwnSteps access to all photos in Settings."
     }
 
     /// Stays above the keyboard while writing.

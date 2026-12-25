@@ -65,6 +65,20 @@ func properties(of data: Data) -> [CFString: Any] {
         #expect(abs(location.longitude - 151.21) < 0.0001)
     }
 
+    @Test func writesTheLibraryLocationIntoGPSDataWithoutAPosition() throws {
+        let source = try #require(CGImageSourceCreateWithData(try makeHEIC(gps: nil) as CFData, nil))
+        let stripped = NSMutableData()
+        let destination = try #require(CGImageDestinationCreateWithData(stripped, UTType.jpeg.identifier as CFString, 1, nil))
+        CGImageDestinationAddImageFromSource(destination, source, 0, [
+            kCGImagePropertyGPSDictionary: [kCGImagePropertyGPSAltitude: 12.0, kCGImagePropertyGPSAltitudeRef: 0],
+        ] as CFDictionary)
+        #expect(CGImageDestinationFinalize(destination))
+        #expect(properties(of: stripped as Data)[kCGImagePropertyGPSDictionary] != nil)
+
+        let jpeg = try MediaPreparation.jpeg(from: stripped as Data, location: CLLocation(latitude: 60.39, longitude: 5.32))
+        #expect(abs(try #require(MediaPreparation.location(in: jpeg)).latitude - 60.39) < 0.0001)
+    }
+
     @Test func readsVideoRecordingLocations() {
         let bergen = MediaPreparation.coordinate(iso6709: "+60.3913+005.3221+012.000/")
         #expect(bergen?.latitude == 60.3913)

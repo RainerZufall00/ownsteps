@@ -3755,6 +3755,26 @@
           }
         }
       }
+    },
+    "No location was found for these photos. You can choose the place yourself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu diesen Fotos wurde kein Standort gefunden. Du kannst den Ort selbst wählen."
+          }
+        }
+      }
+    },
+    "The photos came without their location. When picking them, turn on Location under Options, or allow OwnSteps access to all photos in Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Fotos kamen ohne Standort an. Schalte beim Auswählen unter „Optionen“ den Standort ein oder erlaube OwnSteps in den Einstellungen den Zugriff auf alle Fotos."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
