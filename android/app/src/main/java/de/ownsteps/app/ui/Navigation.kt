@@ -37,6 +37,7 @@ import de.ownsteps.app.ui.settings.DisplayNameScreen
 import de.ownsteps.app.ui.settings.ImmichScreen
 import de.ownsteps.app.ui.settings.SettingsScreen
 import de.ownsteps.app.ui.trip.ReadersScreen
+import de.ownsteps.app.ui.trip.RecapScreen
 import de.ownsteps.app.ui.trip.TripScreen
 import de.ownsteps.app.ui.trip.TripSettingsScreen
 import de.ownsteps.app.ui.trips.NewsScreen
@@ -59,6 +60,7 @@ object Routes {
     @Serializable data class Composer(val accountId: String, val tripId: Long, val stepId: Long? = null, val assetIds: String = "")
     @Serializable data class EditStep(val accountId: String, val tripId: Long, val stepId: Long)
     @Serializable data class Readers(val accountId: String, val tripId: Long)
+    @Serializable data class Recap(val accountId: String, val tripId: Long)
     @Serializable data class TripSettings(val accountId: String, val tripId: Long)
     @Serializable data class Suggestions(val accountId: String, val tripId: Long)
     @Serializable data object Settings
@@ -155,6 +157,10 @@ fun AppNavigation() {
             composable<Routes.Readers> { entry ->
                 val route = entry.toRoute<Routes.Readers>()
                 WithAccount(route.accountId, navController) { ReadersScreen(it, route.tripId, onClose = navController::popBackStack) }
+            }
+            composable<Routes.Recap> { entry ->
+                val route = entry.toRoute<Routes.Recap>()
+                WithAccount(route.accountId, navController) { RecapScreen(it, route.tripId, onClose = navController::popBackStack) }
             }
             composable<Routes.TripSettings> { entry ->
                 val route = entry.toRoute<Routes.TripSettings>()

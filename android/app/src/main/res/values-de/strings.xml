@@ -75,6 +75,16 @@
     <string name="refresh">Aktualisieren</string>
     <string name="notify_comments">Bei Kommentaren benachrichtigen</string>
     <string name="notify_steps">Bei neuen Beiträgen benachrichtigen</string>
+    <string name="recap">Rückblick</string>
+    <string name="recap_estimated">Wo der genaue Weg nicht bekannt ist, zählt die Luftlinie.</string>
+    <string name="recap_modes">Verkehrsmittel</string>
+    <string name="recap_track">Aufgezeichneter Weg</string>
+    <string name="recap_farthest">Am weitesten weg vom Start</string>
+    <string name="recap_longest_leg">Längster Sprung</string>
+    <string name="recap_crow_flies">%1$s Luftlinie</string>
+    <string name="recap_favourite">Beliebteste Station</string>
+    <string name="step_n">Station %1$d</string>
+    <string name="kilometers">%1$s km</string>
     <string name="trip_settings">Reiseeinstellungen</string>
     <string name="delete_trip">Reise löschen …</string>
     <string name="delete_trip_title">Diese Reise löschen?</string>
@@ -328,5 +338,25 @@
     <plurals name="immich_done">
         <item quantity="one">%1$d Foto oder Video ist in Immich.</item>
         <item quantity="other">%1$d Fotos und Videos sind in Immich.</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
+    <plurals name="countries">
+        <item quantity="one">%1$d Land</item>
+        <item quantity="other">%1$d Länder</item>
+    </plurals>
+    <plurals name="places">
+        <item quantity="one">%1$d Ort</item>
+        <item quantity="other">%1$d Orte</item>
+    </plurals>
+    <plurals name="videos">
+        <item quantity="one">%1$d Video</item>
+        <item quantity="other">%1$d Videos</item>
+    </plurals>
+    <plurals name="reaction_count">
+        <item quantity="one">%1$d Reaktion</item>
+        <item quantity="other">%1$d Reaktionen</item>
     </plurals>
 </resources>

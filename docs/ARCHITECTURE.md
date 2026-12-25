@@ -1799,6 +1799,9 @@ numbers: `/trips/[id]/recap`, `/s/[token]/recap` and `GET
   the next visit. A place without a country is asked about once a day at most,
   and `GEOCODING=off` asks nobody.
 - **The most-loved step** disappears along with the trip's reactions ([E23]).
+- **The apps ask for it when it's opened** and keep no copy: offline there's the
+  trip, not its recap. The menu offers it once the server also knows reactions –
+  both came with 1.2.
 
 ---
 

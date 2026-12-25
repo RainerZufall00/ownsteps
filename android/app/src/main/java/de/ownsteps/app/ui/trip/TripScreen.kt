@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
@@ -286,6 +287,10 @@ private fun TripMenu(
             item(R.string.share_trip, Icons.Filled.Share, onShare)
             item(R.string.readers, Icons.Filled.People) { navController.navigate(Routes.Readers(account.id, vm.tripId)) }
             item(R.string.photo_suggestions, Icons.Filled.PhotoLibrary) { navController.navigate(Routes.Suggestions(account.id, vm.tripId)) }
+        }
+        // The recap came to the server together with the reactions.
+        if (vm.trip?.let { it.reactions != null && it.steps.size > 1 } == true) {
+            item(R.string.recap, Icons.Filled.BarChart) { navController.navigate(Routes.Recap(account.id, vm.tripId)) }
         }
         item(R.string.refresh, Icons.Filled.Refresh) { vm.refresh() }
         DropdownMenuItem(

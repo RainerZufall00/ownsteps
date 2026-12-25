@@ -160,6 +160,22 @@ let reactionsJSON = """
         #expect(try await ServerClient(baseURL: base, transport: StubTransport()).reactions(tripID: 3) == nil)
     }
 
+    @Test func readsTheRecap() async throws {
+        let transport = StubTransport()
+        transport.responses["getRecap"] = (200, "application/json", """
+        {"days":19,"countries":["DE","NO"],"places":6,"photos":80,"videos":2,
+         "distance":{"meters":2749646,"estimated":true,"byMode":[{"by":"flight","meters":2547757},{"by":"unknown","meters":201889}]},
+         "farthest":{"stepId":4,"meters":2424986},"longestLeg":{"fromStepId":3,"stepId":4,"meters":1148378}}
+        """)
+        let recap = try await ServerClient(baseURL: base, transport: transport).recap(tripID: 3)
+        #expect(transport.requests.first?.path == "/api/v1/trips/3/recap")
+        #expect(recap.days == 19)
+        #expect(recap.showsModes)
+        #expect(recap.longestLeg?.fromStepId == 3)
+        #expect(recap.favourite == nil)
+        #expect(Components.Schemas.Recap.flag(of: "NO") == "🇳🇴")
+    }
+
     @Test func showsAnOwnReactionBeforeTheServerAnswers() throws {
         let before = try JSONDecoder().decode(Components.Schemas.TripReactions.self, from: Data(reactionsJSON.utf8))
         let replaced = try #require(before.with(stepID: 5, own: .wow).of(stepID: 5))
