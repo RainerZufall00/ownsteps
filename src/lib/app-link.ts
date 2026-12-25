@@ -5,6 +5,9 @@
  */
 const APP_SCHEME = "ownsteps";
 
+/** The iOS app in the App Store – the same one for every server. */
+export const APP_STORE_ID = "6822720757";
+
 /** Opens the app and lets it follow the trip behind a share link. */
 export function appJoinLink(shareUrl: string) {
   return `${APP_SCHEME}://join?url=${encodeURIComponent(shareUrl)}`;

@@ -28,13 +28,11 @@ describe("configuration check", () => {
       ...TEMPLATE,
       PASSWORD_LOGIN: "flase",
       TRUSTED_PROXIES: "one",
-      APP_STORE_ID: "id123",
       GEOCODING: "maybe",
       ROUTING: "maybe",
     });
     expect(errors.join("\n")).toMatch(/PASSWORD_LOGIN="flase"/);
     expect(errors.join("\n")).toMatch(/TRUSTED_PROXIES/);
-    expect(errors.join("\n")).toMatch(/APP_STORE_ID/);
     expect(errors.join("\n")).toMatch(/GEOCODING/);
     expect(errors.join("\n")).toMatch(/ROUTING/);
   });

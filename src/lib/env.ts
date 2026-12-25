@@ -54,5 +54,3 @@ export const PUBLIC_URL = process.env.PUBLIC_URL?.trim().replace(/\/$/, "") ?? "
  * app), for instances that only use OIDC. Initial setup is unaffected.
  */
 export const PASSWORD_LOGIN = envFlag(process.env.PASSWORD_LOGIN, true);
-/** Numeric App Store ID of the iOS app; enables the Smart App Banner. */
-export const APP_STORE_ID = process.env.APP_STORE_ID?.trim() ?? "";

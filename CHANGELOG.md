@@ -14,8 +14,12 @@ where it isn't obvious.
 
 - Web: on iPhone and iPad a shared trip shows an "Open app" button right over the
   map, and also where the trip asks for its password. It used to be hidden in the
-  sheet about the trip. Without the app it leads to the App Store. Needs
-  `APP_STORE_ID`, which `.env.example` has.
+  sheet about the trip. Without the app it leads to the App Store.
+
+### Changed
+
+- `APP_STORE_ID` is gone: every server offers the iOS app without it. Remove the
+  line from your `.env` if you like; it no longer does anything.
 
 ### Fixed
 

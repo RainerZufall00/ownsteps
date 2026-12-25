@@ -7,9 +7,9 @@ import Logo from "@/components/Logo";
 import OpenInApp from "@/components/OpenInApp";
 import TripHeading from "@/components/TripHeading";
 import TripView from "@/components/TripView";
-import { appJoinLink } from "@/lib/app-link";
+import { APP_STORE_ID, appJoinLink } from "@/lib/app-link";
 import { getCurrentUser } from "@/lib/auth";
-import { APP_STORE_ID, SITE_NAME } from "@/lib/env";
+import { SITE_NAME } from "@/lib/env";
 import { getI18n } from "@/lib/i18n/server";
 import { plural } from "@/lib/i18n/text";
 import { getMapStyle } from "@/lib/map";
@@ -64,9 +64,7 @@ export async function generateMetadata({
     robots: { index: false, follow: false },
     ...homeScreen,
     // Smart App Banner in Safari; hands the link to the app when installed.
-    ...(APP_STORE_ID
-      ? { itunes: { appId: APP_STORE_ID, appArgument: shareUrl(await pageOrigin(), token) } }
-      : {}),
+    itunes: { appId: APP_STORE_ID, appArgument: shareUrl(await pageOrigin(), token) },
     openGraph: {
       title: trip.title,
       description: trip.summary ?? undefined,
@@ -93,16 +91,13 @@ export default async function SharedTripPage({
   const access = await resolveTripAccess(trip, token);
   if (access.kind === "denied") notFound();
   const { t } = await getI18n();
-  const link = shareUrl(await pageOrigin(), token);
-  // Only once the app is in the store.
-  const openInApp = (place: "bar" | "header" | "form") =>
-    APP_STORE_ID ? <OpenInApp href={appJoinLink(link)} appStoreId={APP_STORE_ID} place={place} /> : null;
+  const appLink = appJoinLink(shareUrl(await pageOrigin(), token));
 
   if (access.kind === "locked") {
     return (
       <AuthShell title={t.share.lockedTitle} intro={t.share.lockedText}>
         <UnlockForm token={token} />
-        {openInApp("form")}
+        <OpenInApp href={appLink} place="form" />
       </AuthShell>
     );
   }
@@ -123,7 +118,7 @@ export default async function SharedTripPage({
           <span className="text-sm font-medium">{SITE_NAME}</span>
         </span>
         <span className="flex items-center gap-2">
-          {openInApp("header")}
+          <OpenInApp href={appLink} place="header" />
           <LanguageSwitch />
         </span>
       </div>
@@ -148,7 +143,7 @@ export default async function SharedTripPage({
       reactions={reactions ? Object.fromEntries(reactions) : undefined}
       accountName={user?.name}
       header={header}
-      mobileActions={openInApp("bar")}
+      mobileActions={<OpenInApp href={appLink} place="bar" />}
     />
   );
 }

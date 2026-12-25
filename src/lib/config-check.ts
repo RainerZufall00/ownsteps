@@ -113,11 +113,6 @@ export function configProblems(env: Env, options: { dataDir?: string } = {}) {
     errors.push(`TRUSTED_PROXIES="${proxies}" – use the number of reverse proxies in front of OwnSteps (usually 1, 0 without one).`);
   }
 
-  const appStoreId = value(env, "APP_STORE_ID");
-  if (appStoreId && !/^\d+$/.test(appStoreId)) {
-    errors.push(`APP_STORE_ID="${appStoreId}" – the App Store ID is a number, like 6741234567.`);
-  }
-
   for (const name of ["GEOCODING", "ROUTING"]) {
     const setting = value(env, name).toLowerCase();
     if (setting && setting !== "on" && setting !== "off") {

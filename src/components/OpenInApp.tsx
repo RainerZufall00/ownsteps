@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { APP_STORE_ID } from "@/lib/app-link";
 import { useI18n } from "@/lib/i18n/client";
 
 /** iPhone or iPad – which calls itself a Mac, but one with a touch screen. */
@@ -30,12 +31,10 @@ const STYLES = {
  */
 export default function OpenInApp({
   href,
-  appStoreId,
   place,
 }: {
   /** From `appJoinLink()`. */
   href: string;
-  appStoreId: string;
   place: keyof typeof STYLES;
 }) {
   const { t } = useI18n();
@@ -62,7 +61,7 @@ export default function OpenInApp({
 
   return (
     <a
-      href={missing ? `https://apps.apple.com/app/id${appStoreId}` : href}
+      href={missing ? `https://apps.apple.com/app/id${APP_STORE_ID}` : href}
       onClick={() => {
         if (missing || !apple) return;
         window.clearTimeout(timer.current);
