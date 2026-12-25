@@ -10,6 +10,8 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+## [1.2.2] – 2026-12-26
+
 ### Added
 
 - Web: on phones and tablets a shared trip shows an "Open app" button right over
@@ -575,7 +577,8 @@ The first public version.
 - Follow trips as a reader through an invitation link, with notifications
   about new steps; authors hear about new comments.
 
-[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/RainerZufall00/ownsteps/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/RainerZufall00/ownsteps/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.4...v1.2.0
 [0.8.4]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.3...v0.8.4
