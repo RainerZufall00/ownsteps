@@ -173,8 +173,10 @@ public enum MediaPreparation {
         else { throw Problem.unreadableImage }
 
         var properties = (CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]) ?? [:]
-        if properties[kCGImagePropertyGPSDictionary] == nil, let location {
-            properties[kCGImagePropertyGPSDictionary] = gpsDictionary(for: location)
+        // A GPS block can be there without a position, e.g. just the time.
+        let gps = properties[kCGImagePropertyGPSDictionary] as? [CFString: Any] ?? [:]
+        if let location, gps[kCGImagePropertyGPSLatitude] == nil || gps[kCGImagePropertyGPSLongitude] == nil {
+            properties[kCGImagePropertyGPSDictionary] = gps.merging(gpsDictionary(for: location)) { $1 }
         }
 
         var quality = quality

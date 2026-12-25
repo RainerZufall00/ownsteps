@@ -1310,6 +1310,8 @@ finally **tapping the map**.
 
 The app offers the same as a choice when writing a step – from a photo
 (preselected), my location, on the map – see "The iOS app" in section 5.
+When iOS hands photos over without their position (the picker's options, or
+access to only some photos), the app says so instead of leaving the place empty.
 
 **The name follows the pin** (since 2026-12-25): choosing a place – on the map, by
 location or one of the photos' places – replaces the name, even a typed one.

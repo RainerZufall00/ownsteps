@@ -10,6 +10,14 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Fixed
+
+- iOS: a new step says so when the picked photos came without their location,
+  and what helps. Before, the place just stayed empty.
+- iOS: a photo's position now counts even if no place name is found for it – the
+  step shows the coordinates instead of "Add a place" – and the photo library's
+  position is used for photos whose own GPS data has no coordinates.
+
 ## [1.2.1] – 2026-12-25
 
 ### Added
