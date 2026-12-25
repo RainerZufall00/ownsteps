@@ -1746,6 +1746,13 @@ and the map.
   until they're dropped, so the pointer never loses its element. The arrow
   keys do the same.
 - The change log gets one entry for the step, not one per photo.
+- **While writing a new step, too** (added 2026-12-25). In the apps the photos
+  are sorted before they're uploaded, and then arrive in any order: iOS sends
+  them all at once, a video takes longer, one may be tried again hours later. So
+  each upload says which photos it was added with and its place among them
+  (`batch`, `batchIndex`); the server puts it before those of its batch that
+  come after it, and otherwise at the end. Where an author has sorted the
+  others in the meantime, that stays.
 
 ### [E25] Large files in parts
 

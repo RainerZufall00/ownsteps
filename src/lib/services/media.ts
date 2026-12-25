@@ -1,9 +1,7 @@
 import "server-only";
 
 import fs from "node:fs/promises";
-import { eq, sql } from "drizzle-orm";
-import { db } from "@/db";
-import { photos, type Photo } from "@/db/schema";
+import type { Photo } from "@/db/schema";
 import { ServiceError, type ErrorCode } from "@/lib/errors";
 import { reverseGeocode } from "@/lib/geocode";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locales";
@@ -51,6 +49,8 @@ export type IncomingMedia = {
   clientUuid?: string | null;
   /** Written in the app before uploading. */
   caption?: string | null;
+  /** Set by the app: which photos were added together, and this one's place among them ([E24]). */
+  batch?: { id: string; index: number } | null;
 };
 
 type MediaFailure = { name: string; code: ErrorCode };
@@ -94,14 +94,8 @@ export async function addMediaToStep(
   const step = await requireStep(stepId);
   if (files.length === 0) throw new ServiceError("no_file");
 
-  const [{ maxOrder }] = await db
-    .select({ maxOrder: sql<number>`coalesce(max(${photos.sortOrder}), -1)` })
-    .from(photos)
-    .where(eq(photos.stepId, stepId));
-
   const created: Photo[] = [];
   const failed: MediaFailure[] = [];
-  let nextOrder = maxOrder + 1;
 
   for (const file of files) {
     if (file.clientUuid) {
@@ -147,7 +141,6 @@ export async function addMediaToStep(
             takenAt: meta.takenAt,
             lat: meta.lat,
             lon: meta.lon,
-            sortOrder: nextOrder++,
             mediaType: video ? "video" : "photo",
             videoMime: video ? safeVideoMime(file.type) : null,
             durationMs:
@@ -155,6 +148,8 @@ export async function addMediaToStep(
                 ? Math.round(duration)
                 : null,
             clientUuid: file.clientUuid ?? null,
+            batch: file.batch?.id ?? null,
+            batchIndex: file.batch?.index ?? null,
             caption: normalizeCaption(file.caption),
           }),
         );
@@ -238,7 +233,6 @@ export async function uploadCover(tripId: number, file: IncomingMedia) {
     stepId: null,
     originalName: file.name,
     mediaType: "photo",
-    sortOrder: -1,
   });
   await switchCover(trip, photo.id);
   return photo;

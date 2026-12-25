@@ -370,6 +370,40 @@ describe("authors", () => {
     expect(noFile.json.code).toBe("no_file");
   });
 
+  it("keeps the order of photos added together, however they arrive", async () => {
+    const token = await signIn();
+    const trip = await call("POST", "/api/v1/trips", { token, body: { title: "Norway" } });
+    const step = await call("POST", "/api/v1/trips/{id}/steps", { token, params: { id: trip.json.id }, body: { body: "Fjords" } });
+    const jpeg = new Uint8Array(await makeJpeg(100, 100));
+    const upload = async (caption: string, batch?: string, batchIndex?: string) => {
+      const form = new FormData();
+      form.set("file", new File([jpeg], "a.jpg", { type: "image/jpeg" }));
+      form.set("caption", caption);
+      if (batch) form.set("batch", batch);
+      if (batchIndex) form.set("batchIndex", batchIndex);
+      const answer = await call("POST", "/api/v1/steps/{id}/media", { token, params: { id: step.json.id }, form });
+      expect(answer.status).toBe(201);
+    };
+    const order = async () =>
+      (await call("GET", "/api/v1/trips/{id}", { token, params: { id: trip.json.id } })).json.steps[0].photos
+        .map((photo: { caption: string }) => photo.caption)
+        .join(" ");
+
+    await upload("old");
+    await upload("c", "one", "2");
+    await upload("a", "one", "0");
+    // Another batch doesn't get in between, nor does a server guess at nonsense.
+    await upload("x", "two", "0");
+    await upload("d", "one", "3");
+    await upload("y", "two", "first");
+    await upload("b", "one", "1");
+    expect(await order()).toBe("old a b c x d y");
+
+    // The iOS app starts them all at once.
+    await Promise.all(["5", "3", "0", "4", "1", "2"].map((index) => upload(index, "three", index)));
+    expect(await order()).toBe("old a b c x d y 0 1 2 3 4 5");
+  });
+
   it("deletes a trip with its steps and photo files", async () => {
     const token = await signIn();
     const trip = await call("POST", "/api/v1/trips", { token, body: { title: "Norway" } });

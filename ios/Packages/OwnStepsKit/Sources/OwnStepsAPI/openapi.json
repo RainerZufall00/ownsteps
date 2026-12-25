@@ -2371,6 +2371,14 @@
           "caption": {
             "type": "string",
             "description": "Shown below the photo or video."
+          },
+          "batch": {
+            "type": "string",
+            "description": "Same for all photos added together (up to 100 characters); with `batchIndex` they keep their order however they arrive."
+          },
+          "batchIndex": {
+            "type": "string",
+            "description": "The photo's place in its `batch`, from 0."
           }
         }
       },

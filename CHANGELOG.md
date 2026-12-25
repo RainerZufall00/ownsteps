@@ -10,6 +10,18 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Added
+
+- Apps: photos can be sorted while writing a new step or adding some to one, not
+  only when editing it.
+- API: `batch` and `batchIndex` for a media upload.
+
+### Fixed
+
+- Photos sent from the apps keep their order. They used to end up as they
+  arrived, so a small photo could overtake a large one. This needs both the
+  server and the app in the new version.
+
 ## [1.2.0] – 2026-12-25
 
 ### Added

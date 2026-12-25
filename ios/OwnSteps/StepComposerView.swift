@@ -3,6 +3,7 @@ import OwnStepsKit
 import Photos
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Writing a step – also without a connection ([D19]). Laid out like a page
 /// in Apple's Journal, not like a form: place and day on top, the text as
@@ -71,6 +72,9 @@ struct StepComposerView: View {
     @State private var captioning: Item?
     /// Preselected assets taken out again.
     @State private var removedAssets: Set<String> = []
+    /// Item IDs as they were dragged; empty until then.
+    @State private var order: [String] = []
+    @State private var dragged: String?
     @FocusState private var writing: Bool
 
     private var isNew: Bool { if case .new = mode { true } else { false } }
@@ -86,11 +90,14 @@ struct StepComposerView: View {
         return hasMedia
     }
 
-    /// Suggested assets first, then what was picked – the order they're uploaded in.
+    /// In the order the step shows them: as dragged, before that suggested
+    /// assets first, then what was picked. Later picks go to the end.
     private var items: [Item] {
-        assets.filter { !removedAssets.contains($0.localIdentifier) }
+        let all = assets.filter { !removedAssets.contains($0.localIdentifier) }
             .map { Item(id: $0.localIdentifier, prepared: preparedAssets[$0.localIdentifier]) }
             + selection.map { Item(id: "\($0.hashValue)", prepared: prepared[$0], pick: $0) }
+        guard !order.isEmpty else { return all }
+        return order.compactMap { id in all.first { $0.id == id } } + all.filter { !order.contains($0.id) }
     }
 
     /// Something a cancel would lose.
@@ -236,9 +243,11 @@ struct StepComposerView: View {
 
     // MARK: Photos and captions
 
-    /// A tap writes a caption, the corner takes a photo out again.
+    /// A tap writes a caption, the corner takes a photo out again, holding
+    /// and dragging sorts them.
     private var mediaStrip: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let ids = items.map(\.id)
+        return VStack(alignment: .leading, spacing: 8) {
             ScrollView(.horizontal) {
                 HStack(spacing: 10) {
                     ForEach(items) { item in
@@ -248,6 +257,16 @@ struct StepComposerView: View {
                         .buttonStyle(.plain)
                         .disabled(item.prepared == nil)
                         .accessibilityLabel(Text(captions[item.id]?.isEmpty == false ? captions[item.id] ?? "" : String(localized: "Add a caption")))
+                        .accessibilityActions {
+                            if let index = ids.firstIndex(of: item.id) {
+                                if index > 0 {
+                                    Button("Move forward") { move(item.id, to: ids[index - 1]) }
+                                }
+                                if index < ids.count - 1 {
+                                    Button("Move back") { move(item.id, to: ids[index + 1]) }
+                                }
+                            }
+                        }
                         .overlay(alignment: .topTrailing) {
                             Button { remove(item) } label: {
                                 Image(systemName: "xmark.circle.fill")
@@ -259,6 +278,12 @@ struct StepComposerView: View {
                             .padding(4)
                             .accessibilityLabel(Text("Remove"))
                         }
+                        .onDrag {
+                            dragged = item.id
+                            // Not text: that could be dropped into the step's text.
+                            return NSItemProvider(item: Data() as NSData, typeIdentifier: UTType.data.identifier)
+                        }
+                        .onDrop(of: [.data], delegate: SortDrop(target: item.id, dragged: $dragged, move: move))
                     }
                     Button { pickingPhotos = true } label: {
                         Image(systemName: "plus")
@@ -275,6 +300,10 @@ struct StepComposerView: View {
             .scrollClipDisabled()
             if preparing {
                 Label("Preparing photos …", systemImage: "hourglass")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else if isNew, ids.count > 1 {
+                Text("Hold a photo and drag it to sort them. The first one is the preview.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -305,6 +334,14 @@ struct StepComposerView: View {
                     .accessibilityHidden(true)
             }
         }
+    }
+
+    /// Puts an item where another one is now.
+    private func move(_ id: String, to target: String) {
+        var ids = items.map(\.id)
+        guard let from = ids.firstIndex(of: id), let to = ids.firstIndex(of: target), from != to else { return }
+        ids.insert(ids.remove(at: from), at: to)
+        withAnimation { order = ids }
     }
 
     private func remove(_ item: Item) {
@@ -601,6 +638,26 @@ struct StepComposerView: View {
             )
             model.resumeUploads()
         }
+    }
+}
+
+/// The photos make room while one is dragged over them.
+private struct SortDrop: DropDelegate {
+    let target: String
+    @Binding var dragged: String?
+    let move: (_ id: String, _ target: String) -> Void
+
+    func validateDrop(info: DropInfo) -> Bool { dragged != nil }
+
+    func dropEntered(info: DropInfo) {
+        if let dragged { move(dragged, target) }
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+
+    func performDrop(info: DropInfo) -> Bool {
+        dragged = nil
+        return true
     }
 }
 

@@ -245,6 +245,11 @@ let stepJSON = """
         #expect(videoBody.contains("5000"))
         #expect(videoBody.contains(transport.started[1].id))
         #expect(!videoBody.contains("name=\"caption\""))
+        // Both know their place, whichever arrives first.
+        #expect(photoBody.contains("name=\"batchIndex\"\r\n\r\n0"))
+        #expect(videoBody.contains("name=\"batchIndex\"\r\n\r\n1"))
+        let batch = snapshot.localSteps[0].step.clientUUID
+        #expect([photoBody, videoBody].allSatisfy { $0.contains("name=\"batch\"\r\n\r\n\(batch)") })
 
         snapshot = try queue.snapshot(accountID: account, tripID: 1)
         #expect(snapshot.localSteps.isEmpty)
@@ -478,6 +483,16 @@ let stepJSON = """
         #expect(transport.started.count == 4)
         let body = try String(contentsOf: transport.started[3].body, encoding: .utf8)
         #expect(body.contains("\r\n\r\nbytes of clip\r\n"))
+    }
+
+    @Test func morePhotosForAStepShareABatch() async throws {
+        let transport = FakeTransport()
+        let clock = TestClock()
+        let queue = try makeQueue(server: StubTransport(), transport: transport, clock: clock)
+        try await queue.enqueueMedia(accountID: account, tripID: 1, stepID: 42, media: [try media("a"), try media("b")])
+        let uploads = try #require(try queue.snapshot(accountID: account, tripID: 1).uploadsByStepID[42])
+        #expect(uploads.map(\.sortIndex) == [0, 1])
+        #expect(Set(uploads.map(\.batch)).count == 1)
     }
 
     @Test func splitsWithAnotherSizeAndAfterAnInterruption() async throws {

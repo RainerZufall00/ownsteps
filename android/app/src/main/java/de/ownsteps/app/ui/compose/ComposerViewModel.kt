@@ -145,6 +145,8 @@ class ComposerViewModel(
         }
     }
 
+    fun move(from: Int, to: Int) = items.add(to, items.removeAt(from))
+
     fun remove(key: String) {
         items.firstOrNull { it.key == key }?.prepared?.discard()
         items.removeAll { it.key == key }

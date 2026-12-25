@@ -74,7 +74,8 @@ The **place** serves as the heading; there is no separate title. Each photo
 fullscreen view. There, tapping the right or left side pages onwards, a double
 tap or two fingers zoom.
 
-To **sort the photos** of a step, edit it and drag them into the order you like.
+To **sort the photos** of a step, drag them into the order you like – while
+writing a new step or when editing one.
 The first one is the preview on the step's card and on the map.
 
 For a **video**, a tap belongs to playback. Moving on works by swiping across

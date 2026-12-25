@@ -89,7 +89,12 @@ public struct QueueFiles: Sendable {
     }
 
     private func fields(of upload: PendingUpload) -> [MultipartBody.Part] {
-        var parts: [MultipartBody.Part] = [.field(name: "clientUuid", value: upload.clientUUID)]
+        var parts: [MultipartBody.Part] = [
+            .field(name: "clientUuid", value: upload.clientUUID),
+            // They arrive in any order; the server puts them back in theirs ([E24]).
+            .field(name: "batch", value: upload.batch),
+            .field(name: "batchIndex", value: String(upload.sortIndex)),
+        ]
         if let poster = upload.posterName {
             parts.append(.file(name: "poster", fileName: poster, mime: "image/jpeg", url: url(poster)))
         }

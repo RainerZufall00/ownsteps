@@ -121,9 +121,10 @@ public actor UploadQueue {
 
     /// More photos for a step the server already has.
     public func enqueueMedia(accountID: UUID, tripID: Int, stepID: Int, media: [NewMedia]) throws {
+        let createdAt = now()
         let uploads = try media.enumerated().map { index, item in
             var upload = try files.adopt(
-                item, accountID: accountID, tripID: tripID, index: index, stepClientUUID: nil, now: now()
+                item, accountID: accountID, tripID: tripID, index: index, stepClientUUID: nil, now: createdAt
             )
             upload.stepID = stepID
             return upload

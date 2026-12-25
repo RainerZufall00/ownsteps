@@ -39,11 +39,11 @@ import de.ownsteps.app.R
  * page doesn't scroll along – a long way takes two drags.
  */
 @Composable
-fun <T> SortableRows(items: List<T>, id: (T) -> Long, onMove: (from: Int, to: Int) -> Unit, row: @Composable (T, handle: @Composable () -> Unit) -> Unit) {
+fun <T> SortableRows(items: List<T>, id: (T) -> Any, onMove: (from: Int, to: Int) -> Unit, row: @Composable (T, handle: @Composable () -> Unit) -> Unit) {
     val gap = 12.dp
     val gapPx = with(LocalDensity.current) { gap.toPx() }
-    val heights = remember { mutableStateMapOf<Long, Int>() }
-    var dragged by remember { mutableStateOf<Long?>(null) }
+    val heights = remember { mutableStateMapOf<Any, Int>() }
+    var dragged by remember { mutableStateOf<Any?>(null) }
     var offset by remember { mutableFloatStateOf(0f) }
     val current by rememberUpdatedState(items)
     val move by rememberUpdatedState(onMove)
