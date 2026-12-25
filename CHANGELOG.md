@@ -10,6 +10,8 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+## [1.2.0] – 2026-12-25
+
 ### Added
 
 - Web and apps: react to a step with ❤️ 👍 😂 or 😮 – one tap, no name needed, also
@@ -536,7 +538,8 @@ The first public version.
 - Follow trips as a reader through an invitation link, with notifications
   about new steps; authors hear about new comments.
 
-[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.4...HEAD
+[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.4...v1.2.0
 [0.8.4]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.3...v0.8.4
 [0.8.3]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.2...v0.8.3
 [0.8.2]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.1...v0.8.2

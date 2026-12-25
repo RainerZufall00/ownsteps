@@ -145,7 +145,7 @@ architecture doc and the phase is ticked off here.
 - [ ] Make the repo public, tag the first release.
 - [ ] Issues: Polarsteps importer (help wanted), offline editing with conflict detection, widget.
 
-### Version 1.2.0 (planned 2026-12-24)
+### Version 1.2.0 (2026-12-25)
 - [x] One version for server and apps (D32).
 - [x] **Reactions** on steps: ❤️ 👍 😂 😮, one per person and step, for everyone who may see the trip. All see the numbers, authors also who reacted where that's known. A switch per trip, on by default; switched off, reactions are hidden, not deleted. No notifications. Web and both apps.
 - [x] **Sorting photos** within a step by dragging, web and both apps. The first one is the preview on the card and the map.
