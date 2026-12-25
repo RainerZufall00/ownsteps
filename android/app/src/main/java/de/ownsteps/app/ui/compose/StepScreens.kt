@@ -72,7 +72,7 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
     var step by remember { mutableStateOf<Step?>(null) }
     var body by remember { mutableStateOf("") }
     var place by remember { mutableStateOf("") }
-    /** Typed by hand – then a newly picked position doesn't overwrite it. */
+    /** Typed by hand – then it stays until a newly picked place's name is known. */
     var placeTyped by remember { mutableStateOf(false) }
     var position by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var choosingOnMap by remember { mutableStateOf(false) }
@@ -178,12 +178,15 @@ fun EditStepScreen(account: Account, tripId: Long, stepId: Long, onClose: () -> 
 
     if (choosingOnMap) LocationPickerDialog(position, onDismiss = { choosingOnMap = false }) { lat, lon, name ->
         position = lat to lon
-        if (!placeTyped) {
-            // The old name belongs to the old place.
-            place = name.orEmpty()
-            if (name == null) scope.launch {
-                val found = Places.name(context, lat, lon)
-                if (!placeTyped && position == lat to lon && found != null) place = found
+        // The old name belongs to the old place ([E8]).
+        if (name != null) placeTyped = false
+        if (!placeTyped) place = name.orEmpty()
+        val before = place
+        if (name == null) scope.launch {
+            val found = Places.name(context, lat, lon)
+            if (place == before && position == lat to lon && found != null) {
+                place = found
+                placeTyped = false
             }
         }
     }

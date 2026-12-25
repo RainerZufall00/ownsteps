@@ -58,7 +58,7 @@ struct StepComposerView: View {
     @State private var photoPlaceID: String?
     @State private var coordinate: CLLocationCoordinate2D?
     @State private var placeName = ""
-    /// Typed by hand – then a newly chosen position doesn't overwrite it.
+    /// Typed by hand – then photos added later don't overwrite it.
     @State private var placeTyped = false
     @State private var placeNames: [String: String] = [:]
     @State private var legs: [Components.Schemas.TravelLeg] = []
@@ -466,26 +466,31 @@ struct StepComposerView: View {
         }
     }
 
-    private func usePhotoPlace(_ place: PhotoPlace) {
+    private func usePhotoPlace(_ place: PhotoPlace, chosen: Bool = true) {
         photoPlaceID = place.id
-        apply(place.coordinate, name: placeNames[place.id])
+        apply(place.coordinate, name: placeNames[place.id], chosen: chosen)
     }
 
-    /// Takes over a position; its name too, unless one was typed by hand.
-    private func apply(_ coordinate: CLLocationCoordinate2D, name: String?) {
+    /// Takes over a position with its name ([E8]). A typed name only gives way
+    /// to a place that was chosen, not to one that came along with a photo.
+    private func apply(_ coordinate: CLLocationCoordinate2D, name: String?, chosen: Bool = true) {
         self.coordinate = coordinate
-        guard !placeTyped else { return }
+        guard chosen || !placeTyped else { return }
         if let name {
             placeName = name
+            placeTyped = false
             return
         }
-        placeName = ""
+        // What was typed stays until the new name is there.
+        if !placeTyped { placeName = "" }
+        let before = placeName
         Task {
             let location = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
             // Offline it stays empty – the server names the place then.
             let found = await CurrentLocation.placeName(for: location)
-            if !placeTyped, self.coordinate?.latitude == coordinate.latitude, let found {
+            if placeName == before, self.coordinate?.latitude == coordinate.latitude, let found {
                 placeName = found
+                placeTyped = false
             }
         }
     }
@@ -506,7 +511,7 @@ struct StepComposerView: View {
             return
         }
         locationSource = .photo
-        usePhotoPlace(place)
+        usePhotoPlace(place, chosen: false)
     }
 
     private func lookUpName(of place: PhotoPlace) async {

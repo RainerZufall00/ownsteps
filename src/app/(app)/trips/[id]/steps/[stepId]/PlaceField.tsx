@@ -75,11 +75,13 @@ export default function PlaceField({
     setLocating(null);
   }
 
-  /** A pin set on the map or by the device; the name follows if there's none. */
+  /** A pin set on the map or by the device; its name replaces the old one ([E8]). */
   async function pickPosition(nextLat: number, nextLon: number) {
+    window.clearTimeout(searchTimer.current);
+    setSuggestions([]);
     onChange({ name, lat: nextLat, lon: nextLon });
     setFocusPoint({ lat: nextLat, lon: nextLon, key: Date.now() });
-    if (name.trim()) return;
+    setSearching(true);
     try {
       const response = await fetch(`/api/geocode?lat=${nextLat}&lon=${nextLon}`);
       if (!response.ok) return;
@@ -88,12 +90,14 @@ export default function PlaceField({
       if (!placeName) return;
       // Whatever was typed or picked while waiting wins.
       onChange((current) =>
-        current.name.trim() || current.lat !== nextLat || current.lon !== nextLon
+        current.name !== name || current.lat !== nextLat || current.lon !== nextLon
           ? current
           : { ...current, name: placeName },
       );
     } catch {
       // Without a place name the pin is set anyway.
+    } finally {
+      setSearching(false);
     }
   }
 

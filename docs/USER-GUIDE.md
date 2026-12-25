@@ -116,7 +116,8 @@ full width instead of two cramped columns.
 Photos without GPS data don't get an automatic place. The editor offers three
 ways: the **device location** button takes the position from the device, the
 **place field searches** as you type (tapping a suggestion sets place and map
-section), and as a last resort tapping the map sets the point.
+section), and as a last resort tapping the map sets the point. The place's name
+always follows; for a name of your own, type it after choosing the place.
 
 A trip can only be deleted after typing its name as confirmation – photos and
 steps are gone afterwards.
