@@ -10,6 +10,22 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+## [1.2.3] – 2026-12-28
+
+### Security
+
+- Server: updated Next.js (16.5.3), which fixes several vulnerabilities. One
+  of them concerned OwnSteps directly: every HEAD request for a photo left its
+  file open on the server. Repeated often enough, that could have brought the
+  server down; a share link was enough to do it. No data was exposed this
+  way. Update with `docker compose pull && docker compose up -d`.
+- Server: a newer build of the Docker base image (Node 22, Debian 13).
+
+### Changed
+
+- Server: updated MapLibre (6.23.1). Android: updated MapLibre (13.8.1) and
+  other libraries.
+
 ## [1.2.2] – 2026-12-26
 
 ### Added
@@ -577,7 +593,8 @@ The first public version.
 - Follow trips as a reader through an invitation link, with notifications
   about new steps; authors hear about new comments.
 
-[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/RainerZufall00/ownsteps/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/RainerZufall00/ownsteps/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/RainerZufall00/ownsteps/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/RainerZufall00/ownsteps/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/RainerZufall00/ownsteps/compare/v0.8.4...v1.2.0
