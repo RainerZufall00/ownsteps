@@ -1,14 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A pin over a dotted route, on the adaptive icon's 108 dp canvas. -->
+<!--
+  The logo from public/icon.svg on the adaptive icon's 108 dp canvas. Vector
+  drawables can't dash a line, so the route's dots are drawn one by one. The
+  pin's hole is cut out, so it also shows in the themed (monochrome) icon.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,30c-8.8,0 -16,7.2 -16,16c0,12 16,28 16,28s16,-16 16,-28c0,-8.8 -7.2,-16 -16,-16zM54,52a6,6 0,1 1,0 -12a6,6 0,1 1,0 12z" />
-    <path
-        android:fillColor="#B3FFFFFF"
-        android:pathData="M35,80a3,3 0 1,0 6,0a3,3 0 1,0 -6,0zM44.5,80a2.5,2.5 0 1,0 5.0,0a2.5,2.5 0 1,0 -5.0,0zM58.5,80a2.5,2.5 0 1,0 5.0,0a2.5,2.5 0 1,0 -5.0,0zM67,80a3,3 0 1,0 6,0a3,3 0 1,0 -6,0z" />
+    <group
+        android:scaleX="1.6"
+        android:scaleY="1.6"
+        android:translateX="28.4"
+        android:translateY="28.4">
+        <path
+            android:pathData="M7,25L7.498,24.965M10.648,21.406L10.836,20.943M13.845,17.168L14.331,17.052M18.433,14.759L18.673,14.32"
+            android:strokeWidth="2.5"
+            android:strokeAlpha="0.55"
+            android:strokeColor="#E4572E"
+            android:strokeLineCap="round" />
+        <path
+            android:fillAlpha="0.55"
+            android:fillColor="#E4572E"
+            android:pathData="M4,25a3,3 0 1,0 6,0a3,3 0 1,0 -6,0z" />
+        <path
+            android:fillColor="#E4572E"
+            android:fillType="evenOdd"
+            android:pathData="M24,3c3.3,0 6,2.7 6,6c0,4.4 -6,11 -6,11s-6,-6.6 -6,-11c0,-3.3 2.7,-6 6,-6zM21.8,9a2.2,2.2 0 1,0 4.4,0a2.2,2.2 0 1,0 -4.4,0z" />
+    </group>
 </vector>
