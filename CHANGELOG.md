@@ -10,6 +10,10 @@ where it isn't obvious.
 
 ## [Unreleased]
 
+### Changed
+
+- Android: the app icon now shows the OwnSteps logo, like on iOS and the web.
+
 ## [1.2.3] – 2026-12-28
 
 ### Security
